@@ -19,6 +19,8 @@ import {
     FileInput,
     FilterBar,
     Input,
+    MasterDetail,
+    MasterDetailEmpty,
     Modal,
     Pagination,
     Radio,
@@ -54,6 +56,13 @@ const GROUPS = [
 /* The list the reorder demo is working on. Grade levels, because getting
    those into order is the real job this was built for. */
 const DEMO_LEVELS = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
+
+/* What a master-detail is for: a handful of groups that each hold a few
+   items, where nesting one card inside another would read as clutter. */
+const DEMO_TERM_SETS = [
+    { name: 'Quarters', terms: ['Q1', 'Q2', 'Q3', 'Q4'] },
+    { name: 'Semesters', terms: ['1st Semester', '2nd Semester'] },
+];
 
 /* Every state a wizard's progress has: finished and still reachable, the one
    being worked on, and the ones not yet earned. */
@@ -149,6 +158,7 @@ export default function ComponentShowcase() {
 
     const [page, setPage] = useState(1);
     const [levels, setLevels] = useState(DEMO_LEVELS);
+    const [termSet, setTermSet] = useState(DEMO_TERM_SETS[0].name);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
     /*
@@ -991,6 +1001,70 @@ export default function ComponentShowcase() {
                                         </div>
                                     )}
                                 </ReorderableList>
+                            </Specimen>
+
+                            <Specimen
+                                name="MasterDetail"
+                                note="pick a set on the left and it fills the panel — one card, never a card inside a card"
+                            >
+                                <MasterDetail
+                                    list={
+                                        <div>
+                                            <p className="text-foreground mb-2 text-sm font-medium">
+                                                Sets of terms
+                                            </p>
+                                            <ReorderableList
+                                                items={DEMO_TERM_SETS}
+                                                itemKey={(set) => set.name}
+                                                onReorder={() => {}}
+                                                label="Sets of terms"
+                                                isSelected={(set) => set.name === termSet}
+                                            >
+                                                {(set) => (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setTermSet(set.name)}
+                                                        className="w-full rounded-lg px-1 py-0.5 text-start"
+                                                    >
+                                                        <span className="text-foreground block text-sm font-medium">
+                                                            {set.name}
+                                                        </span>
+                                                        <span className="text-muted-foreground block text-xs">
+                                                            {set.terms.length} terms
+                                                        </span>
+                                                    </button>
+                                                )}
+                                            </ReorderableList>
+                                        </div>
+                                    }
+                                    detail={
+                                        <Card title={termSet}>
+                                            <p className="text-muted-foreground">
+                                                {DEMO_TERM_SETS.find((set) => set.name === termSet)
+                                                    ?.terms.join(', ')}
+                                            </p>
+                                        </Card>
+                                    }
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="MasterDetailEmpty"
+                                note="what the panel shows before anything has been added"
+                            >
+                                <MasterDetail
+                                    list={
+                                        <p className="text-muted-foreground text-sm">
+                                            Nothing in the list yet.
+                                        </p>
+                                    }
+                                    detail={
+                                        <MasterDetailEmpty>
+                                            Add a set of terms to begin — most schools need one,
+                                            called something like Quarters or Semesters.
+                                        </MasterDetailEmpty>
+                                    }
+                                />
                             </Specimen>
 
                             <Specimen name="ReorderableList" note="a single row has nowhere to go">

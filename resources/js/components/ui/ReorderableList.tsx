@@ -8,6 +8,11 @@ interface ReorderableListProps<T> {
     onReorder: (items: T[]) => void;
     /** What the list is, for anyone not looking at the screen. */
     label: string;
+    /**
+     * Marks the row being worked on, when this list is the left half of a
+     * MasterDetail. Left out, no row is ever drawn as current.
+     */
+    isSelected?: (item: T) => boolean;
     children: (item: T, index: number) => ReactNode;
 }
 
@@ -27,6 +32,7 @@ export function ReorderableList<T>({
     itemKey,
     onReorder,
     label,
+    isSelected,
     children,
 }: ReorderableListProps<T>) {
     const [draggingKey, setDraggingKey] = useState<string | null>(null);
@@ -64,9 +70,13 @@ export function ReorderableList<T>({
                             }
                             setDraggingKey(null);
                         }}
-                        className={`bg-card ring-card-line flex items-start gap-2 rounded-xl p-2 ring-1 transition-opacity ${
-                            draggingKey === key ? 'opacity-40' : ''
-                        }`}
+                        className={[
+                            'flex items-start gap-2 rounded-xl p-2 ring-1 transition-colors',
+                            isSelected?.(item)
+                                ? 'bg-muted ring-primary'
+                                : 'bg-card ring-card-line',
+                            draggingKey === key ? 'opacity-40' : '',
+                        ].join(' ')}
                     >
                         <ReorderHandle
                             position={index + 1}

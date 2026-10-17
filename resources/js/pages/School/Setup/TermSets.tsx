@@ -1,14 +1,15 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Card, Field, Input, ReorderableList } from '@/components/ui';
-import { NameRows } from './NameRows';
+import {
+    Button,
+    MasterDetail,
+    MasterDetailEmpty,
+    ReorderableList,
+} from '@/components/ui';
 import { newRow, removeRow, replaceRow, toPayload, toRows, type Row } from './rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
-
-interface TermSetRow extends Row {
-    terms: Row[];
-}
+import { TermSetDetail, type TermSetRow } from './TermSetDetail';
 
 interface Props extends WizardProps {
     termSets: { id: number; name: string; terms: { id: number; name: string }[] }[];
@@ -16,8 +17,11 @@ interface Props extends WizardProps {
 
 /**
  * Step three. Names only — a term's dates change every year while its name
- * does not, so the dates are asked for once a school year exists, two steps
- * further on.
+ * does not, so the dates are asked for once a school year exists.
+ *
+ * The sets run down the left and the one being worked on fills the right.
+ * Most schools have one or two sets of four or six terms, and a card holding
+ * cards made that look far more complicated than it is.
  */
 export default function TermSets({ termSets, ...wizard }: Props) {
     const [rows, setRows] = useState<TermSetRow[]>(() =>
@@ -26,8 +30,35 @@ export default function TermSets({ termSets, ...wizard }: Props) {
             terms: toRows(termSet.terms),
         })),
     );
+    const [selectedKey, setSelectedKey] = useState<string | null>(rows[0]?.key ?? null);
+    /*
+     * The set just added, so the cursor can land in its name. Cleared the
+     * moment anything else is picked: a cursor that jumps every time you
+     * glance at another set is worse than one that never moves.
+     */
+    const [focusKey, setFocusKey] = useState<string | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+
+    const selected = rows.find((row) => row.key === selectedKey) ?? null;
+
+    const add = () => {
+        const row: TermSetRow = { ...newRow(), terms: [newRow()] };
+        setRows([...rows, row]);
+        // Straight to the new one, cursor in its name: adding a set you then
+        // have to go and find, and click into, is a step backwards.
+        setSelectedKey(row.key);
+        setFocusKey(row.key);
+    };
+
+    const remove = (key: string) => {
+        const remaining = removeRow(rows, key);
+        setRows(remaining);
+
+        if (selectedKey === key) {
+            setSelectedKey(remaining[0]?.key ?? null);
+        }
+    };
 
     const submit = () => {
         setProcessing(true);
@@ -39,10 +70,7 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     terms: toPayload(row.terms),
                 })),
             },
-            {
-                onError: setErrors,
-                onFinish: () => setProcessing(false),
-            },
+            { onError: setErrors, onFinish: () => setProcessing(false) },
         );
     };
 
@@ -54,32 +82,43 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     submit();
                 }}
             >
-                <ReorderableList
-                    items={rows}
-                    itemKey={(row) => row.key}
-                    onReorder={setRows}
-                    label="Sets of terms"
-                >
-                    {(row, index) => (
-                        <TermSetFields
-                            row={row}
-                            index={index}
+                <MasterDetail
+                    list={
+                        <TermSetList
+                            rows={rows}
+                            selectedKey={selectedKey}
                             errors={errors}
-                            onChange={(next) => setRows(replaceRow(rows, next))}
-                            onRemove={() => setRows(removeRow(rows, row.key))}
+                            onReorder={setRows}
+                            onSelect={(key) => {
+                                setSelectedKey(key);
+                                setFocusKey(null);
+                            }}
+                            onAdd={add}
                         />
-                    )}
-                </ReorderableList>
-
-                <div className="mt-3">
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => setRows([...rows, { ...newRow(), terms: [newRow()] }])}
-                    >
-                        Add a set of terms
-                    </Button>
-                </div>
+                    }
+                    detail={
+                        selected === null ? (
+                            <MasterDetailEmpty>
+                                Add a set of terms to begin — most schools need one, called
+                                something like Quarters or Semesters.
+                            </MasterDetailEmpty>
+                        ) : (
+                            <TermSetDetail
+                                /* Keyed, so switching sets remounts the panel
+                                   — which is what lets the name field focus
+                                   itself on a set that was just added, and
+                                   only on that one. */
+                                key={selected.key}
+                                row={selected}
+                                index={rows.indexOf(selected)}
+                                errors={errors}
+                                autoFocusName={selected.key === focusKey}
+                                onChange={(next) => setRows(replaceRow(rows, next))}
+                                onRemove={() => remove(selected.key)}
+                            />
+                        )
+                    }
+                />
 
                 <StepActions processing={processing} error={errors.term_sets} />
             </form>
@@ -87,46 +126,86 @@ export default function TermSets({ termSets, ...wizard }: Props) {
     );
 }
 
-function TermSetFields({
-    row,
-    index,
+function TermSetList({
+    rows,
+    selectedKey,
     errors,
-    onChange,
-    onRemove,
+    onReorder,
+    onSelect,
+    onAdd,
 }: {
-    row: TermSetRow;
-    index: number;
+    rows: TermSetRow[];
+    selectedKey: string | null;
     errors: Record<string, string>;
-    onChange: (row: TermSetRow) => void;
-    onRemove: () => void;
+    onReorder: (rows: TermSetRow[]) => void;
+    onSelect: (key: string) => void;
+    onAdd: () => void;
 }) {
     return (
-        <Card
-            actions={
-                <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
-                    Remove
-                </Button>
-            }
-            title={
-                <Field label="Name" htmlFor={`term-set-${row.key}`} error={errors[`term_sets.${index}.name`]}>
-                    <Input
-                        id={`term-set-${row.key}`}
-                        value={row.name}
-                        placeholder="Quarters"
-                        hasError={Boolean(errors[`term_sets.${index}.name`])}
-                        onChange={(event) => onChange({ ...row, name: event.target.value })}
+        <div>
+            <p className="text-foreground mb-2 text-sm font-medium">Sets of terms</p>
+
+            <ReorderableList
+                items={rows}
+                itemKey={(row) => row.key}
+                onReorder={onReorder}
+                label="Sets of terms"
+                isSelected={(row) => row.key === selectedKey}
+            >
+                {(row, index) => (
+                    <TermSetSummary
+                        row={row}
+                        hasError={Object.keys(errors).some((key) =>
+                            key.startsWith(`term_sets.${index}.`),
+                        )}
+                        selected={row.key === selectedKey}
+                        onSelect={() => onSelect(row.key)}
                     />
-                </Field>
-            }
+                )}
+            </ReorderableList>
+
+            <div className="mt-2">
+                <Button type="button" variant="secondary" size="sm" onClick={onAdd}>
+                    Add a set of terms
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * One row of the list. A button, not a heading: picking it is the only thing
+ * it does, and whichever is picked fills the panel beside it.
+ */
+function TermSetSummary({
+    row,
+    hasError,
+    selected,
+    onSelect,
+}: {
+    row: TermSetRow;
+    hasError: boolean;
+    selected: boolean;
+    onSelect: () => void;
+}) {
+    const named = row.name.trim() === '' ? 'New set of terms' : row.name;
+
+    return (
+        <button
+            type="button"
+            onClick={onSelect}
+            aria-current={selected ? 'true' : undefined}
+            className="focus-visible:ring-ring w-full rounded-lg px-1 py-0.5 text-start focus-visible:ring-2 focus-visible:outline-none"
         >
-            <NameRows
-                rows={row.terms}
-                onChange={(terms) => onChange({ ...row, terms })}
-                label="Terms"
-                placeholder="Q1"
-                addLabel="Add a term"
-                error={errors[`term_sets.${index}.terms`]}
-            />
-        </Card>
+            <span className="text-foreground block truncate text-sm font-medium">
+                {named}
+                {/* Errors live on the panel, which may be showing another set
+                    entirely — so the list has to say where to look. */}
+                {hasError && <span className="text-destructive ms-1">•</span>}
+            </span>
+            <span className="text-muted-foreground block text-xs">
+                {row.terms.length} {row.terms.length === 1 ? 'term' : 'terms'}
+            </span>
+        </button>
     );
 }
