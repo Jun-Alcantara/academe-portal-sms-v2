@@ -100,7 +100,7 @@ class SchoolTenancyTest extends TestCase
         $admin = User::factory()->create(['school_id' => $school->id]);
 
         $this->actingAs($admin)
-            ->get($school->url('setup'))
+            ->get($school->url('setup/school'))
             ->assertOk()
             // Shared with every screen, so a page never has to work out
             // which school it is on for itself.

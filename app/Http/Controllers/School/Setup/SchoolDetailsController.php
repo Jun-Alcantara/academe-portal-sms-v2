@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers\School\Setup;
+
+use App\Enums\SetupStep;
+use App\Http\Requests\School\Setup\UpdateSchoolDetailsRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Response;
+
+/**
+ * Step one: check the school's name and logo.
+ *
+ * The Super Admin typed these when the school was created, which means they
+ * may well be wrong — a name spelt from an email, a logo someone sent in a
+ * hurry. This is the school's first chance to correct them.
+ */
+class SchoolDetailsController extends SetupStepController
+{
+    protected function step(): SetupStep
+    {
+        return SetupStep::SchoolDetails;
+    }
+
+    public function show(): Response
+    {
+        $school = $this->school();
+
+        return $this->render('SchoolDetails', [
+            'details' => [
+                'name' => $school->name,
+                'logoUrl' => $school->logoUrl(),
+                /*
+                 * Shown so the admin can see what it is, and read-only. Both
+                 * go into student numbers and onto printed documents, so
+                 * changing either is its own piece of work.
+                 */
+                'prefix' => $school->prefix,
+                'host' => $school->host(),
+            ],
+            'maxLogoKilobytes' => config('schools.max_logo_kilobytes'),
+        ]);
+    }
+
+    public function update(UpdateSchoolDetailsRequest $request): RedirectResponse
+    {
+        $school = $this->school();
+        $attributes = ['name' => $request->validated('name')];
+
+        if ($request->hasFile('logo')) {
+            /*
+             * The new file is stored before the old one is forgotten, and the
+             * old one deleted only once the record points at the new one. A
+             * school holding a path to a file that is gone shows a broken
+             * logo on every screen it has.
+             */
+            $previous = $school->logo_path;
+            $attributes['logo_path'] = $request->file('logo')->store('school-logos', 'public');
+
+            $school->update($attributes);
+            Storage::disk('public')->delete($previous);
+
+            return $this->continue();
+        }
+
+        $school->update($attributes);
+
+        return $this->continue();
+    }
+}

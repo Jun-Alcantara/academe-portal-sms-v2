@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use App\Tenancy\BelongsToSchool;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * One section of one grade level in one school year, e.g. "Grade 7 - Rizal".
+ *
+ * Tied to the school year as well as the grade level, so next year's section
+ * of the same name is a different record and this year's keeps its own
+ * adviser and student list for good.
+ */
+#[Fillable(['school_id', 'school_year_id', 'grade_level_id', 'name', 'adviser_id'])]
+class Section extends Model
+{
+    use BelongsToSchool, HasFactory;
+
+    /**
+     * @return BelongsTo<SchoolYear, $this>
+     */
+    public function schoolYear(): BelongsTo
+    {
+        return $this->belongsTo(SchoolYear::class);
+    }
+
+    /**
+     * @return BelongsTo<GradeLevel, $this>
+     */
+    public function gradeLevel(): BelongsTo
+    {
+        return $this->belongsTo(GradeLevel::class);
+    }
+
+    /**
+     * The teacher advising this section this year, once there is one.
+     *
+     * Always null for now: no teacher has an account until staff invites
+     * exist, so setup never asks. Picking advisers is part of the staff work.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function adviser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'adviser_id');
+    }
+}

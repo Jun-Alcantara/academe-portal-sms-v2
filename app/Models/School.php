@@ -3,15 +3,17 @@
 namespace App\Models;
 
 use App\Enums\SchoolStatus;
+use App\Enums\SetupStep;
 use Database\Factories\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status'])]
+#[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step'])]
 class School extends Model
 {
     /**
@@ -31,6 +33,7 @@ class School extends Model
     {
         return [
             'status' => SchoolStatus::class,
+            'setup_step' => SetupStep::class,
         ];
     }
 
@@ -48,6 +51,130 @@ class School extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * @return HasMany<TermSet, $this>
+     */
+    public function termSets(): HasMany
+    {
+        return $this->hasMany(TermSet::class)->orderBy('position');
+    }
+
+    /**
+     * Every term the school has, across all its term sets.
+     *
+     * @return HasMany<Term, $this>
+     */
+    public function terms(): HasMany
+    {
+        return $this->hasMany(Term::class);
+    }
+
+    /**
+     * @return HasMany<LevelCategory, $this>
+     */
+    public function levelCategories(): HasMany
+    {
+        return $this->hasMany(LevelCategory::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<GradeLevel, $this>
+     */
+    public function gradeLevels(): HasMany
+    {
+        return $this->hasMany(GradeLevel::class);
+    }
+
+    /**
+     * @return HasMany<SchoolYear, $this>
+     */
+    public function schoolYears(): HasMany
+    {
+        return $this->hasMany(SchoolYear::class);
+    }
+
+    /**
+     * The school year everything is currently happening in.
+     *
+     * There is only ever one — the database will not hold two — so this is a
+     * HasOne even though the underlying relation is a list.
+     *
+     * @return HasOne<SchoolYear, $this>
+     */
+    public function activeSchoolYear(): HasOne
+    {
+        return $this->hasOne(SchoolYear::class)->active();
+    }
+
+    /**
+     * @return HasMany<Section, $this>
+     */
+    public function sections(): HasMany
+    {
+        return $this->hasMany(Section::class);
+    }
+
+    /**
+     * Every term the school's grade levels actually run on, in order.
+     *
+     * A term set nothing points at is a term set nobody teaches in, so the
+     * school year step does not ask for its dates. This is what decides
+     * which terms a year has to answer for.
+     *
+     * @return Collection<int, Term>
+     */
+    public function termsInUse(): Collection
+    {
+        $termSetIds = $this->levelCategories()
+            ->whereNotNull('term_set_id')
+            ->pluck('term_set_id')
+            ->unique();
+
+        return $this->terms()
+            ->whereIn('term_set_id', $termSetIds)
+            ->orderBy('term_set_id')
+            ->orderBy('position')
+            ->get();
+    }
+
+    /**
+     * The step of setup this school admin should be looking at.
+     *
+     * Read from the furthest step completed, so a school that has completed
+     * nothing starts at the beginning and one that stopped after step three
+     * comes back to step four.
+     */
+    public function currentSetupStep(): SetupStep
+    {
+        return SetupStep::after($this->setup_step);
+    }
+
+    /**
+     * Whether a step is one the admin is allowed to open.
+     *
+     * Anything already finished can be gone back to and changed, and the one
+     * after it is the step being worked on. Nothing further is reachable,
+     * which is what stops someone typing their way past a step.
+     */
+    public function canOpenSetupStep(SetupStep $step): bool
+    {
+        return ! $step->isAfter($this->currentSetupStep());
+    }
+
+    /**
+     * Record that a step has been completed, without ever moving backwards.
+     *
+     * Going back to change step two must not undo the fact that steps three
+     * and four were already done, so a step earlier than the one recorded is
+     * ignored rather than written.
+     */
+    public function completeSetupStep(SetupStep $step): void
+    {
+        if ($step->isAfter($this->setup_step)) {
+            $this->update(['setup_step' => $step]);
+        }
     }
 
     /**
