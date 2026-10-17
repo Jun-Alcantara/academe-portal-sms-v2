@@ -19,6 +19,11 @@
 @import '../../node_modules/preline/css/themes/olive.css';
 @import '../../node_modules/preline/css/themes/retro.css';
 
+/* The calendar behind DatePicker. Its own stylesheet draws the grid; the
+   block further down paints it in our colours. */
+@import '../../node_modules/vanilla-calendar-pro/styles/index.css';
+@import '../../node_modules/vanilla-calendar-pro/styles/themes/light.css';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
@@ -76,4 +81,68 @@
     summary {
         cursor: pointer;
     }
+}
+
+/* The calendar in SMS v2's colours.
+   Every one of its own styles reads `var(--vc-thing, fallback)`, so setting
+   the variables here replaces the fallbacks without touching its stylesheet.
+   The calendar is pinned to its light theme in DatePicker.tsx and these
+   values carry dark mode instead, which keeps one set of rules rather than
+   two fighting each other. */
+:root {
+    --vc-bg: var(--color-overlay);
+    --vc-color: var(--color-foreground);
+    --vc-header-color: var(--color-foreground);
+    --vc-title-color: var(--color-foreground);
+    --vc-title-color-hover: var(--color-primary);
+    --vc-week-day-color: var(--color-muted-foreground);
+    --vc-week-day-off-color: var(--color-muted-foreground);
+
+    --vc-date-color: var(--color-foreground);
+    --vc-date-bg: transparent;
+    --vc-date-bg-hover: var(--color-muted-hover);
+    --vc-date-outside-color: var(--color-muted-foreground-2);
+    --vc-date-disabled-color: var(--color-muted-foreground-2);
+
+    /* Today is named, not coloured in: a filled circle on today competes
+       with the filled circle on the day actually chosen. */
+    --vc-date-today-bg: transparent;
+    --vc-date-today-color: var(--color-primary);
+
+    --vc-date-selected-bg: var(--color-primary);
+    --vc-date-selected-color: var(--color-primary-foreground);
+
+    /* The days between the two ends of a range. Tinted rather than filled,
+       so the ends of the span stay the thing the eye lands on. */
+    --vc-date-range-middle-bg: color-mix(in oklab, var(--color-primary) 18%, transparent);
+    --vc-date-range-middle-color: var(--color-foreground);
+
+    --vc-date-hover-bg: var(--color-muted-hover);
+    --vc-date-hover-edge-bg: var(--color-muted);
+
+    /* Weekends are not holidays here. Philippine schools run Saturday
+       classes often enough that colouring them red would be a lie. */
+    --vc-date-weekend-color: var(--color-foreground);
+    --vc-date-weekend-bg-hover: var(--color-muted-hover);
+    --vc-date-weekend-selected-bg: var(--color-primary);
+    --vc-date-weekend-selected-color: var(--color-primary-foreground);
+    --vc-date-weekend-outside-color: var(--color-muted-foreground-2);
+
+    --vc-months-years-bg: transparent;
+    --vc-months-years-color: var(--color-foreground);
+    --vc-months-years-bg-hover: var(--color-muted-hover);
+    --vc-months-years-bg-selected: var(--color-primary);
+    --vc-months-years-color-selected: var(--color-primary-foreground);
+
+    --vc-focus-outline-color: var(--color-primary);
+    --vc-date-range-tooltip-bg: var(--color-overlay);
+    --vc-date-range-tooltip-color: var(--color-muted-foreground);
+}
+
+/* The calendar floats above the page, so it sits on the overlay surface and
+   needs the same hairline every other floating thing here has. */
+.vc[data-vc-input] {
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+    outline: 1px solid var(--color-overlay-line);
 }

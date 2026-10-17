@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Card, DateInput, Field, Input } from '@/components/ui';
+import { Card, DateRangePicker, Field, Input } from '@/components/ui';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
@@ -31,9 +31,13 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
 
     const termAt = (termId: number) => terms.findIndex((term) => term.term_id === termId);
 
-    const setTerm = (termId: number, field: 'starts_on' | 'ends_on', value: string) =>
+    const setTermDates = (termId: number, startsOn: string, endsOn: string) =>
         setTerms(
-            terms.map((term) => (term.term_id === termId ? { ...term, [field]: value } : term)),
+            terms.map((term) =>
+                term.term_id === termId
+                    ? { ...term, starts_on: startsOn, ends_on: endsOn }
+                    : term,
+            ),
         );
 
     return (
@@ -62,7 +66,7 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                 }}
             >
                 <Card title="The school year">
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Name" htmlFor="year-name" required error={errors.name}>
                             <Input
                                 id="year-name"
@@ -73,21 +77,26 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                             />
                         </Field>
 
-                        <Field label="Starts" htmlFor="year-start" required error={errors.starts_on}>
-                            <DateInput
-                                id="year-start"
-                                value={startsOn}
-                                hasError={Boolean(errors.starts_on)}
-                                onChange={(event) => setStartsOn(event.target.value)}
-                            />
-                        </Field>
-
-                        <Field label="Ends" htmlFor="year-end" required error={errors.ends_on}>
-                            <DateInput
-                                id="year-end"
-                                value={endsOn}
-                                hasError={Boolean(errors.ends_on)}
-                                onChange={(event) => setEndsOn(event.target.value)}
+                        {/* One span rather than two fields. A year drawn on a
+                            calendar cannot end before it starts, which is a
+                            whole class of mistake that simply stops
+                            happening. */}
+                        <Field
+                            label="Runs from"
+                            htmlFor="year-dates"
+                            required
+                            error={errors.starts_on ?? errors.ends_on}
+                        >
+                            <DateRangePicker
+                                id="year-dates"
+                                start={startsOn}
+                                end={endsOn}
+                                placeholder="Pick the first and last day"
+                                hasError={Boolean(errors.starts_on ?? errors.ends_on)}
+                                onChange={(start, end) => {
+                                    setStartsOn(start);
+                                    setEndsOn(end);
+                                }}
                             />
                         </Field>
                     </div>
@@ -102,8 +111,10 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                         key={term.term_id}
                                         term={terms[termAt(term.term_id)] ?? term}
                                         index={termAt(term.term_id)}
+                                        yearStartsOn={startsOn}
+                                        yearEndsOn={endsOn}
                                         errors={errors}
-                                        onChange={setTerm}
+                                        onChange={setTermDates}
                                     />
                                 ))}
                             </div>
@@ -117,44 +128,44 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     );
 }
 
+/**
+ * One term's span.
+ *
+ * Held to the school year's own dates, so a term cannot be drawn outside the
+ * year it belongs to — the server refuses that, and being unable to draw it
+ * is a kinder way to find out than being told after saving.
+ */
 function TermDates({
     term,
     index,
+    yearStartsOn,
+    yearEndsOn,
     errors,
     onChange,
 }: {
     term: TermInput;
     index: number;
+    yearStartsOn: string;
+    yearEndsOn: string;
     errors: Record<string, string>;
-    onChange: (termId: number, field: 'starts_on' | 'ends_on', value: string) => void;
+    onChange: (termId: number, startsOn: string, endsOn: string) => void;
 }) {
+    const error = errors[`terms.${index}.starts_on`] ?? errors[`terms.${index}.ends_on`];
+
     return (
-        <div className="grid items-end gap-3 sm:grid-cols-3">
+        <div className="grid items-end gap-3 sm:grid-cols-[8rem_1fr]">
             <p className="text-foreground text-sm font-medium sm:pb-2">{term.name}</p>
 
-            <Field
-                label="Starts"
-                htmlFor={`term-${term.term_id}-start`}
-                error={errors[`terms.${index}.starts_on`]}
-            >
-                <DateInput
-                    id={`term-${term.term_id}-start`}
-                    value={term.starts_on ?? ''}
-                    hasError={Boolean(errors[`terms.${index}.starts_on`])}
-                    onChange={(event) => onChange(term.term_id, 'starts_on', event.target.value)}
-                />
-            </Field>
-
-            <Field
-                label="Ends"
-                htmlFor={`term-${term.term_id}-end`}
-                error={errors[`terms.${index}.ends_on`]}
-            >
-                <DateInput
-                    id={`term-${term.term_id}-end`}
-                    value={term.ends_on ?? ''}
-                    hasError={Boolean(errors[`terms.${index}.ends_on`])}
-                    onChange={(event) => onChange(term.term_id, 'ends_on', event.target.value)}
+            <Field label="Runs from" htmlFor={`term-${term.term_id}`} error={error}>
+                <DateRangePicker
+                    id={`term-${term.term_id}`}
+                    start={term.starts_on ?? ''}
+                    end={term.ends_on ?? ''}
+                    min={yearStartsOn === '' ? undefined : yearStartsOn}
+                    max={yearEndsOn === '' ? undefined : yearEndsOn}
+                    placeholder="Pick the first and last day"
+                    hasError={Boolean(error)}
+                    onChange={(start, end) => onChange(term.term_id, start, end)}
                 />
             </Field>
         </div>

@@ -12,6 +12,8 @@ import {
     Card,
     Checkbox,
     DateInput,
+    DatePicker,
+    DateRangePicker,
     Divider,
     Drawer,
     Dropdown,
@@ -161,6 +163,8 @@ export default function ComponentShowcase() {
     const [page, setPage] = useState(1);
     const [levels, setLevels] = useState(DEMO_LEVELS);
     const [termSet, setTermSet] = useState(DEMO_TERM_SETS[0].name);
+    const [day, setDay] = useState('');
+    const [span, setSpan] = useState({ start: '', end: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
     /*
@@ -537,6 +541,61 @@ export default function ComponentShowcase() {
                                         <FileInput id="f-file" />
                                     </Field>
                                 </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="DatePicker"
+                                note="our own calendar rather than the browser's, which looks different in every browser and cannot be styled"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="First day"
+                                        htmlFor="showcase-day"
+                                        help={day === '' ? 'Nothing picked yet.' : `Picked ${day}.`}
+                                    >
+                                        <DatePicker
+                                            id="showcase-day"
+                                            value={day}
+                                            onChange={setDay}
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Refused"
+                                        htmlFor="showcase-day-error"
+                                        error="Pick a day."
+                                    >
+                                        <DatePicker
+                                            id="showcase-day-error"
+                                            value=""
+                                            hasError
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="DateRangePicker"
+                                note="for the things that genuinely are a span — a school year, a term. Two separate fields let someone save an end before its start; a span cannot be drawn backwards"
+                            >
+                                <Field
+                                    label="Runs from"
+                                    htmlFor="showcase-span"
+                                    help={
+                                        span.start === ''
+                                            ? 'Nothing picked yet.'
+                                            : `Picked ${span.start} to ${span.end}.`
+                                    }
+                                >
+                                    <DateRangePicker
+                                        id="showcase-span"
+                                        start={span.start}
+                                        end={span.end}
+                                        placeholder="Pick the first and last day"
+                                        onChange={(start, end) => setSpan({ start, end })}
+                                    />
+                                </Field>
                             </Specimen>
 
                             <Specimen
