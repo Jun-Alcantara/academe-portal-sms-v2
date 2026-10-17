@@ -4,6 +4,7 @@ import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
     Alert,
+    AppShell,
     Badge,
     Breadcrumb,
     Button,
@@ -29,6 +30,7 @@ import {
     Tabs,
     Textarea,
     ToastStack,
+    Topbar,
     Tooltip,
     usePrelineInit,
     type Column,
@@ -43,6 +45,23 @@ const GROUPS = [
     { id: 'navigation', label: 'Navigation' },
     { id: 'messages', label: 'Messages' },
     { id: 'containers', label: 'Containers' },
+    { id: 'layout', label: 'Page layout' },
+];
+
+/* The menu the layout demo further down is built from. Icons matter here:
+   they are all that is left of an item once the menu is narrowed to a rail. */
+const DEMO_MENU = [
+    {
+        label: 'Overview',
+        items: [{ label: 'Dashboard', href: '#demo-dashboard', icon: <HomeIcon /> }],
+    },
+    {
+        label: 'Admission',
+        items: [
+            { label: 'Applicants', href: '#demo-applicants', count: 12, icon: <InboxIcon /> },
+            { label: 'Students', href: '#demo-students', icon: <PeopleIcon /> },
+        ],
+    },
 ];
 
 /*
@@ -156,6 +175,9 @@ export default function ComponentShowcase() {
         (id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)),
         [],
     );
+
+    // Which item the layout demo is showing as the current one.
+    const [demoPage, setDemoPage] = useState('#demo-dashboard');
 
     const addToast = (tone: ToastMessage['tone'], text: string) =>
         setToasts((current) => [...current, { id: Date.now(), tone, text }]);
@@ -833,12 +855,125 @@ export default function ComponentShowcase() {
                                 <p>After a plain divider.</p>
                             </Specimen>
                         </Section>
+
+                        <Section
+                            id="layout"
+                            title="Page layout"
+                            description="The frame a whole screen is built inside, rather than a piece that sits on one."
+                        >
+                            <Specimen
+                                name="Topbar"
+                                note="on its own, without a menu for the button to drive"
+                            >
+                                <Topbar
+                                    brand="SMS v2"
+                                    right={
+                                        <Dropdown
+                                            align="end"
+                                            trigger={
+                                                <span className="text-foreground hover:bg-muted-hover rounded-lg px-2.5 py-1.5 text-sm">
+                                                    Jun Alcantara
+                                                </span>
+                                            }
+                                            items={[{ label: 'Sign out', destructive: true }]}
+                                        />
+                                    }
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="AppShell"
+                                note="use the button at the top left to narrow the menu to a rail — the choice is remembered"
+                            >
+                                <div className="ring-border h-[28rem] overflow-hidden rounded-xl ring-1">
+                                    <AppShell
+                                        groups={DEMO_MENU}
+                                        current={demoPage}
+                                        onSelect={setDemoPage}
+                                        account={
+                                            <Dropdown
+                                                align="end"
+                                                trigger={
+                                                    <span className="text-foreground hover:bg-muted-hover rounded-lg px-2.5 py-1.5 text-sm">
+                                                        Jun Alcantara
+                                                    </span>
+                                                }
+                                                items={[{ label: 'Sign out', destructive: true }]}
+                                            />
+                                        }
+                                    >
+                                        <Card title="The page goes here">
+                                            <p className="text-muted-foreground">
+                                                Everything a screen draws sits in this space. The
+                                                bar and the menu stay still while this part
+                                                scrolls.
+                                            </p>
+                                        </Card>
+                                    </AppShell>
+                                </div>
+                            </Specimen>
+                        </Section>
                     </main>
                 </div>
             </div>
 
             <ToastStack messages={toasts} onExpire={expireToast} />
         </>
+    );
+}
+
+function HomeIcon() {
+    return (
+        <svg
+            className="size-4"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
+        </svg>
+    );
+}
+
+function InboxIcon() {
+    return (
+        <svg
+            className="size-4"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M3 13h5l1.5 3h5L16 13h5M3 13l3-8h12l3 8v6H3Z" />
+        </svg>
+    );
+}
+
+function PeopleIcon() {
+    return (
+        <svg
+            className="size-4"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <circle cx="9" cy="8" r="3" />
+            <path d="M3 19c0-3 2.7-5 6-5s6 2 6 5M16 11a3 3 0 1 0-1.5-5.6M17 19c0-2-.8-3.6-2-4.6" />
+        </svg>
     );
 }
 
