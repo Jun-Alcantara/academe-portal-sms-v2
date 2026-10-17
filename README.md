@@ -92,19 +92,31 @@ one part of the setup worth reading before you start.
    There is no sign-up page anywhere in SMS v2, so this is the only way in.
    Running it twice is safe: an account with that email is left alone.
 
-9. **Start the frontend build** and leave it running:
+9. **Add the ready-made school setups:**
 
    ```bash
-   npm run dev
+   php artisan db:seed --class=SetupTemplateSeeder
    ```
 
-10. **Start the app** in another terminal:
+   These are what a school admin is offered on the second step of setup —
+   "PH K-12" and anything the Super Admin adds later. Without them the only
+   choice is to start from scratch and type out every grade level by hand.
+   Running it twice is safe: a template that is already there is left alone,
+   edits and all.
+
+10. **Start the frontend build** and leave it running:
+
+    ```bash
+    npm run dev
+    ```
+
+11. **Start the app** in another terminal:
 
     ```bash
     php artisan serve
     ```
 
-11. Open **http://admin.localhost:8000/login** and sign in as the Super Admin.
+12. Open **http://admin.localhost:8000/login** and sign in as the Super Admin.
 
 ## Day-to-day commands
 
