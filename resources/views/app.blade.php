@@ -6,6 +6,11 @@
 
     <title inertia>{{ config('app.name', 'SMS v2') }}</title>
 
+    {{-- Pulls in the self-hosted webfont built by the fonts plugin in
+         vite.config.ts. Without this the @font-face rules are never on the
+         page and the font quietly falls back to whatever the system has. --}}
+    {{ Vite::fonts() }}
+
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     @inertiaHead
 </head>

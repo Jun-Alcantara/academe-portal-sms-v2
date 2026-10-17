@@ -28,6 +28,42 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --animate-skeleton: skeleton 1.5s ease-in-out infinite;
+
+    --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Jumping to a group from the showcase nav glides instead of snapping.
+   Skipped for anyone who has asked their system for less motion — for some
+   people a sliding page is what triggers nausea. */
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+/* Loading placeholders. Tailwind's own `animate-pulse` fades to half opacity,
+   which on a faint bar means it disappears at the bottom of every cycle. This
+   one breathes between full and 60%, so the bar is always visible. */
+@keyframes skeleton {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+/* Tailwind 4's reset leaves buttons on the default arrow cursor. Putting the
+   hand back here covers every button in the app at once, rather than every
+   component having to remember a `cursor-pointer`. Disabled controls keep the
+   arrow, since there is nothing to click. */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    summary {
+        cursor: pointer;
+    }
 }

@@ -77,7 +77,14 @@ function Spinner() {
 /** Buttons joined into one control, e.g. a view switcher. */
 export function ButtonGroup({ children }: { children: ReactNode }) {
     return (
-        <div className="inline-flex rounded-lg shadow-sm [&>button]:rounded-none [&>button:first-child]:rounded-s-lg [&>button:last-child]:rounded-e-lg [&>button:not(:first-child)]:-ms-px">
+        /*
+         * The seams are drawn with `border-current`, which takes each button's
+         * own text colour. On a dark button that gives a light hairline, on a
+         * light one a dark hairline — so the divider stays visible whatever
+         * the variant and whichever theme is on. A fixed colour here vanished
+         * against the button it sat on.
+         */
+        <div className="inline-flex rounded-lg shadow-sm [&>button:first-child]:rounded-s-lg [&>button:last-child]:rounded-e-lg [&>button:not(:first-child)]:border-s [&>button:not(:first-child)]:border-current/30 [&>button]:rounded-none">
             {children}
         </div>
     );

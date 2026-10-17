@@ -52,7 +52,17 @@ export function Switch({ label, help, id, ...rest }: ChoiceProps) {
                 id={id}
                 type="checkbox"
                 role="switch"
-                className="bg-switch checked:bg-primary-checked relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full transition-colors focus-visible:outline-primary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 before:absolute before:top-0.5 before:start-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:before:translate-x-5"
+                /*
+                 * The off track is the text colour at 20%, not the `switch`
+                 * token: that one resolves to white, which is invisible on a
+                 * light card and glaring on a dark one. At 20% of the text
+                 * colour it reads as a grey track in light and a pale one in
+                 * dark, either way clearly a thing you can flip.
+                 *
+                 * The knob keeps its own colour in both themes so the contrast
+                 * against the track never inverts.
+                 */
+                className="bg-foreground/20 checked:bg-primary relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full transition-colors duration-200 focus-visible:outline-primary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 before:absolute before:top-0.5 before:start-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-md before:transition-transform before:duration-200 checked:before:translate-x-5"
                 {...rest}
             />
             <label htmlFor={id} className="cursor-pointer text-sm">
