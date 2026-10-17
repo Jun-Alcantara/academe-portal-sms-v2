@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Sending a school admin's invite again.
  *
- * Issuing a fresh invite closes the one before it, so the link in the older
+ * Issuing a fresh invite revokes the one before it, so the link in the older
  * email stops working. A lost or expired email is then never a dead end, and
  * there is only ever one live link per school.
  */
@@ -20,6 +20,19 @@ class SchoolInviteController extends Controller
 {
     public function store(School $school): RedirectResponse
     {
+        /*
+         * Once someone has accepted, there is nothing left to invite them to.
+         * A fresh link would only lead to a page that tries to create a second
+         * account on an email the system already holds — a dead end discovered
+         * by the person who followed it, not by whoever sent it.
+         */
+        if ($school->admin !== null) {
+            return back()->with(
+                'status',
+                "{$school->name} already has a school admin — {$school->admin->name} accepted the invite."
+            );
+        }
+
         $email = $school->invites()->latest()->value('email');
 
         if ($email === null) {

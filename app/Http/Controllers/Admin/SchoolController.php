@@ -25,7 +25,7 @@ class SchoolController extends Controller
     public function index(): Response
     {
         $schools = School::query()
-            ->withCount(['invites as outstanding_invites_count' => fn ($q) => $q->outstanding()])
+            ->with(['admin', 'latestInvite'])
             ->latest()
             ->get()
             ->map(fn (School $school) => [
@@ -39,12 +39,16 @@ class SchoolController extends Controller
                 'statusLabel' => $school->status->label(),
                 'createdAt' => $school->created_at?->toDayDateTimeString(),
                 /*
-                 * Whether an invite is still outstanding is what the row's
-                 * resend action reads — and, until someone accepts, the only
-                 * thing the list can say about the school's admin. The Super
-                 * Admin never typed a name; the person types their own.
+                 * Who is running the school, once somebody is. The Super
+                 * Admin never typed a name — the person types their own when
+                 * they accept — so until then there is nobody here to name
+                 * and the row falls back to the invite below.
                  */
-                'hasOutstandingInvite' => $school->outstanding_invites_count > 0,
+                'admin' => $school->admin === null ? null : [
+                    'name' => $school->admin->name,
+                    'email' => $school->admin->email,
+                ],
+                'invite' => $this->inviteState($school),
                 'resendUrl' => route('admin.schools.invite', $school),
             ]);
 
@@ -54,6 +58,33 @@ class SchoolController extends Controller
             'dashboardUrl' => route('admin.dashboard'),
             'logoutUrl' => route('admin.logout'),
         ]);
+    }
+
+    /**
+     * How the school admin's invite currently stands, for the list to show.
+     *
+     * Only the newest invite matters: issuing one revokes whatever came
+     * before it, so a school never has two live at once.
+     *
+     * @return array{email: string, state: string}|null
+     */
+    private function inviteState(School $school): ?array
+    {
+        $invite = $school->latestInvite;
+
+        if ($invite === null) {
+            return null;
+        }
+
+        return [
+            'email' => $invite->email,
+            'state' => match (true) {
+                $invite->accepted_at !== null => 'accepted',
+                $invite->revoked_at !== null => 'replaced',
+                $invite->expires_at->isPast() => 'expired',
+                default => 'sent',
+            },
+        ];
     }
 
     public function create(): Response

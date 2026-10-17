@@ -6,7 +6,15 @@ use App\Http\Controllers\Admin\SchoolInviteController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
 use App\Http\Controllers\School\InvitationController;
-use App\Http\Controllers\School\SetupController;
+use App\Http\Controllers\School\SectionController;
+use App\Http\Controllers\School\Setup\FinishController;
+use App\Http\Controllers\School\Setup\GradeLevelsController;
+use App\Http\Controllers\School\Setup\IndexController as SetupIndexController;
+use App\Http\Controllers\School\Setup\SchoolDetailsController;
+use App\Http\Controllers\School\Setup\SchoolYearController;
+use App\Http\Controllers\School\Setup\SectionsController as SetupSectionsController;
+use App\Http\Controllers\School\Setup\StartingPointController;
+use App\Http\Controllers\School\Setup\TermSetsController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
 use App\Http\Middleware\EnsureUserBelongsToSchool;
@@ -117,12 +125,71 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         SetCacheHeaders::using(['no_store' => true, 'no_cache' => true, 'private' => true]),
         EncryptHistoryWhenSecure::class,
     ])->group(function () {
-        // Outside the setup check, or it would redirect to itself forever.
-        Route::get('setup', SetupController::class)->name('setup');
+        /*
+         * The setup wizard. Outside the setup check, or it would redirect to
+         * itself forever.
+         *
+         * Every step names the step it is, and EnsureSetupStepIsOpen refuses
+         * anything further on than the admin has reached — and refuses the
+         * lot once the school is open. Declaring that next to the route is
+         * what keeps the guard from drifting away from the screen it guards.
+         *
+         * Each step is saved on its own request, so stopping half way loses
+         * nothing that was already finished. Saves are POST throughout: step
+         * one carries a file, and a wizard whose steps submit two different
+         * ways is a wizard with two kinds of bug.
+         */
+        Route::get('setup', SetupIndexController::class)->name('setup');
+
+        Route::prefix('setup')->name('setup.')->group(function () {
+            Route::middleware('setup.step:school_details')->group(function () {
+                Route::get('school', [SchoolDetailsController::class, 'show'])->name('school_details');
+                Route::post('school', [SchoolDetailsController::class, 'update'])->name('school_details.save');
+            });
+
+            Route::middleware('setup.step:template')->group(function () {
+                Route::get('starting-point', [StartingPointController::class, 'show'])->name('template');
+                Route::post('starting-point', [StartingPointController::class, 'update'])->name('template.save');
+            });
+
+            Route::middleware('setup.step:term_sets')->group(function () {
+                Route::get('terms', [TermSetsController::class, 'show'])->name('term_sets');
+                Route::post('terms', [TermSetsController::class, 'update'])->name('term_sets.save');
+            });
+
+            Route::middleware('setup.step:grade_levels')->group(function () {
+                Route::get('grade-levels', [GradeLevelsController::class, 'show'])->name('grade_levels');
+                Route::post('grade-levels', [GradeLevelsController::class, 'update'])->name('grade_levels.save');
+            });
+
+            Route::middleware('setup.step:school_year')->group(function () {
+                Route::get('school-year', [SchoolYearController::class, 'show'])->name('school_year');
+                Route::post('school-year', [SchoolYearController::class, 'update'])->name('school_year.save');
+            });
+
+            Route::middleware('setup.step:sections')->group(function () {
+                Route::get('sections', [SetupSectionsController::class, 'show'])->name('sections');
+                Route::post('sections', [SetupSectionsController::class, 'update'])->name('sections.save');
+            });
+
+            Route::middleware('setup.step:finish')->group(function () {
+                Route::get('finish', [FinishController::class, 'show'])->name('finish');
+                Route::post('finish', [FinishController::class, 'store'])->name('finish.save');
+            });
+        });
+
         Route::post('logout', [SchoolAuthenticatedSessionController::class, 'destroy'])->name('logout');
 
         Route::middleware(EnsureSchoolSetupIsComplete::class)->group(function () {
             Route::get('/', SchoolDashboardController::class)->name('dashboard');
+
+            /*
+             * Sections outside the wizard. The sections step can be skipped,
+             * so without this a school that skipped it would have no way to
+             * ever add one.
+             */
+            Route::get('sections', [SectionController::class, 'index'])->name('sections');
+            Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
         });
     });
 });

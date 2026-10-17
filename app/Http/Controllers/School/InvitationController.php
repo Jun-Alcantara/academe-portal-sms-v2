@@ -70,6 +70,14 @@ class InvitationController extends Controller
              */
             $invite->update(['accepted_at' => now()]);
 
+            /*
+             * Any other link this school still has out is revoked with it.
+             * The account exists on that email now, so a second link could
+             * only lead to a page that cannot create anything — and the
+             * person following it would be the one to find that out.
+             */
+            $school->invites()->outstanding()->update(['revoked_at' => now()]);
+
             return $user;
         });
 

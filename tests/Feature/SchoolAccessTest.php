@@ -116,20 +116,24 @@ class SchoolAccessTest extends TestCase
             ->assertRedirect($school->url('login'));
     }
 
-    public function test_a_school_admin_lands_on_the_setup_screen_while_setup_is_unfinished(): void
+    public function test_a_school_admin_lands_on_the_setup_wizard_while_setup_is_unfinished(): void
     {
         $school = School::factory()->create(['subdomain' => 'mpnhs']);
         $admin = User::factory()->create(['school_id' => $school->id]);
 
+        // The bare setup address knows where the admin is up to and sends
+        // them there, so there is one address that is always right.
         $this->actingAs($admin)
             ->get($school->url('setup'))
+            ->assertRedirect($school->url('setup/school'));
+
+        $this->actingAs($admin)
+            ->get($school->url('setup/school'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('School/Setup')
-                ->where('statusLabel', 'Pending setup')
-                // The screen names what is still missing rather than leaving
-                // the person on an empty page wondering.
-                ->has('steps', 3));
+                ->component('School/Setup/SchoolDetails')
+                ->where('step.number', 1)
+                ->has('steps', 7));
     }
 
     public function test_every_other_screen_sends_them_back_to_setup(): void
@@ -147,7 +151,7 @@ class SchoolAccessTest extends TestCase
         $school = School::factory()->create(['subdomain' => 'mpnhs']);
         $admin = User::factory()->create(['school_id' => $school->id]);
 
-        $this->actingAs($admin)->get($school->url('setup'))->assertOk();
+        $this->actingAs($admin)->get($school->url('setup/school'))->assertOk();
         $this->actingAs($admin)->get($school->url())->assertRedirect();
 
         $this->assertTrue($school->fresh()->status->isPendingSetup());
@@ -181,7 +185,7 @@ class SchoolAccessTest extends TestCase
         $school = School::factory()->create(['subdomain' => 'mpnhs']);
         $admin = User::factory()->create(['school_id' => $school->id]);
 
-        $response = $this->actingAs($admin)->get($school->url('setup'));
+        $response = $this->actingAs($admin)->get($school->url('setup/school'));
 
         // What stops a signed-in screen reappearing on Back after signing out.
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));

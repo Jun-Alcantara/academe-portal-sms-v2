@@ -8,11 +8,25 @@ import type { ReactNode } from 'react';
 const BACKDROP =
     'hs-overlay-backdrop fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity duration-300 ease-out';
 
+/** How much room the panel is allowed. Wide is for looking at something. */
+type ModalWidth = 'default' | 'wide';
+
+const widths: Record<ModalWidth, string> = {
+    default: 'max-w-lg',
+    wide: 'max-w-4xl',
+};
+
 interface ModalProps {
     /** Must be unique on the page. The trigger points at it. */
     id: string;
     title: string;
     description?: ReactNode;
+    /**
+     * Wide when the content is the point — a picture, a long table. A
+     * question still belongs in the default width, where it can be read in
+     * one go.
+     */
+    width?: ModalWidth;
     /** Buttons for the footer. Give the cancel button `data-hs-overlay` to close. */
     footer?: ReactNode;
     children?: ReactNode;
@@ -24,7 +38,14 @@ interface ModalProps {
  * Driven by Preline's overlay plugin: anything with `data-hs-overlay="#the-id"`
  * opens or closes it, so the trigger does not have to be a sibling.
  */
-export function Modal({ id, title, description, footer, children }: ModalProps) {
+export function Modal({
+    id,
+    title,
+    description,
+    width = 'default',
+    footer,
+    children,
+}: ModalProps) {
     return (
         <div
             id={id}
@@ -39,7 +60,9 @@ export function Modal({ id, title, description, footer, children }: ModalProps) 
             <div className="flex min-h-full items-center justify-center p-4">
                 {/* A short fade and a small lift. Anything longer or further
                     starts to feel like waiting rather than responding. */}
-                <div className="hs-overlay-open:translate-y-0 hs-overlay-open:opacity-100 w-full max-w-lg translate-y-2 opacity-0 transition duration-200 ease-out motion-reduce:transition-none">
+                <div
+                    className={`hs-overlay-open:translate-y-0 hs-overlay-open:opacity-100 w-full translate-y-2 opacity-0 transition duration-200 ease-out motion-reduce:transition-none ${widths[width]}`}
+                >
                     <div className="bg-overlay ring-overlay-line pointer-events-auto flex flex-col rounded-xl shadow-lg ring-1">
                         <div className="border-overlay-divider flex items-start justify-between gap-4 border-b px-4 py-3">
                             <div>

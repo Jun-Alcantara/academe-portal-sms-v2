@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureSetupStepIsOpen;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveSchool;
 use App\Tenancy\CurrentSchool;
@@ -21,6 +22,13 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        /*
+         * Aliased because it takes the step it guards as an argument, and
+         * naming that argument next to the route is what keeps the guard and
+         * the screen it guards from drifting apart.
+         */
+        $middleware->alias(['setup.step' => EnsureSetupStepIsOpen::class]);
 
         /*
          * ResolveSchool has to run before anything that reads the current

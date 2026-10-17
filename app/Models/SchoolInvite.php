@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-#[Fillable(['school_id', 'email', 'token_hash', 'expires_at', 'accepted_at'])]
+#[Fillable(['school_id', 'email', 'token_hash', 'expires_at', 'accepted_at', 'revoked_at'])]
 class SchoolInvite extends Model
 {
     /** @use HasFactory<SchoolInviteFactory> */
@@ -25,6 +25,7 @@ class SchoolInvite extends Model
         return [
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
+            'revoked_at' => 'datetime',
         ];
     }
 
@@ -33,14 +34,16 @@ class SchoolInvite extends Model
      * copy of its plain token — the caller must put that in the email, because
      * only its hash is stored and it can never be recovered afterwards.
      *
-     * Any invite the school already had is marked accepted first, so resending
-     * makes the previous link stop working.
+     * Any invite the school already had is revoked first, so resending makes
+     * the previous link stop working. Revoked, not accepted: the two have to
+     * stay apart, or nothing afterwards can tell a link someone used from one
+     * we replaced.
      *
      * @return array{0: self, 1: string}
      */
     public static function issueFor(School $school, string $email): array
     {
-        $school->invites()->whereNull('accepted_at')->update(['accepted_at' => now()]);
+        $school->invites()->outstanding()->update(['revoked_at' => now()]);
 
         $token = Str::random(64);
 
@@ -58,24 +61,37 @@ class SchoolInvite extends Model
      *
      * The token is hashed, so it cannot be looked up directly. Only invites
      * that are still outstanding and still in date are considered, which is
-     * what makes a used or expired link fail here rather than deeper in.
+     * what makes a used, revoked or expired link fail here rather than
+     * deeper in.
      */
     public static function findByToken(School $school, string $token): ?self
     {
         return $school->invites()
-            ->whereNull('accepted_at')
-            ->where('expires_at', '>', now())
+            ->outstanding()
             ->get()
             ->first(fn (self $invite) => Hash::check($token, $invite->token_hash));
     }
 
     /**
-     * Invites that can still be used.
+     * Invites that can still be used: never used, never replaced, in date.
      *
      * @param  Builder<self>  $query
      */
     public function scopeOutstanding(Builder $query): void
     {
-        $query->whereNull('accepted_at')->where('expires_at', '>', now());
+        $query->whereNull('accepted_at')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now());
+    }
+
+    /**
+     * Invites a person actually used. At most one per school for now, since
+     * issuing a new one revokes whatever came before it.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAccepted(Builder $query): void
+    {
+        $query->whereNotNull('accepted_at');
     }
 }
