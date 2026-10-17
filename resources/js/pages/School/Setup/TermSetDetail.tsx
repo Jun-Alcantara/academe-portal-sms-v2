@@ -1,4 +1,4 @@
-import { Button, Card, Field, Input } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane } from '@/components/ui';
 import { NameRows } from './NameRows';
 import type { Row } from './rows';
 
@@ -9,8 +9,8 @@ export interface TermSetRow extends Row {
 /**
  * The right-hand half of the Terms step: the set of terms being worked on.
  *
- * One card, holding a name and a list. The whole point of putting the sets
- * down the left is that this side never has to nest anything.
+ * A name and a list, and nothing boxed inside anything. The whole point of
+ * putting the sets down the left is that this side never has to nest.
  */
 export function TermSetDetail({
     row,
@@ -32,7 +32,7 @@ export function TermSetDetail({
     const field = (name: string) => errors[`term_sets.${index}.${name}`];
 
     return (
-        <Card
+        <MasterDetailPane
             title={row.name.trim() === '' ? 'New set of terms' : row.name}
             actions={
                 <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
@@ -77,6 +77,6 @@ export function TermSetDetail({
                     />
                 </div>
             </div>
-        </Card>
+        </MasterDetailPane>
     );
 }

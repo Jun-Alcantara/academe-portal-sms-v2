@@ -1,6 +1,12 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Card, MasterDetail, MasterDetailEmpty, ReorderableList } from '@/components/ui';
+import {
+    Button,
+    MasterDetail,
+    MasterDetailEmpty,
+    MasterDetailPane,
+    ReorderableList,
+} from '@/components/ui';
 import { newRow, removeRow, replaceRow, toPayload, toRows, type Row } from './rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
@@ -136,12 +142,8 @@ function TermSetList({
     onSelect: (key: string) => void;
     onAdd: () => void;
 }) {
-    /*
-     * A card of its own, so its top edge lines up with the panel beside it.
-     * Two siblings, not one inside the other — the rows within are flat.
-     */
     return (
-        <Card title="Sets of terms">
+        <MasterDetailPane title="Sets of terms">
             <ReorderableList
                 items={rows}
                 itemKey={(row) => row.key}
@@ -168,7 +170,7 @@ function TermSetList({
                     Add a set of terms
                 </Button>
             </div>
-        </Card>
+        </MasterDetailPane>
     );
 }
 

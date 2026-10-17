@@ -22,6 +22,7 @@ import {
     Input,
     MasterDetail,
     MasterDetailEmpty,
+    MasterDetailPane,
     Modal,
     Pagination,
     Radio,
@@ -1065,11 +1066,11 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="MasterDetail"
-                                note="pick a set on the left and it fills the panel — one card, never a card inside a card"
+                                note="pick a set on the left and it fills the panel — one card split by a line, never a card inside a card"
                             >
                                 <MasterDetail
                                     list={
-                                        <Card title="Sets of terms">
+                                        <MasterDetailPane title="Sets of terms">
                                             <ReorderableList
                                                 items={DEMO_TERM_SETS}
                                                 itemKey={(set) => set.name}
@@ -1093,15 +1094,15 @@ export default function ComponentShowcase() {
                                                     </button>
                                                 )}
                                             </ReorderableList>
-                                        </Card>
+                                        </MasterDetailPane>
                                     }
                                     detail={
-                                        <Card title={termSet}>
+                                        <MasterDetailPane title={termSet}>
                                             <p className="text-muted-foreground">
                                                 {DEMO_TERM_SETS.find((set) => set.name === termSet)
                                                     ?.terms.join(', ')}
                                             </p>
-                                        </Card>
+                                        </MasterDetailPane>
                                     }
                                 />
                             </Specimen>
@@ -1112,9 +1113,11 @@ export default function ComponentShowcase() {
                             >
                                 <MasterDetail
                                     list={
-                                        <p className="text-muted-foreground text-sm">
-                                            Nothing in the list yet.
-                                        </p>
+                                        <MasterDetailPane title="Sets of terms">
+                                            <p className="text-muted-foreground">
+                                                Nothing here yet.
+                                            </p>
+                                        </MasterDetailPane>
                                     }
                                     detail={
                                         <MasterDetailEmpty>

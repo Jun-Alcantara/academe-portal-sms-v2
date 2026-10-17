@@ -34,7 +34,7 @@ export { Alert, Badge } from './Alert';
 export { WizardProgress } from './WizardProgress';
 export type { WizardStep } from './WizardProgress';
 export { ReorderableList } from './ReorderableList';
-export { MasterDetail, MasterDetailEmpty } from './MasterDetail';
+export { MasterDetail, MasterDetailPane, MasterDetailEmpty } from './MasterDetail';
 export { ToastStack } from './Toast';
 export type { ToastMessage } from './Toast';
 export { usePrelineInit } from './usePrelineInit';
