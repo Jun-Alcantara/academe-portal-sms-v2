@@ -13,6 +13,25 @@ type IsoDate = string;
  */
 const forCalendar = (dates: IsoDate[]) => dates as FormatDateString[];
 
+/**
+ * What the field reads once something is picked.
+ *
+ * The calendar keeps its selection but never writes it anywhere — it has no
+ * opinion about the input it is attached to, which is why reopening it shows
+ * the right days while the field beside it stayed empty. Putting the text in
+ * is the caller's job, so it is done here.
+ */
+function asText(dates: IsoDate[]): string {
+    if (dates.length === 0) {
+        return '';
+    }
+
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+
+    return first === last ? first : `${first} to ${last}`;
+}
+
 interface SharedProps {
     /** Unique on the page. */
     id: string;
@@ -118,6 +137,14 @@ function CalendarInput({
             return;
         }
 
+        /*
+         * Sorted every time: a range can be drawn right to left, and its two
+         * ends mean start and end whichever order they were clicked in.
+         */
+        const ends = (dates: readonly IsoDate[]) => [...dates].sort();
+
+        element.value = asText(ends(selected));
+
         const calendar = new Calendar(element, {
             inputMode: true,
             positionToInput: 'auto',
@@ -132,12 +159,10 @@ function CalendarInput({
              */
             selectedTheme: 'light',
             onClickDate(self) {
-                /*
-                 * Sorted because a range can be drawn right to left, and the
-                 * two ends mean start and end whichever order they were
-                 * clicked in.
-                 */
-                latestOnPick.current([...self.context.selectedDates].sort());
+                const dates = ends(self.context.selectedDates);
+
+                element.value = asText(dates);
+                latestOnPick.current(dates);
             },
         });
 
@@ -160,7 +185,9 @@ function CalendarInput({
             readOnly
             disabled={disabled}
             placeholder={placeholder}
-            className={singleLineClasses(hasError)}
+            /* A box you can only open a calendar from, so the pointer says
+               so. The base rule in app.css covers buttons, not inputs. */
+            className={`${singleLineClasses(hasError)} cursor-pointer`}
         />
     );
 }
