@@ -63,11 +63,17 @@ Preline's dropdowns, modals and the rest are plain JavaScript, not React. Inerti
 - The light/dark and scheme switches on that page are for trying a look. The choice lasts for that visit only — changing how SMS v2 actually looks is a code change.
 - The route is registered only outside production, so the page 404s on a live site.
 
-## Open: is the clickable prototype still the plan?
+### Keep every component small
 
-On 2026-10-17 the plan was to build a **clickable prototype** — real-looking screens with fake data, nothing working behind them — so the user could click through each flow and check it visually before the database was designed. The flows, in order: parent fills in the online admission form; staff review and approve the applicant; staff enroll the student; cashier records a payment.
+One component does one job. The showcase only works because each piece can be shown on its own, in every state, without dragging half a screen along with it — so a component that has grown into two stops being showable.
 
-The base installation and the tenancy work that follows it are real application work, not a prototype. **Confirm with the user which way the next feature ticket goes** before writing it.
+- **Aim for under 150 lines.** Most of the set sits between 16 and 139. Past that, look for the second component hiding inside.
+- **More than about six props is usually two components.** The same goes for a prop that only matters when another prop is set.
+- **Deeply nested JSX is the tell.** Three levels into one `return` and still going means the inner part wants its own name.
+- **Variants belong in a lookup**, not a chain of ternaries in the markup — see the `variants` and `sizes` maps in `Button.tsx`.
+- **Share a file only while the pieces are private to it.** `Card` and `Divider` sit together because nothing else pairs them. The moment something imports one on its own, it gets its own file.
+
+`resources/js/components/ui/SearchableSelect.tsx` is the one that already breaks this, at 272 lines: the filtering, the keyboard handling and the panel markup are three jobs in one file. Split it when it next needs changing.
 
 ===
 
