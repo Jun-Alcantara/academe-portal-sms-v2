@@ -19,11 +19,12 @@ class WizardProps
      */
     public static function for(School $school, SetupStep $step): array
     {
+        /*
+         * No 'school' key here on purpose. HandleInertiaRequests already
+         * shares one with every page, and a page prop of the same name would
+         * quietly replace it — dropping the status the type says is there.
+         */
         return [
-            'school' => [
-                'name' => $school->name,
-                'logoUrl' => $school->logoUrl(),
-            ],
             'step' => [
                 'value' => $step->value,
                 'label' => $step->label(),

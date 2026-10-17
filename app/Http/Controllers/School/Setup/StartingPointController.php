@@ -49,13 +49,16 @@ class StartingPointController extends SetupStepController
                         'gradeLevels' => $category->gradeLevels->pluck('name')->all(),
                     ])->all(),
                 ]),
-            'chosenTemplateId' => $school->setup_template_id,
             /*
-             * Whether a choice has been made at all. Null template plus a
-             * completed step means "start from scratch", which is a real
-             * answer; null plus an incomplete step means no answer yet.
+             * The answer already given, in the same shape the form sends
+             * back. Empty means nothing has been chosen yet — which is not
+             * the same as having chosen to start from scratch.
              */
-            'hasChosen' => ! SetupStep::Template->isAfter($school->setup_step),
+            'chosen' => match (true) {
+                SetupStep::Template->isAfter($school->setup_step) => '',
+                $school->setup_template_id === null => UpdateStartingPointRequest::SCRATCH,
+                default => (string) $school->setup_template_id,
+            },
             /*
              * What re-choosing would destroy, so the warning can be specific
              * rather than ominous.
@@ -71,8 +74,7 @@ class StartingPointController extends SetupStepController
     public function update(UpdateStartingPointRequest $request): RedirectResponse
     {
         $school = $this->school();
-        $templateId = $request->validated('setup_template_id');
-        $template = $templateId === null ? null : SetupTemplate::find($templateId);
+        $template = $request->template();
 
         /*
          * Re-opening this step and pressing on with the same answer must not

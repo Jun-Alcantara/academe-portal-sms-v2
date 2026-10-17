@@ -2,32 +2,48 @@
 
 namespace App\Http\Requests\School\Setup;
 
+use App\Models\SetupTemplate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateStartingPointRequest extends FormRequest
 {
+    /** What "start from scratch" is called on the wire. */
+    public const SCRATCH = 'scratch';
+
     public function authorize(): bool
     {
         return true;
     }
 
     /**
+     * One answer, and it is a string rather than a nullable id on purpose.
+     *
+     * "Start from scratch" is a real choice, not the absence of one, and a
+     * null id cannot tell the two apart — an admin who pressed on without
+     * choosing anything would arrive here looking exactly like an admin who
+     * chose to build their own. A named value keeps them separate.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            /*
-             * Present but null means "start from scratch" — a real answer.
-             * Absent means no answer was given at all, which is what the
-             * screen refuses to move past.
-             */
-            'setup_template_id' => [
-                'present', 'nullable', 'integer',
-                Rule::exists('setup_templates', 'id'),
+            'starting_point' => [
+                'required', 'string',
+                Rule::in([self::SCRATCH, ...SetupTemplate::query()->pluck('id')->map(strval(...))]),
             ],
         ];
+    }
+
+    /**
+     * The template chosen, or null for starting from scratch.
+     */
+    public function template(): ?SetupTemplate
+    {
+        $value = $this->validated('starting_point');
+
+        return $value === self::SCRATCH ? null : SetupTemplate::find($value);
     }
 
     /**
@@ -36,8 +52,8 @@ class UpdateStartingPointRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'setup_template_id.present' => 'Pick a ready-made setup, or choose to start from scratch.',
-            'setup_template_id.exists' => 'That ready-made setup is no longer available.',
+            'starting_point.required' => 'Pick a ready-made setup, or choose to start from scratch.',
+            'starting_point.in' => 'That ready-made setup is no longer available.',
         ];
     }
 }

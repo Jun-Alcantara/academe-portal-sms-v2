@@ -44,6 +44,7 @@ class SectionController extends Controller
                     'name' => $section->name,
                 ]),
             'submitUrl' => route('school.sections.update'),
+            'logoutUrl' => route('school.logout'),
         ]);
     }
 

@@ -1,5 +1,6 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { AppShell, Card, Dropdown, usePrelineInit } from '@/components/ui';
+import { Head, usePage } from '@inertiajs/react';
+import { Alert, Card } from '@/components/ui';
+import { SchoolShell } from './SchoolShell';
 
 interface DashboardProps {
     schoolName: string;
@@ -10,48 +11,26 @@ interface DashboardProps {
 /**
  * A school's landing screen once its setup is finished.
  *
- * Empty, and unreachable until the setup work lands — every school is pending
- * setup for now, so EnsureSchoolSetupIsComplete sends people back before they
- * get here. It exists so the holding screen has somewhere real to redirect
- * from, which is what makes that behaviour testable rather than asserted.
+ * Still mostly empty: the screens its staff actually use arrive with the work
+ * that follows, and the list of what is left to set up is its own ticket.
  */
-export default function Dashboard({ schoolName, logoUrl, logoutUrl }: DashboardProps) {
-    usePrelineInit();
-
+export default function Dashboard({ schoolName, logoutUrl }: DashboardProps) {
     const user = usePage().props.auth.user;
+    const status = usePage().props.flash.status;
 
     return (
-        <AppShell
-            groups={[]}
-            brand={
-                <span className="flex items-center gap-x-2">
-                    <img src={logoUrl} alt="" className="bg-muted size-6 rounded object-cover" />
-                    {schoolName}
-                </span>
-            }
-            account={
-                <Dropdown
-                    align="end"
-                    trigger={
-                        <span className="text-foreground hover:bg-muted-hover rounded-lg px-2.5 py-1.5 text-sm">
-                            {user?.name ?? 'Account'}
-                        </span>
-                    }
-                    items={[
-                        {
-                            label: 'Sign out',
-                            destructive: true,
-                            onSelect: () => router.post(logoutUrl),
-                        },
-                    ]}
-                />
-            }
-        >
+        <SchoolShell logoutUrl={logoutUrl}>
             <Head title={schoolName} />
 
             <h1 className="text-foreground text-xl font-semibold">
                 Welcome{user ? `, ${user.name.split(' ')[0]}` : ''}.
             </h1>
+
+            {status && (
+                <div className="mt-4">
+                    <Alert tone="success" title={status} />
+                </div>
+            )}
 
             <div className="mt-6">
                 <Card title="Nothing here yet">
@@ -61,6 +40,6 @@ export default function Dashboard({ schoolName, logoUrl, logoutUrl }: DashboardP
                     </p>
                 </Card>
             </div>
-        </AppShell>
+        </SchoolShell>
     );
 }

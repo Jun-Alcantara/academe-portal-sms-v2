@@ -22,6 +22,7 @@ import {
     Modal,
     Pagination,
     Radio,
+    ReorderableList,
     SearchableSelect,
     Select,
     SideMenu,
@@ -33,6 +34,7 @@ import {
     Topbar,
     Tooltip,
     usePrelineInit,
+    WizardProgress,
     type Column,
     type ToastMessage,
 } from '@/components/ui';
@@ -46,6 +48,21 @@ const GROUPS = [
     { id: 'messages', label: 'Messages' },
     { id: 'containers', label: 'Containers' },
     { id: 'layout', label: 'Page layout' },
+    { id: 'step-by-step', label: 'Step by step' },
+];
+
+/* The list the reorder demo is working on. Grade levels, because getting
+   those into order is the real job this was built for. */
+const DEMO_LEVELS = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10'];
+
+/* Every state a wizard's progress has: finished and still reachable, the one
+   being worked on, and the ones not yet earned. */
+const DEMO_WIZARD_STEPS = [
+    { label: 'School details', number: 1, done: true, current: false, url: '#step-by-step' },
+    { label: 'Starting point', number: 2, done: true, current: false, url: '#step-by-step' },
+    { label: 'Terms', number: 3, done: false, current: true, url: '#step-by-step' },
+    { label: 'Grade levels', number: 4, done: false, current: false, url: null },
+    { label: 'School year', number: 5, done: false, current: false, url: null },
 ];
 
 /* The menu the layout demo further down is built from. Icons matter here:
@@ -131,6 +148,7 @@ export default function ComponentShowcase() {
     usePrelineInit();
 
     const [page, setPage] = useState(1);
+    const [levels, setLevels] = useState(DEMO_LEVELS);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
     /*
@@ -911,6 +929,81 @@ export default function ComponentShowcase() {
                                         </Card>
                                     </AppShell>
                                 </div>
+                            </Specimen>
+                        </Section>
+
+                        <Section
+                            id="step-by-step"
+                            title="Step by step"
+                            description="For a job too long for one screen, and for lists whose order is the thing being decided."
+                        >
+                            <Specimen
+                                name="WizardProgress"
+                                note="finished steps link back; steps not yet reached are plain text, because a link the server would refuse is worse than none"
+                            >
+                                <WizardProgress steps={DEMO_WIZARD_STEPS} />
+                            </Specimen>
+
+                            <Specimen
+                                name="WizardProgress"
+                                note="first step, nothing finished yet"
+                            >
+                                <WizardProgress
+                                    steps={DEMO_WIZARD_STEPS.map((step, index) => ({
+                                        ...step,
+                                        done: false,
+                                        current: index === 0,
+                                        url: index === 0 ? '#step-by-step' : null,
+                                    }))}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="WizardProgress"
+                                note="every step finished"
+                            >
+                                <WizardProgress
+                                    steps={DEMO_WIZARD_STEPS.map((step, index) => ({
+                                        ...step,
+                                        done: true,
+                                        current: index === DEMO_WIZARD_STEPS.length - 1,
+                                        url: '#step-by-step',
+                                    }))}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="ReorderableList"
+                                note="drag a row, or focus its grip and use the up and down arrow keys — both have to work"
+                            >
+                                <ReorderableList
+                                    items={levels}
+                                    itemKey={(level) => level}
+                                    onReorder={setLevels}
+                                    label="Grade levels"
+                                >
+                                    {(level, index) => (
+                                        <div className="flex items-center justify-between gap-3 py-1">
+                                            <span className="text-foreground text-sm">{level}</span>
+                                            <span className="text-muted-foreground text-xs tabular-nums">
+                                                {index + 1}
+                                            </span>
+                                        </div>
+                                    )}
+                                </ReorderableList>
+                            </Specimen>
+
+                            <Specimen name="ReorderableList" note="a single row has nowhere to go">
+                                <ReorderableList
+                                    items={['Kinder']}
+                                    itemKey={(level) => level}
+                                    onReorder={() => {}}
+                                    label="Grade levels"
+                                >
+                                    {(level) => (
+                                        <span className="text-foreground py-1 text-sm">{level}</span>
+                                    )}
+                                </ReorderableList>
                             </Specimen>
                         </Section>
                     </main>
