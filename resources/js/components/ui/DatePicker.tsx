@@ -14,12 +14,33 @@ type IsoDate = string;
 const forCalendar = (dates: IsoDate[]) => dates as FormatDateString[];
 
 /**
+ * One date, as a person would write it: "June 01, 2026".
+ *
+ * Built from the parts rather than parsed from the string, because
+ * `new Date('2026-06-01')` is midnight UTC — which, anywhere behind UTC,
+ * is the day before the one that was picked.
+ */
+function asReadable(iso: IsoDate): string {
+    const [year, month, day] = iso.split('-').map(Number);
+
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+        month: 'long',
+        day: '2-digit',
+        year: 'numeric',
+    });
+}
+
+/**
  * What the field reads once something is picked.
  *
  * The calendar keeps its selection but never writes it anywhere — it has no
  * opinion about the input it is attached to, which is why reopening it shows
  * the right days while the field beside it stayed empty. Putting the text in
  * is the caller's job, so it is done here.
+ *
+ * The text is for reading; the ISO dates still go to the server through the
+ * callback, so what is shown and what is stored never have to agree on a
+ * format.
  */
 function asText(dates: IsoDate[]): string {
     if (dates.length === 0) {
@@ -29,7 +50,9 @@ function asText(dates: IsoDate[]): string {
     const first = dates[0];
     const last = dates[dates.length - 1];
 
-    return first === last ? first : `${first} to ${last}`;
+    return first === last
+        ? asReadable(first)
+        : `${asReadable(first)} to ${asReadable(last)}`;
 }
 
 interface SharedProps {
@@ -163,6 +186,19 @@ function CalendarInput({
 
                 element.value = asText(dates);
                 latestOnPick.current(dates);
+
+                /*
+                 * Shut once the answer is complete — one day for a single
+                 * picker, both ends for a range. Staying open afterwards
+                 * leaves the person to work out that they are finished and
+                 * close it themselves.
+                 *
+                 * Deferred by a frame so the library finishes its own click
+                 * handling against a calendar that is still on screen.
+                 */
+                if (dates.length >= (mode === 'single' ? 1 : 2)) {
+                    requestAnimationFrame(() => self.hide());
+                }
             },
         });
 
