@@ -29,3 +29,6 @@ Thumbs.db
 # The old v1 system. It is reference only and is its own git repository
 # (Jun-Alcantara/academe-portal-sms), so it does not belong in this history.
 /v1
+
+# Scratch output from the Playwright MCP server (page snapshots, console logs).
+/.playwright-mcp

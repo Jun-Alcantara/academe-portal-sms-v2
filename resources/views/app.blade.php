@@ -9,7 +9,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     @inertiaHead
 </head>
-<body class="h-full bg-gray-50 font-sans text-gray-900 antialiased">
+{{-- Named colours, not fixed ones: these follow the chosen scheme and flip
+     with dark mode. A fixed colour here leaves the page behind the content
+     light while everything on top of it goes dark. --}}
+<body class="bg-background text-foreground h-full font-sans antialiased">
     @inertia
 </body>
 </html>
