@@ -1,0 +1,39 @@
+/**
+ * The two glyphs the setup lists use, in one place so adding a row looks the
+ * same on every step and removing one looks the same as removing anything
+ * else.
+ */
+export function PlusIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M10 5v10M5 10h10" />
+        </svg>
+    );
+}
+
+export function TrashIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M3.5 5.5h13M8 5.5V4a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5v1.5" />
+            <path d="M5.5 5.5 6 16a.5.5 0 0 0 .5.5h7A.5.5 0 0 0 14 16l.5-10.5" />
+            <path d="M8.5 9v4.5M11.5 9v4.5" />
+        </svg>
+    );
+}

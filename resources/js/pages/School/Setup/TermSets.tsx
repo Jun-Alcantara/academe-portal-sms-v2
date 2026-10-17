@@ -7,6 +7,7 @@ import {
     MasterDetailPane,
     ReorderableList,
 } from '@/components/ui';
+import { PlusIcon } from './icons';
 import { newRow, removeRow, replaceRow, toPayload, toRows, type Row } from './rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
@@ -165,28 +166,12 @@ function TermSetList({
             </ReorderableList>
 
             <div className="mt-1.5">
-                <Button type="button" variant="ghost" size="sm" onClick={onAdd}>
+                <Button type="button" variant="ghost-primary" size="sm" onClick={onAdd}>
                     <PlusIcon />
                     Add a set of terms
                 </Button>
             </div>
         </MasterDetailPane>
-    );
-}
-
-function PlusIcon() {
-    return (
-        <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="size-4"
-            aria-hidden="true"
-        >
-            <path d="M10 5v10M5 10h10" />
-        </svg>
     );
 }
 

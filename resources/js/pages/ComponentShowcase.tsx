@@ -277,13 +277,23 @@ export default function ComponentShowcase() {
                         >
                             <Specimen
                                 name="Button"
-                                note="variant: primary | secondary | destructive | ghost"
+                                note="variant: primary | secondary | destructive | ghost | ghost-primary | ghost-destructive"
                             >
                                 <Row>
                                     <Button>Save changes</Button>
                                     <Button variant="secondary">Cancel</Button>
                                     <Button variant="destructive">Delete applicant</Button>
                                     <Button variant="ghost">Skip</Button>
+                                </Row>
+                            </Specimen>
+
+                            <Specimen
+                                name="Button"
+                                note="the quiet pair, for actions that repeat down a list — a filled button on every row shouts over the rows themselves"
+                            >
+                                <Row>
+                                    <Button variant="ghost-primary">Add a term</Button>
+                                    <Button variant="ghost-destructive">Remove this set</Button>
                                 </Row>
                             </Specimen>
 

@@ -1,6 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'destructive' | 'ghost';
+type Variant =
+    | 'primary'
+    | 'secondary'
+    | 'destructive'
+    | 'ghost'
+    | 'ghost-primary'
+    | 'ghost-destructive';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
@@ -14,14 +20,30 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
     [attribute: `data-${string}`]: unknown;
 }
 
+/*
+ * Weight lives here rather than in the shared classes, so a variant can be
+ * heavier than the rest. Two utilities for the same property in one string
+ * resolve by stylesheet order, not by the order they are written — which is
+ * a quiet way to have a button ignore you.
+ */
 const variants: Record<Variant, string> = {
     primary:
-        'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:outline-primary',
+        'bg-primary text-primary-foreground font-medium hover:bg-primary-hover focus-visible:outline-primary',
     secondary:
-        'bg-secondary text-secondary-foreground ring-1 ring-secondary-line ring-inset hover:bg-secondary-hover focus-visible:outline-primary',
+        'bg-secondary text-secondary-foreground font-medium ring-1 ring-secondary-line ring-inset hover:bg-secondary-hover focus-visible:outline-primary',
     destructive:
-        'bg-destructive text-destructive-foreground hover:bg-destructive-hover focus-visible:outline-destructive',
-    ghost: 'text-foreground hover:bg-muted-hover focus-visible:outline-primary',
+        'bg-destructive text-destructive-foreground font-medium hover:bg-destructive-hover focus-visible:outline-destructive',
+    ghost: 'text-foreground font-medium hover:bg-muted-hover focus-visible:outline-primary',
+
+    /*
+     * The two quiet ones, for actions that repeat down a list. A filled
+     * button on every row shouts over the rows themselves; colour alone is
+     * enough to say "add" and "remove" once the glyph is there too.
+     */
+    'ghost-primary':
+        'text-primary font-semibold hover:bg-primary/10 focus-visible:outline-primary',
+    'ghost-destructive':
+        'text-destructive font-medium hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-destructive',
 };
 
 const sizes: Record<Size, string> = {
@@ -50,7 +72,7 @@ export function Button({
             type="button"
             disabled={disabled || loading}
             className={[
-                'inline-flex items-center justify-center rounded-lg font-medium transition-colors',
+                'inline-flex items-center justify-center rounded-lg transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-offset-2',
                 'disabled:pointer-events-none disabled:opacity-50',
                 iconOnly ? iconSizes[size] : sizes[size],

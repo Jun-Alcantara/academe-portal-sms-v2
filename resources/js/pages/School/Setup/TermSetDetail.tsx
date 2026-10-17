@@ -1,4 +1,5 @@
 import { Button, Field, Input, MasterDetailPane } from '@/components/ui';
+import { TrashIcon } from './icons';
 import { NameRows } from './NameRows';
 import type { Row } from './rows';
 
@@ -35,7 +36,8 @@ export function TermSetDetail({
         <MasterDetailPane
             title={row.name.trim() === '' ? 'New set of terms' : row.name}
             actions={
-                <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
+                <Button type="button" variant="ghost-destructive" size="sm" onClick={onRemove}>
+                    <TrashIcon />
                     Remove this set
                 </Button>
             }

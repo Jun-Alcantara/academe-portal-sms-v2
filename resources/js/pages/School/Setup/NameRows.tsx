@@ -1,4 +1,5 @@
 import { Button, Input, ReorderableList } from '@/components/ui';
+import { PlusIcon, TrashIcon } from './icons';
 import { newRow, removeRow, replaceRow, type Row } from './rows';
 
 /**
@@ -49,13 +50,13 @@ export function NameRows({
                         <span className="shrink-0">
                             <Button
                                 type="button"
-                                variant="ghost"
+                                variant="ghost-destructive"
                                 size="sm"
                                 iconOnly
                                 aria-label={`Remove ${row.name.trim() === '' ? 'this row' : row.name}`}
                                 onClick={() => onChange(removeRow(rows, row.key))}
                             >
-                                <RemoveIcon />
+                                <TrashIcon />
                             </Button>
                         </span>
                     </div>
@@ -67,7 +68,7 @@ export function NameRows({
             <div className="mt-1.5">
                 <Button
                     type="button"
-                    variant="ghost"
+                    variant="ghost-primary"
                     size="sm"
                     onClick={() => onChange([...rows, newRow()])}
                 >
@@ -76,37 +77,5 @@ export function NameRows({
                 </Button>
             </div>
         </div>
-    );
-}
-
-function PlusIcon() {
-    return (
-        <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="size-4"
-            aria-hidden="true"
-        >
-            <path d="M10 5v10M5 10h10" />
-        </svg>
-    );
-}
-
-function RemoveIcon() {
-    return (
-        <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            className="size-4"
-            aria-hidden="true"
-        >
-            <path d="M6.5 6.5l7 7M13.5 6.5l-7 7" />
-        </svg>
     );
 }
