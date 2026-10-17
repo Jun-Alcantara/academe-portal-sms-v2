@@ -1,20 +1,22 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { AppShell, Card, Dropdown, usePrelineInit } from '@/components/ui';
+import type { ReactNode } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { AppShell, Dropdown, usePrelineInit } from '@/components/ui';
 
-interface DashboardProps {
+interface AdminShellProps {
     /** Both built from named routes on the server, never written here. */
     dashboardUrl: string;
     logoutUrl: string;
+    children: ReactNode;
 }
 
 /**
- * Where a Super Admin lands after signing in.
+ * The frame every Super Admin screen sits in.
  *
- * Deliberately empty: no counts, no school list, no figures, because there is
- * nothing true to show until schools exist. It proves the sign-in holds and
- * gives the later work a shell to grow into.
+ * Pulled out of the dashboard the moment a second screen needed it, rather
+ * than copied: the menu and the account dropdown have to agree across every
+ * screen, and two copies of them would not stay in step for long.
  */
-export default function Dashboard({ dashboardUrl, logoutUrl }: DashboardProps) {
+export function AdminShell({ dashboardUrl, logoutUrl, children }: AdminShellProps) {
     // Preline draws the account menu, and Preline is not React. Without this
     // the menu is dead on a page it was not initialised for.
     usePrelineInit();
@@ -23,12 +25,10 @@ export default function Dashboard({ dashboardUrl, logoutUrl }: DashboardProps) {
 
     return (
         <AppShell
-            /* One section so far. Schools, staff and the rest join this list
-               with the school-management work. */
             groups={[
                 {
                     label: 'Overview',
-                    items: [{ label: 'Dashboard', href: dashboardUrl, icon: <HomeIcon /> }],
+                    items: [{ label: 'Schools', href: dashboardUrl, icon: <SchoolIcon /> }],
                 },
             ]}
             current={dashboardUrl}
@@ -51,28 +51,12 @@ export default function Dashboard({ dashboardUrl, logoutUrl }: DashboardProps) {
                 />
             }
         >
-            <Head title="Dashboard" />
-
-            <h1 className="text-foreground text-xl font-semibold">
-                Welcome{user ? `, ${user.name.split(' ')[0]}` : ''}.
-            </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-                You are signed in as a Super Admin.
-            </p>
-
-            <div className="mt-6">
-                <Card title="Nothing here yet">
-                    <p className="text-muted-foreground">
-                        Managing schools is the next piece of work. When it lands, this is where the
-                        schools and their setup will appear.
-                    </p>
-                </Card>
-            </div>
+            {children}
         </AppShell>
     );
 }
 
-function HomeIcon() {
+function SchoolIcon() {
     return (
         <svg
             className="size-4"
@@ -85,7 +69,7 @@ function HomeIcon() {
             strokeLinejoin="round"
             aria-hidden="true"
         >
-            <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />
+            <path d="m12 3 9 5-9 5-9-5 9-5ZM6 11v5.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V11" />
         </svg>
     );
 }

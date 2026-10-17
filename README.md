@@ -20,20 +20,20 @@ anything structural, and update it when a decision changes.
 
 ## What you need
 
-| Tool     | Version        | Notes                                          |
-| -------- | -------------- | ---------------------------------------------- |
-| PHP      | 8.3 or newer   | Laravel Herd ships this                        |
-| Composer | 2.x            | Laravel Herd ships this                        |
-| Node.js  | 20 or newer    |                                                |
-| MySQL    | 8.x            | Herd Pro ships it; on free Herd use DBngin     |
+| Tool     | Version      | Notes |
+| -------- | ------------ | ----- |
+| PHP      | 8.3 or newer |       |
+| Composer | 2.x          |       |
+| Node.js  | 20 or newer  |       |
+| MySQL    | 8.x          |       |
 
-On Windows this project is developed with [Laravel Herd](https://herd.laravel.com/).
-Herd serves any folder under its parked directory at `http://<folder>.test`, so
-this one is reachable at **http://sms-v2.test**.
+The app is served by `php artisan serve` on **port 8000**. Laravel Herd works
+too, but nothing here depends on it — see *Web addresses* below, which is the
+one part of the setup worth reading before you start.
 
 ## Install
 
-1. **Get the code** into your Herd folder (e.g. `F:\Herd\sms-v2`).
+1. **Get the code** and `cd` into it.
 
 2. **Install the dependencies:**
 
@@ -73,25 +73,93 @@ this one is reachable at **http://sms-v2.test**.
    php artisan migrate
    ```
 
-7. **Start the frontend build** and leave it running:
+7. **Link the storage folder** so uploaded files are reachable:
+
+   ```bash
+   php artisan storage:link
+   ```
+
+   Skip this and no school can be created at all — a school needs a logo, and
+   the upload has nowhere to go.
+
+8. **Create the first Super Admin.** Fill in `SUPER_ADMIN_NAME`,
+   `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` in `.env`, then:
+
+   ```bash
+   php artisan db:seed --class=SuperAdminSeeder
+   ```
+
+   There is no sign-up page anywhere in SMS v2, so this is the only way in.
+   Running it twice is safe: an account with that email is left alone.
+
+9. **Start the frontend build** and leave it running:
 
    ```bash
    npm run dev
    ```
 
-8. Open **http://sms-v2.test**. You should see the "Base installation is
-   running" page.
+10. **Start the app** in another terminal:
+
+    ```bash
+    php artisan serve
+    ```
+
+11. Open **http://admin.localhost:8000/login** and sign in as the Super Admin.
 
 ## Day-to-day commands
 
-| Command         | What it does                                      |
-| --------------- | ------------------------------------------------- |
-| `npm run dev`   | Vite dev server with hot reload — keep it running |
-| `npm run build` | Build the assets for production                   |
-| `npm run types` | Type-check the TypeScript, no output files        |
-| `php artisan migrate` | Apply new migrations                        |
+| Command               | What it does                                      |
+| --------------------- | ------------------------------------------------- |
+| `php artisan serve`   | Serve the app on port 8000 — keep it running      |
+| `npm run dev`         | Vite dev server with hot reload — keep it running |
+| `npm run build`       | Build the assets for production                   |
+| `npm run types`       | Type-check the TypeScript, no output files        |
+| `php artisan migrate` | Apply new migrations                              |
+| `php artisan test`    | Run the test suite                                |
 
 ## Things worth knowing
+
+### Web addresses
+
+Every address hangs off one base domain, set by `SCHOOL_BASE_DOMAIN` in `.env`
+and read only through `config/schools.php`. Nothing else in the codebase knows
+a host, which is what makes moving between local and production a settings
+change.
+
+| Who | Where |
+| --- | ----- |
+| Super Admin | `http://admin.localhost:8000` |
+| A school | `http://<its-subdomain>.localhost:8000` |
+| The component showcase | `http://localhost:8000/component-showcase` |
+
+**There is nothing to install and no hosts file to edit.** Browsers resolve
+anything ending in `.localhost` to your own machine by themselves, so a school
+created a minute ago is reachable straight away — which is exactly how it
+behaves in production, where a wildcard DNS record does the same job.
+
+Two things will catch you out:
+
+- **The first visit to a new subdomain is slow**, sometimes several seconds,
+  while the browser works the name out. Every visit after that is instant.
+  This is not the app being slow.
+- **Each address keeps its own session.** Browsers refuse a cookie scoped to
+  `.localhost`, so signing in at `admin.localhost` does not sign you in at
+  `mpnhs.localhost`. Production shares one session across every subdomain
+  (`SESSION_DOMAIN=.academeportal.com`), which is why staff membership of a
+  school is re-checked on *every* request rather than once at sign-in.
+
+  That check cannot be tried by hand locally — you simply arrive signed out —
+  so it is covered by `tests/Feature/SchoolAccessTest.php` instead. If you do
+  want to exercise shared sessions in a browser, set:
+
+  ```
+  SCHOOL_BASE_DOMAIN=127.0.0.1.nip.io:8000
+  SESSION_DOMAIN=.127.0.0.1.nip.io
+  ```
+
+  `nip.io` resolves `anything.127.0.0.1.nip.io` to your machine, and being a
+  real multi-label domain, cookies behave normally on it. It needs an internet
+  connection, which is why it is not the default.
 
 ### Preline needs re-initialising after every page change
 
@@ -117,7 +185,7 @@ reads from it and nothing should be changed in it.
 
 ### The component showcase
 
-**http://sms-v2.test/component-showcase** is the design reference for the whole
+**http://localhost:8000/component-showcase** is the design reference for the whole
 project. Every shared component lives in `resources/js/components/ui/` and is on
 display there, working, in each of its states.
 
