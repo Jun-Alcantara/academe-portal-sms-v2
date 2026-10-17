@@ -73,6 +73,23 @@ class FinishSchoolSetupTest extends TestCase
         $this->actingAs($admin)->post($school->url('setup/terms'), [])->assertRedirect($school->url());
     }
 
+    public function test_the_side_menu_is_left_out_during_setup_and_appears_once_it_is_finished(): void
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::Finish);
+
+        $this->actingAs($admin)
+            ->get($school->url('setup/finish'))
+            ->assertInertia(fn ($page) => $page->where('school.menu', null));
+
+        $this->actingAs($admin)->post($school->url('setup/finish'));
+
+        $this->actingAs($admin)
+            ->get($school->url())
+            ->assertInertia(fn ($page) => $page
+                ->where('school.menu.dashboardUrl', $school->url())
+                ->where('school.menu.sectionsUrl', $school->url('sections')));
+    }
+
     public function test_signing_back_in_afterwards_goes_to_the_dashboard(): void
     {
         [$school, $admin] = $this->schoolAt(SetupStep::Finish);

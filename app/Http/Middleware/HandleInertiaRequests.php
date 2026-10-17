@@ -60,6 +60,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => app(CurrentSchool::class)->getOrFail()->name,
                 'logoUrl' => app(CurrentSchool::class)->getOrFail()->logoUrl(),
                 'status' => app(CurrentSchool::class)->getOrFail()->status->value,
+                'menu' => $this->schoolMenu(),
             ],
 
             /*
@@ -70,6 +71,27 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+        ];
+    }
+
+    /**
+     * Where the school's side menu leads, or null while setup is unfinished.
+     *
+     * Null rather than a shorter list: a school being set up has nowhere else
+     * to go, and EnsureSchoolSetupIsComplete would only send each of these
+     * links straight back to the wizard.
+     *
+     * @return array{dashboardUrl: string, sectionsUrl: string}|null
+     */
+    private function schoolMenu(): ?array
+    {
+        if (app(CurrentSchool::class)->getOrFail()->status->isPendingSetup()) {
+            return null;
+        }
+
+        return [
+            'dashboardUrl' => route('school.dashboard'),
+            'sectionsUrl' => route('school.sections'),
         ];
     }
 }

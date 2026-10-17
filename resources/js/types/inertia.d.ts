@@ -17,6 +17,14 @@ export interface CurrentSchool {
     name: string;
     logoUrl: string;
     status: string;
+    /** Where the side menu leads. Null while setup is unfinished. */
+    menu: SchoolMenu | null;
+}
+
+/** Built from named routes on the server, never written in a page. */
+export interface SchoolMenu {
+    dashboardUrl: string;
+    sectionsUrl: string;
 }
 
 declare module '@inertiajs/core' {
