@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { cloneElement, isValidElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export interface DropdownItem {
     label: string;
@@ -8,24 +9,38 @@ export interface DropdownItem {
 }
 
 interface DropdownProps {
-    /** The button that opens the menu. */
+    /** The button that opens the menu. It becomes the toggle itself. */
     trigger: ReactNode;
     items: DropdownItem[];
     align?: 'start' | 'end';
+}
+
+/*
+ * The trigger is used as the toggle rather than wrapped in a button of our
+ * own. Callers pass a <Button>, which is already a <button>, and a button
+ * inside a button is invalid HTML: React warns about it and the browser
+ * un-nests the markup, which breaks hydration. Preline does not need the
+ * wrapper — when it finds no `.hs-dropdown-toggle` it falls back to the first
+ * child of `.hs-dropdown`, which is the trigger. The aria attributes are added
+ * here so every caller gets them; Preline flips `aria-expanded` as the menu
+ * opens and closes, but only on an element that already carries it.
+ */
+function asToggle(trigger: ReactNode): ReactNode {
+    if (!isValidElement(trigger)) {
+        return trigger;
+    }
+
+    return cloneElement(trigger as ReactElement<Record<string, unknown>>, {
+        'aria-haspopup': 'menu',
+        'aria-expanded': false,
+    });
 }
 
 /** A menu that drops down from a button. Driven by Preline's dropdown plugin. */
 export function Dropdown({ trigger, items, align = 'start' }: DropdownProps) {
     return (
         <div className="hs-dropdown relative inline-flex">
-            <button
-                type="button"
-                className="hs-dropdown-toggle inline-flex"
-                aria-haspopup="menu"
-                aria-expanded="false"
-            >
-                {trigger}
-            </button>
+            {asToggle(trigger)}
 
             <div
                 className={[
