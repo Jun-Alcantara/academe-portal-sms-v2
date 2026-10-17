@@ -1,11 +1,31 @@
 @import 'tailwindcss';
 
-/* Preline UI */
+/* Preline UI — component behaviour */
 @source '../../node_modules/preline/dist/*.js';
 @import '../../node_modules/preline/variants.css';
 
+/* Preline UI — colour tokens.
+   theme.css holds the default palette and the dark values under `.dark`.
+   Each named file below adds one scheme under [data-theme="theme-<name>"],
+   with its own dark values under [data-theme="theme-<name>"].dark.
+   The showcase switches schemes by setting that attribute on <html>. */
+@import '../../node_modules/preline/css/themes/theme.css';
+@import '../../node_modules/preline/css/themes/autumn.css';
+@import '../../node_modules/preline/css/themes/bubblegum.css';
+@import '../../node_modules/preline/css/themes/cashmere.css';
+@import '../../node_modules/preline/css/themes/harvest.css';
+@import '../../node_modules/preline/css/themes/moon.css';
+@import '../../node_modules/preline/css/themes/ocean.css';
+@import '../../node_modules/preline/css/themes/olive.css';
+@import '../../node_modules/preline/css/themes/retro.css';
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+
+/* Dark mode is driven by a class on <html>, not by the operating system
+   setting, so the showcase can switch it on demand. Preline's own token
+   files already key their dark values off the same `.dark` class. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',

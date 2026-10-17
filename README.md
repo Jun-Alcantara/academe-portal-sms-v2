@@ -115,8 +115,19 @@ its own roles without seeing anyone else's.
 `v1/` is the old Laravel 8 system, kept for reference only. Nothing in this app
 reads from it and nothing should be changed in it.
 
-### The stack-check page
+### The component showcase
 
-`resources/js/pages/Welcome.tsx`, `resources/js/pages/Second.tsx` and
-`resources/js/components/StackCheck.tsx` exist only to prove the installation
-works end to end. Delete them once the first real screen is built.
+**http://sms-v2.test/component-showcase** is the design reference for the whole
+project. Every shared component lives in `resources/js/components/ui/` and is on
+display there, working, in each of its states.
+
+Build screens from what is on that page. If a screen needs something that is not
+there, add it to `components/ui/` and to the showcase first, then use it — a
+component that is not on the showcase is treated as unfinished.
+
+The page carries switches for light/dark and for the eight colour schemes. They
+are for trying a look: the choice lasts for that visit only and nothing is
+saved. Changing how SMS v2 actually looks is a code change.
+
+The route is registered only outside production, so the page 404s on a live
+site. It is a workbench, not a feature.
