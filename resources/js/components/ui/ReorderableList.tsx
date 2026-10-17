@@ -16,15 +16,14 @@ const tones: Record<Tone, { row: string; selected: string; resting: string }> = 
         resting: 'bg-card ring-card-line',
     },
     /*
-     * A tint alone was too quiet to find at a glance, so the current row
-     * also carries a bar down its leading edge. The resting rows hold the
-     * same bar in transparent, or picking one would shift the whole list
-     * sideways.
+     * The current row is marked by its background alone — no edge, no ring.
+     * A faint wash was too quiet to find at a glance, so the tint carries
+     * enough weight to be seen without a second device helping it.
      */
     flat: {
-        row: 'gap-1.5 rounded-lg border-s-2 px-1.5 py-1',
-        selected: 'border-primary bg-primary/10 font-semibold',
-        resting: 'border-transparent hover:bg-muted-hover',
+        row: 'gap-1.5 rounded-lg px-1.5 py-1',
+        selected: 'bg-primary/20 font-semibold',
+        resting: 'hover:bg-muted-hover',
     },
 };
 
