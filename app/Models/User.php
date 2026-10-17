@@ -40,6 +40,13 @@ class User extends Authenticatable
      */
     public function isSuperAdmin(): bool
     {
-        return $this->is_super_admin;
+        /*
+         * Cast rather than returned as-is. The column has a default, so a
+         * record created without naming it is false in the database but
+         * absent from the instance that created it — and absent is not false
+         * until something makes it so. Anything other than an explicit true
+         * is not a Super Admin.
+         */
+        return (bool) $this->is_super_admin;
     }
 }

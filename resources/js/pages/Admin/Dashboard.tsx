@@ -25,7 +25,7 @@ export default function Dashboard({ dashboardUrl, logoutUrl }: DashboardProps) {
     const user = usePage().props.auth.user;
 
     return (
-        <div className="min-h-full">
+        <div className="min-h-screen">
             <Head title="Dashboard" />
 
             <header className="bg-card border-border border-b">

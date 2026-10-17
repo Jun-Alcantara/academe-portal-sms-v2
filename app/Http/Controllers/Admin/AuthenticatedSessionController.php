@@ -54,6 +54,15 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        /*
+         * Throws away the pages the browser kept. Telling the browser not to
+         * store the dashboard is not enough on its own: the pages here are
+         * swapped in without a reload, so Back replays what the browser is
+         * already holding and never asks the server at all. Without this the
+         * dashboard comes back on screen after signing out.
+         */
+        Inertia::clearHistory();
+
         return redirect()->route('admin.login');
     }
 }

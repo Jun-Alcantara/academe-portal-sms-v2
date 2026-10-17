@@ -41,7 +41,7 @@ export default function Login({ submitUrl }: LoginProps) {
     };
 
     return (
-        <div className="flex min-h-full items-center justify-center p-6">
+        <div className="flex min-h-screen items-center justify-center p-6">
             <Head title="Sign in" />
 
             <div className="w-full max-w-sm">

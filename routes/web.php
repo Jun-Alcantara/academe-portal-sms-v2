@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use Illuminate\Http\Middleware\SetCacheHeaders;
 use Illuminate\Support\Facades\Route;
@@ -33,11 +34,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         'auth',
         EnsureUserIsSuperAdmin::class,
         /*
-         * Without this the browser keeps the rendered dashboard and shows it
-         * again when someone presses Back after signing out — the page is
-         * gone from the server's point of view but still on screen.
+         * Three things together keep a signed-out dashboard off the screen.
+         * The headers stop the browser storing the page; the middleware below
+         * scrambles the copy the browser keeps for Back; and signing out
+         * throws away the key, so those copies can no longer be read. Each
+         * one on its own leaves a way for the dashboard to come back.
          */
         SetCacheHeaders::using(['no_store' => true, 'no_cache' => true, 'private' => true]),
+        EncryptHistoryWhenSecure::class,
     ])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
