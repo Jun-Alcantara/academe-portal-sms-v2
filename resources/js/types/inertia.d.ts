@@ -12,10 +12,21 @@ export interface AuthUser {
     email: string;
 }
 
+/** The school whose address this is, or null on the Super Admin's. */
+export interface CurrentSchool {
+    name: string;
+    logoUrl: string;
+    status: string;
+}
+
 declare module '@inertiajs/core' {
     interface PageProps {
         auth: {
             user: AuthUser | null;
+        };
+        school: CurrentSchool | null;
+        flash: {
+            status: string | null;
         };
     }
 }

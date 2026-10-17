@@ -22,7 +22,7 @@ class SuperAdminDashboardTest extends TestCase
         $this->actingAs(User::factory()->superAdmin()->create())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Admin/Dashboard'));
+            ->assertInertia(fn ($page) => $page->component('Admin/Schools/Index'));
     }
 
     public function test_the_dashboard_carries_the_signed_in_person_name(): void

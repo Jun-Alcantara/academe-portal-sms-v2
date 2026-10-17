@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -48,6 +49,26 @@ class HandleInertiaRequests extends Middleware
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
                 ] : null,
+            ],
+
+            /*
+             * The school whose address this is, or null on the Super Admin's.
+             * Same restraint as the user above: only what a screen draws, so
+             * the whole model never ends up in the HTML of every page.
+             */
+            'school' => fn () => app(CurrentSchool::class)->get() === null ? null : [
+                'name' => app(CurrentSchool::class)->getOrFail()->name,
+                'logoUrl' => app(CurrentSchool::class)->getOrFail()->logoUrl(),
+                'status' => app(CurrentSchool::class)->getOrFail()->status->value,
+            ],
+
+            /*
+             * One-off messages after an action — "the school was created".
+             * A closure, so it is read at render time, after the controller
+             * that set it has run.
+             */
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
             ],
         ];
     }
