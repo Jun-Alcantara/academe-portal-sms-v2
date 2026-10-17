@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step'])]
+#[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id'])]
 class School extends Model
 {
     /**
