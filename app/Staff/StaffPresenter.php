@@ -34,11 +34,20 @@ class StaffPresenter
             'name' => $staff->name,
             'email' => $staff->email,
             'status' => $status,
-            'inviteExpired' => $status === 'invited' && ! $staff->invites()->outstanding()->exists(),
+            'inviteExpired' => $status === 'invited' && ! $this->hasLiveInvite($staff),
             'roleIds' => $staff->roles->pluck('id')->values(),
             'roleNames' => $staff->roles->pluck('name')->sort()->values(),
             'url' => route('school.staff.show', $staff),
         ];
+    }
+
+    /**
+     * Read from the list's own query when it asked, so a long staff list is
+     * not one extra query per person.
+     */
+    private function hasLiveInvite(User $staff): bool
+    {
+        return $staff->has_live_invite ?? $staff->invites()->outstanding()->exists();
     }
 
     /**

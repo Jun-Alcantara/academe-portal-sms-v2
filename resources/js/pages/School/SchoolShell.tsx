@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AppShell, Dropdown, usePrelineInit, type SideMenuGroup } from '@/components/ui';
-import type { SchoolMenu } from '@/types/inertia';
+import type { SchoolMenuItem } from '@/types/inertia';
 
 /**
  * The frame every signed-in school screen sits in: the school's name and
@@ -22,7 +22,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
     const groups = school?.menu ? menuGroups(school.menu) : [];
     const current = groups
         .flatMap((group) => group.items)
-        .find((item) => new URL(item.href).pathname === currentPath)?.href;
+        .find((item) => isUnder(currentPath, new URL(item.href).pathname))?.href;
 
     return (
         <AppShell
@@ -64,17 +64,39 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
     );
 }
 
-function menuGroups(menu: SchoolMenu): SideMenuGroup[] {
-    return [
-        {
-            label: 'Overview',
-            items: [{ label: 'Dashboard', href: menu.dashboardUrl, icon: <HomeIcon /> }],
-        },
-        {
-            label: 'School setup',
-            items: [{ label: 'Sections', href: menu.sectionsUrl, icon: <SectionsIcon /> }],
-        },
-    ];
+/**
+ * Whether a page belongs to a menu entry: the entry's own page, or anything
+ * beneath it — one staff member's page still lights up Staff. The dashboard
+ * sits at the root, so it only ever matches itself.
+ */
+function isUnder(path: string, entry: string): boolean {
+    return entry === '/' ? path === '/' : path === entry || path.startsWith(`${entry}/`);
+}
+
+/** How each menu entry the server sends is labelled, and which group it sits in. */
+const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
+    dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
+    sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
+    staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
+    roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
+};
+
+function menuGroups(menu: SchoolMenuItem[]): SideMenuGroup[] {
+    const groups: SideMenuGroup[] = [];
+
+    for (const item of menu) {
+        const { group, label, icon } = MENU[item.key];
+        const existing = groups.find((candidate) => candidate.label === group);
+        const entry = { label, href: item.href, icon };
+
+        if (existing) {
+            existing.items.push(entry);
+        } else {
+            groups.push({ label: group, items: [entry] });
+        }
+    }
+
+    return groups;
 }
 
 function MenuIcon({ path }: { path: string }) {
@@ -101,4 +123,16 @@ function HomeIcon() {
 
 function SectionsIcon() {
     return <MenuIcon path="M4 5h16M4 12h16M4 19h16" />;
+}
+
+function StaffIcon() {
+    return (
+        <MenuIcon path="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    );
+}
+
+function KeyIcon() {
+    return (
+        <MenuIcon path="M15.5 7.5 19 4m2-2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78Z" />
+    );
 }

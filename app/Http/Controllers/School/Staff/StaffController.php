@@ -39,6 +39,7 @@ class StaffController extends Controller
         $staff = app(CurrentSchool::class)->getOrFail()
             ->users()
             ->with('roles')
+            ->withExists(['invites as has_live_invite' => fn ($query) => $query->outstanding()])
             ->orderBy('name')
             ->get()
             ->map(fn (User $user) => $this->presenter->row($user));
