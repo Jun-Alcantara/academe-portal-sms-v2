@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+{{-- Ocean is the chosen colour scheme for SMS v2. Preline keys every
+     theme off this attribute, so setting it here colours the whole
+     application at once. The showcase may switch it for a visit; this
+     is the one that decides what the application actually looks like. --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full" data-theme="theme-ocean">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

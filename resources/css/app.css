@@ -56,6 +56,16 @@
     }
 }
 
+/* The app layout fills the window, so that the bar across the top and the
+   menu down the side stay still while only the page scrolls. That only works
+   if every box above it has a height: html and body are given one in the
+   layout file, but the element Inertia mounts the app into is not. */
+@layer base {
+    #app {
+        height: 100%;
+    }
+}
+
 /* Tailwind 4's reset leaves buttons on the default arrow cursor. Putting the
    hand back here covers every button in the app at once, rather than every
    component having to remember a `cursor-pointer`. Disabled controls keep the

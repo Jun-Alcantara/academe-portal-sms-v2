@@ -60,6 +60,9 @@ Preline's dropdowns, modals and the rest are plain JavaScript, not React. Inerti
 - Before building a screen, look at what already exists there and reuse it.
 - If a screen needs something the set does not have, add it to `components/ui/` **and** to the showcase first, then use it. A component that is not on the showcase is treated as unfinished.
 - Never style a screen with one-off colours. Use the named colours (`bg-primary`, `text-foreground`, `bg-card`, `border-border` and the rest) so everything follows the chosen scheme and flips correctly in dark mode. A fixed Tailwind colour such as `bg-gray-50` will stay light when the rest of the page goes dark.
+- **SMS v2 is set to the Ocean scheme.** It is set on the `<html>` element in
+  `resources/views/app.blade.php`, and the Inertia loading bar in `resources/js/app.tsx`
+  is set to Ocean's primary to match. Those two places are what a scheme change touches.
 - The light/dark and scheme switches on that page are for trying a look. The choice lasts for that visit only — changing how SMS v2 actually looks is a code change.
 - The route is registered only outside production, so the page 404s on a live site.
 

@@ -30,7 +30,9 @@ createInertiaApp({
         createRoot(el).render(<App {...props} />);
     },
     progress: {
-        color: '#4f46e5',
+        // Ocean's primary — cyan 600. The bar is drawn outside React, so it
+        // cannot read the scheme's own token and has to be told the colour.
+        color: '#0891b2',
     },
 });
 
