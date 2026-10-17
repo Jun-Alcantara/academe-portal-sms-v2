@@ -81,7 +81,7 @@ function describe(staff: StaffRow): string {
 
     if (staff.status === 'invited') {
         return staff.inviteExpired
-            ? 'Their invite has run out. Resend it so they can join.'
+            ? 'Their invite no longer works. Resend it so they can join.'
             : 'Invited. They have not chosen a password yet.';
     }
 

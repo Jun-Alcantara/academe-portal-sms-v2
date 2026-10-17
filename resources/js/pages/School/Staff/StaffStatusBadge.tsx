@@ -3,8 +3,8 @@ import type { StaffRow } from './types';
 
 /**
  * Where a staff member's account stands: still to join, able to sign in, or
- * switched off. An invite that has run out says so, because the fix — resend
- * it — is different from waiting.
+ * switched off. An invite that no longer works — run out, or cancelled when
+ * they were deactivated — says so, because the fix is to resend it, not wait.
  */
 export function StaffStatusBadge({ staff }: { staff: StaffRow }) {
     if (staff.status === 'deactivated') {
@@ -13,7 +13,7 @@ export function StaffStatusBadge({ staff }: { staff: StaffRow }) {
 
     if (staff.status === 'invited') {
         return staff.inviteExpired ? (
-            <Badge tone="error">Invite expired</Badge>
+            <Badge tone="error">Needs a new invite</Badge>
         ) : (
             <Badge tone="warning">Invited</Badge>
         );

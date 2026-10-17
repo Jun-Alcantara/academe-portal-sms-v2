@@ -55,11 +55,7 @@ export function StaffDetailsCard({ staff, submitUrl, editable }: StaffDetailsCar
                         label="Email"
                         htmlFor="staff-email"
                         error={form.errors.email}
-                        help={
-                            emailEditable
-                                ? 'Changing it sends a new invite to the new address. The old link stops working.'
-                                : 'The email cannot be changed once they have joined.'
-                        }
+                        help={emailHelp(staff, emailEditable)}
                     >
                         <Input
                             id="staff-email"
@@ -74,4 +70,14 @@ export function StaffDetailsCard({ staff, submitUrl, editable }: StaffDetailsCar
             </Card>
         </form>
     );
+}
+
+function emailHelp(staff: StaffRow, editable: boolean): string {
+    if (editable) {
+        return 'Changing it sends a new invite to the new address. The old link stops working.';
+    }
+
+    return staff.status === 'deactivated'
+        ? 'Reactivate them to change anything about their invite.'
+        : 'The email cannot be changed once they have joined.';
 }
