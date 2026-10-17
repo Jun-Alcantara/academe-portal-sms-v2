@@ -37,7 +37,18 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            'auth' => [
+                /*
+                 * Only what a screen actually draws — a name and an email for
+                 * the top bar. The whole user is not shared: it would put
+                 * every column the model gains, now and later, into the HTML
+                 * of every page, where anyone can read it.
+                 */
+                'user' => $request->user() ? [
+                    'name' => $request->user()->name,
+                    'email' => $request->user()->email,
+                ] : null,
+            ],
         ];
     }
 }

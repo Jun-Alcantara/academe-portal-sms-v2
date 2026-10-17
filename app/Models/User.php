@@ -11,7 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'is_super_admin'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,6 +28,25 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_super_admin' => 'boolean',
         ];
+    }
+
+    /**
+     * Whether this account sits above every school.
+     *
+     * Deliberately not a Spatie role: those are scoped to a school, and a
+     * Super Admin belongs to none. See the migration that adds the column.
+     */
+    public function isSuperAdmin(): bool
+    {
+        /*
+         * Cast rather than returned as-is. The column has a default, so a
+         * record created without naming it is false in the database but
+         * absent from the instance that created it — and absent is not false
+         * until something makes it so. Anything other than an explicit true
+         * is not a Super Admin.
+         */
+        return (bool) $this->is_super_admin;
     }
 }
