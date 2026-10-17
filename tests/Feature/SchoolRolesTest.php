@@ -203,8 +203,8 @@ class SchoolRolesTest extends TestCase
         $hr = $this->person($school, ['HR']);
         $cashier = $this->role($school, 'Cashier');
 
-        $this->actingAs($hr)->get($school->url('roles'))->assertForbidden();
-        $this->actingAs($hr)->get($school->url('roles/new'))->assertForbidden();
+        $this->actingAs($hr)->get($school->url('roles'))->assertRedirect($school->url());
+        $this->actingAs($hr)->get($school->url('roles/new'))->assertRedirect($school->url());
         $this->actingAs($hr)->post($school->url('roles'), ['name' => 'X', 'permissions' => []])->assertForbidden();
         $this->actingAs($hr)->post($school->url("roles/{$cashier->id}"), [
             'name' => 'Cashier',

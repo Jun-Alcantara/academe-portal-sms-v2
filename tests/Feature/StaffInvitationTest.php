@@ -228,10 +228,10 @@ class StaffInvitationTest extends TestCase
     {
         $cashier = $this->person($this->school, ['Cashier']);
 
-        $this->actingAs($cashier)->get($this->school->url('staff'))->assertForbidden();
-        $this->actingAs($cashier)->get($this->school->url('staff/invite'))->assertForbidden();
+        $this->actingAs($cashier)->get($this->school->url('staff'))->assertRedirect($this->school->url());
+        $this->actingAs($cashier)->get($this->school->url('staff/invite'))->assertRedirect($this->school->url());
         $this->actingAs($cashier)->post($this->school->url('staff'), [])->assertForbidden();
-        $this->actingAs($cashier)->get($this->school->url("staff/{$this->admin->id}"))->assertForbidden();
+        $this->actingAs($cashier)->get($this->school->url("staff/{$this->admin->id}"))->assertRedirect($this->school->url());
     }
 
     public function test_staff_invites_and_the_school_admin_invite_do_not_replace_each_other(): void

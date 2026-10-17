@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\School\Staff;
 
+use App\Enums\Permission;
 use App\Enums\StaffAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Staff\UpdateStaffRolesRequest;
@@ -61,6 +62,16 @@ class StaffAccessController extends Controller
 
             StaffEvent::record($staff, StaffAction::RolesChanged, $actor, ['from' => $before, 'to' => $after]);
         });
+
+        /*
+         * Someone who has just taken Manage staff away from themselves can no
+         * longer open the page they were on, so sending them back to it would
+         * only show a refusal.
+         */
+        if ($actor->is($staff) && ! $actor->fresh()->can(Permission::ManageStaff->value)) {
+            return redirect()->route('school.dashboard')
+                ->with('status', 'Your roles have been saved. You no longer manage staff.');
+        }
 
         return back()->with('status', 'Their roles have been saved.');
     }

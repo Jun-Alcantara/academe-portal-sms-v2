@@ -364,11 +364,37 @@ class StaffManagementTest extends TestCase
         $this->assertSame(['dashboard', 'staff'], $keys($this->hr()));
     }
 
+    public function test_demoting_yourself_out_of_manage_staff_lands_on_the_dashboard(): void
+    {
+        $this->person($this->school, [School::ADMIN_ROLE]);
+
+        $this->actingAs($this->admin)
+            ->from($this->school->url("staff/{$this->admin->id}"))
+            ->post($this->school->url("staff/{$this->admin->id}/roles"), ['roles' => $this->roleIds('Teacher')])
+            ->assertRedirect($this->school->url())
+            ->assertSessionHas('status');
+
+        $this->assertSame(['Teacher'], $this->rolesOf($this->admin));
+    }
+
+    public function test_opening_a_page_you_no_longer_have_access_to_lands_on_the_dashboard_with_a_note(): void
+    {
+        $cashier = $this->person($this->school, ['Cashier']);
+
+        $this->actingAs($cashier)->get($this->school->url("staff/{$cashier->id}"))
+            ->assertRedirect($this->school->url())
+            ->assertSessionHas('warning');
+
+        $this->actingAs($cashier)->get($this->school->url())
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('flash.warning', fn ($warning) => str_contains($warning, 'do not have access')));
+    }
+
     public function test_the_sections_screen_is_refused_without_its_permission(): void
     {
         $cashier = $this->person($this->school, ['Cashier']);
 
-        $this->actingAs($cashier)->get($this->school->url('sections'))->assertForbidden();
+        $this->actingAs($cashier)->get($this->school->url('sections'))->assertRedirect($this->school->url());
         $this->actingAs($cashier)->post($this->school->url('sections'), ['sections' => []])->assertForbidden();
     }
 

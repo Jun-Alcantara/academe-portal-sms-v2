@@ -38,6 +38,7 @@ declare module '@inertiajs/core' {
         school: CurrentSchool | null;
         flash: {
             status: string | null;
+            warning: string | null;
         };
     }
 }

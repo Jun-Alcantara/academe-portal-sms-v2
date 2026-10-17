@@ -71,6 +71,9 @@ class HandleInertiaRequests extends Middleware
              */
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                // Something the person should know went other than they
+                // asked, e.g. being sent away from a page they cannot open.
+                'warning' => fn () => $request->session()->get('warning'),
             ],
         ];
     }
