@@ -86,8 +86,12 @@ class FinishSchoolSetupTest extends TestCase
         $this->actingAs($admin)
             ->get($school->url())
             ->assertInertia(fn ($page) => $page
-                ->where('school.menu.dashboardUrl', $school->url())
-                ->where('school.menu.sectionsUrl', $school->url('sections')));
+                ->where('school.menu', [
+                    ['key' => 'dashboard', 'href' => $school->url()],
+                    ['key' => 'sections', 'href' => $school->url('sections')],
+                    ['key' => 'staff', 'href' => $school->url('staff')],
+                    ['key' => 'roles', 'href' => $school->url('roles')],
+                ]));
     }
 
     public function test_signing_back_in_afterwards_goes_to_the_dashboard(): void

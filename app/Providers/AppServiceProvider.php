@@ -6,7 +6,9 @@ use App\Models\School;
 use App\Models\User;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,5 +43,25 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(function (User $user) {
             return $user->hasRole(School::ADMIN_ROLE) ? true : null;
         });
+
+        /*
+         * Roles are the School Admin's alone: changing one changes what many
+         * people can do at once. Not a permission any role can be given, so it
+         * is refused to everyone and the bypass above lets the School Admin in.
+         */
+        Gate::define('manage-roles', fn (User $user) => false);
+
+        /*
+         * A role or a staff member in an address is only ever looked for in
+         * the school whose address it is. An id from another school finds
+         * nothing, rather than something.
+         */
+        Route::bind('role', fn (string $id) => Role::query()
+            ->where('school_id', app(CurrentSchool::class)->getOrFail()->id)
+            ->findOrFail($id));
+
+        Route::bind('staff', fn (string $id) => app(CurrentSchool::class)->getOrFail()
+            ->users()
+            ->findOrFail($id));
     }
 }

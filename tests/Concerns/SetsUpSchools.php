@@ -6,6 +6,7 @@ use App\Enums\SetupStep;
 use App\Models\School;
 use App\Models\SetupTemplate;
 use App\Models\User;
+use App\Staff\SchoolRoles;
 use App\Tenancy\CurrentSchool;
 use Database\Seeders\SetupTemplateSeeder;
 
@@ -19,14 +20,47 @@ use Database\Seeders\SetupTemplateSeeder;
  */
 trait SetsUpSchools
 {
+    /**
+     * A school with the roles every school is created with.
+     */
     private function school(array $attributes = []): School
     {
-        return School::factory()->create($attributes + ['subdomain' => 'mpnhs']);
+        $school = School::factory()->create($attributes + ['subdomain' => 'mpnhs']);
+
+        app(SchoolRoles::class)->provision($school);
+
+        return $school;
     }
 
+    /**
+     * Someone holding the School Admin role in the school.
+     */
     private function admin(School $school): User
     {
-        return User::factory()->create(['school_id' => $school->id]);
+        return $this->staffWith($school, School::ADMIN_ROLE);
+    }
+
+    /**
+     * A signed-up staff member of the school holding the roles named.
+     */
+    private function staffWith(School $school, string ...$roles): User
+    {
+        $user = User::factory()->create(['school_id' => $school->id]);
+
+        $this->asTeam($school, fn () => $user->assignRole($roles));
+
+        return $user;
+    }
+
+    /**
+     * Run something with Spatie's team set to the school, the way every
+     * request on the school's address does.
+     */
+    private function asTeam(School $school, callable $callback): mixed
+    {
+        setPermissionsTeamId($school->id);
+
+        return $callback();
     }
 
     /**

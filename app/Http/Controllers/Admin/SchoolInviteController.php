@@ -33,7 +33,7 @@ class SchoolInviteController extends Controller
             );
         }
 
-        $email = $school->invites()->latest()->value('email');
+        $email = $school->invites()->forSchoolAdmin()->latest()->value('email');
 
         if ($email === null) {
             return back()->with('status', "{$school->name} has no invite to resend.");

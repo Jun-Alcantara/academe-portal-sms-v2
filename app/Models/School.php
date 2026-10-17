@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\Storage;
 class School extends Model
 {
     /**
-     * The one role every school starts with, and the only one this ticket
-     * creates. It holds every permission inside its own school and cannot be
-     * edited away — see the Gate::before bypass in AppServiceProvider.
+     * The role that runs a school. It holds every permission inside its own
+     * school and cannot be edited or removed — see the Gate::before bypass in
+     * AppServiceProvider. The ready-made roles beside it are in StarterRole.
      */
     public const ADMIN_ROLE = 'School Admin';
 
@@ -178,7 +178,9 @@ class School extends Model
     }
 
     /**
-     * The newest invite this school has issued, whatever became of it.
+     * The newest school admin invite this school has issued, whatever became
+     * of it. Staff invites are not counted: this is the Super Admin's view of
+     * whether the school has been handed over.
      *
      * The school list reads it to say who was invited and how that invite
      * ended: still outstanding, used, or run out of time.
@@ -187,23 +189,43 @@ class School extends Model
      */
     public function latestInvite(): HasOne
     {
-        return $this->hasOne(SchoolInvite::class)->latestOfMany();
+        return $this->hasOne(SchoolInvite::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->whereNull('user_id'),
+        );
     }
 
     /**
-     * The school admin's account, once someone has accepted the invite, or
-     * null while nobody has.
+     * The school's first School Admin, once someone has accepted the invite,
+     * or null while nobody has.
      *
-     * Taken as the school's oldest account, because accepting the invite is
-     * the only way a school gets one and the school admin is always the
-     * first. The moment staff invites exist that stops being true and this
-     * becomes a lookup for the School Admin role.
+     * Looked up by role rather than taken as the oldest account, because a
+     * school can have staff — and a second School Admin — of its own. Read
+     * straight from the role tables rather than through Spatie, whose
+     * relations filter by the team of the current request, and the Super
+     * Admin's address has none.
      *
      * @return HasOne<User, $this>
      */
     public function admin(): HasOne
     {
-        return $this->hasOne(User::class)->oldest('id');
+        return $this->hasOne(User::class)
+            ->whereExists(fn ($query) => $query
+                ->from('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->whereColumn('model_has_roles.model_id', 'users.id')
+                ->where('model_has_roles.model_type', User::class)
+                ->whereColumn('roles.school_id', 'users.school_id')
+                ->where('roles.name', self::ADMIN_ROLE))
+            ->oldest('id');
+    }
+
+    /**
+     * @return HasMany<StaffEvent, $this>
+     */
+    public function staffEvents(): HasMany
+    {
+        return $this->hasMany(StaffEvent::class);
     }
 
     /**
