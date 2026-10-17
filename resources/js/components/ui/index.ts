@@ -9,6 +9,7 @@ export { Button, ButtonGroup } from './Button';
 export { Card, Divider } from './Card';
 export { Field, controlClasses } from './Field';
 export { Input, DateInput, Textarea, FileInput } from './Input';
+export { ImagePicker } from './ImagePicker';
 export { Select } from './Select';
 export { SearchableSelect } from './SearchableSelect';
 export type { SearchableOption } from './SearchableSelect';

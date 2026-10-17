@@ -22,6 +22,12 @@ interface AppShellProps {
  * The menu narrows to a rail of icons and remembers that choice. On a screen
  * too narrow to hold both it is hidden instead, and opens over the page.
  *
+ * With no groups there is no menu at all — no column, and no button in the
+ * bar to open one. An empty rail is dead space, and a button that opens
+ * nothing is worse than no button. It is also what the setup wizard wants: a
+ * school being set up has nowhere else to go, and should not be shown a frame
+ * that suggests otherwise.
+ *
  * Height comes from the page, not the viewport, so the bar and the menu stay
  * put while only the page scrolls.
  */
@@ -34,15 +40,21 @@ export function AppShell({
     children,
 }: AppShellProps) {
     const { collapsed, toggle } = useSidebarState();
+    const hasMenu = groups.length > 0;
 
     return (
         <div className="bg-background text-foreground flex h-full flex-col">
-            <Topbar brand={brand} right={account} onToggleMenu={toggle} menuExpanded={!collapsed} />
+            <Topbar
+                brand={brand}
+                right={account}
+                onToggleMenu={hasMenu ? toggle : undefined}
+                menuExpanded={!collapsed}
+            />
 
             <div className="relative flex min-h-0 grow">
                 {/* On a narrow screen the open menu covers the page, so the
                     cover itself is what closes it again. */}
-                {!collapsed && (
+                {hasMenu && !collapsed && (
                     <button
                         type="button"
                         onClick={toggle}
@@ -51,21 +63,23 @@ export function AppShell({
                     />
                 )}
 
-                <aside
-                    id="app-side-menu"
-                    className={[
-                        'bg-card border-border z-20 shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200',
-                        'max-md:absolute max-md:inset-y-0 max-md:left-0',
-                        collapsed ? 'w-16 max-md:hidden' : 'w-60',
-                    ].join(' ')}
-                >
-                    <SideMenu
-                        groups={groups}
-                        current={current}
-                        onSelect={onSelect}
-                        collapsed={collapsed}
-                    />
-                </aside>
+                {hasMenu && (
+                    <aside
+                        id="app-side-menu"
+                        className={[
+                            'bg-card border-border z-20 shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200',
+                            'max-md:absolute max-md:inset-y-0 max-md:left-0',
+                            collapsed ? 'w-16 max-md:hidden' : 'w-60',
+                        ].join(' ')}
+                    >
+                        <SideMenu
+                            groups={groups}
+                            current={current}
+                            onSelect={onSelect}
+                            collapsed={collapsed}
+                        />
+                    </aside>
+                )}
 
                 <main className="min-w-0 grow overflow-y-auto px-4 py-6 md:px-6">{children}</main>
             </div>

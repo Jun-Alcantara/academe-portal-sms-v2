@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Card, Field, FileInput, Input } from '@/components/ui';
+import { Card, Field, ImagePicker, Input } from '@/components/ui';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
@@ -70,21 +70,13 @@ export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: 
                             error={form.errors.logo}
                             help={`PNG or JPG, up to ${Math.floor(maxLogoKilobytes / 1024)} MB. Leave this alone to keep the one you have.`}
                         >
-                            <div className="flex items-center gap-x-3">
-                                <img
-                                    src={details.logoUrl}
-                                    alt="Your school's current logo"
-                                    className="bg-muted size-10 shrink-0 rounded object-cover"
-                                />
-                                <FileInput
-                                    id="logo"
-                                    accept="image/png,image/jpeg"
-                                    hasError={Boolean(form.errors.logo)}
-                                    onChange={(event) =>
-                                        form.setData('logo', event.target.files?.[0] ?? null)
-                                    }
-                                />
-                            </div>
+                            <ImagePicker
+                                id="logo"
+                                currentUrl={details.logoUrl}
+                                label="Your school's logo"
+                                hasError={Boolean(form.errors.logo)}
+                                onChange={(file) => form.setData('logo', file)}
+                            />
                         </Field>
                     </div>
                 </Card>

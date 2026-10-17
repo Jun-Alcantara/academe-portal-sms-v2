@@ -18,6 +18,7 @@ import {
     Field,
     FileInput,
     FilterBar,
+    ImagePicker,
     Input,
     MasterDetail,
     MasterDetailEmpty,
@@ -526,6 +527,40 @@ export default function ComponentShowcase() {
                                     </Field>
                                 </div>
                             </Specimen>
+
+                            <Specimen
+                                name="ImagePicker"
+                                note="click the picture for a full-size look, or drop a new one on it — a path in a box says nothing about whether a logo is right"
+                            >
+                                <Field
+                                    label="Logo"
+                                    htmlFor="showcase-logo"
+                                    help="PNG or JPG, up to 3 MB."
+                                >
+                                    <ImagePicker
+                                        id="showcase-logo"
+                                        currentUrl="/favicon.ico"
+                                        label="A school's logo"
+                                        onChange={() => {}}
+                                    />
+                                </Field>
+                            </Specimen>
+
+                            <Specimen name="ImagePicker" note="refused, e.g. a file over the limit">
+                                <Field
+                                    label="Logo"
+                                    htmlFor="showcase-logo-error"
+                                    error="That file is larger than 3 MB."
+                                >
+                                    <ImagePicker
+                                        id="showcase-logo-error"
+                                        currentUrl="/favicon.ico"
+                                        label="A school's logo"
+                                        hasError
+                                        onChange={() => {}}
+                                    />
+                                </Field>
+                            </Specimen>
                         </Section>
 
                         <Section
@@ -907,6 +942,31 @@ export default function ComponentShowcase() {
                                         />
                                     }
                                 />
+                            </Specimen>
+
+                            <Specimen
+                                name="AppShell"
+                                note="with no menu groups: no column, and no button in the bar to open one — what the setup wizard uses"
+                            >
+                                <div className="ring-border h-72 overflow-hidden rounded-xl ring-1">
+                                    <AppShell
+                                        groups={[]}
+                                        brand="SMS v2"
+                                        account={
+                                            <span className="text-foreground px-2.5 py-1.5 text-sm">
+                                                Jun Alcantara
+                                            </span>
+                                        }
+                                    >
+                                        <Card title="Nowhere else to go">
+                                            <p className="text-muted-foreground">
+                                                A school still being set up has one screen, so it
+                                                is given one screen — not a frame suggesting
+                                                otherwise.
+                                            </p>
+                                        </Card>
+                                    </AppShell>
+                                </div>
                             </Specimen>
 
                             <Specimen
