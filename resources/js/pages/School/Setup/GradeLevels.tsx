@@ -1,15 +1,12 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Button, Card, Field, Input, ReorderableList, Select } from '@/components/ui';
-import { NameRows } from './NameRows';
-import { newRow, removeRow, replaceRow, toPayload, toRows, type Row } from './rows';
+import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
+import { GradeLevelGroupList } from './GradeLevelGroupList';
+import { newRow, replaceRow, toPayload, toRows } from './rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
-
-interface CategoryRow extends Row {
-    termSetId: string;
-    gradeLevels: Row[];
-}
+import { useRowSelection } from './useRowSelection';
 
 interface Props extends WizardProps {
     categories: {
@@ -24,8 +21,11 @@ interface Props extends WizardProps {
 /**
  * Step four. The order set here is the only thing in the system that knows
  * how grades follow one another — across groups as well as inside them — so
- * the list being in the right order is the point of the screen, not a
- * nicety.
+ * the list being in the right order is the point of the screen.
+ *
+ * Groups down the left, the one being worked on beside it. Each row of the
+ * list names the range it covers, so the whole sequence stays readable while
+ * only one group is open.
  */
 export default function GradeLevels({ categories, termSets, ...wizard }: Props) {
     const [rows, setRows] = useState<CategoryRow[]>(() =>
@@ -35,6 +35,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
             gradeLevels: toRows(category.grade_levels),
         })),
     );
+    const selection = useRowSelection(rows, setRows);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
@@ -53,6 +54,8 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
         );
     };
 
+    const selected = selection.selected;
+
     return (
         <SetupShell {...wizard}>
             <form
@@ -62,119 +65,57 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                 }}
             >
                 <Alert tone="info" title="Lowest at the top">
-                    Drag the groups and the grade levels inside them into the order students move
-                    through. That order is how the system works out a student&rsquo;s next grade
-                    level, and the very last one is where they graduate.
+                    The order of the groups, and of the levels inside them, is how the system
+                    works out a student&rsquo;s next grade level — across groups as well as
+                    within one. The very last level is where they graduate.
                 </Alert>
 
                 <div className="mt-4">
-                    <ReorderableList
-                        items={rows}
-                        itemKey={(row) => row.key}
-                        onReorder={setRows}
-                        label="Grade level groups"
-                    >
-                        {(row, index) => (
-                            <CategoryFields
-                                row={row}
-                                index={index}
-                                termSets={termSets}
+                    <MasterDetail
+                        list={
+                            <GradeLevelGroupList
+                                rows={rows}
+                                selectedKey={selection.selectedKey}
                                 errors={errors}
-                                onChange={(next) => setRows(replaceRow(rows, next))}
-                                onRemove={() => setRows(removeRow(rows, row.key))}
+                                onReorder={setRows}
+                                onSelect={selection.select}
+                                onAdd={() =>
+                                    selection.add({
+                                        ...newRow(),
+                                        termSetId: '',
+                                        gradeLevels: [newRow()],
+                                    })
+                                }
                             />
-                        )}
-                    </ReorderableList>
-                </div>
-
-                <div className="mt-3">
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() =>
-                            setRows([
-                                ...rows,
-                                { ...newRow(), termSetId: '', gradeLevels: [newRow()] },
-                            ])
                         }
-                    >
-                        Add a group
-                    </Button>
+                        detail={
+                            selected === null ? (
+                                <MasterDetailEmpty>
+                                    Add a group to begin — Elementary, Junior High School, and so
+                                    on. The grade levels go inside it.
+                                </MasterDetailEmpty>
+                            ) : (
+                                <GradeLevelGroupDetail
+                                    /* Keyed, so switching groups remounts the
+                                       panel — which is what lets the name
+                                       field focus itself on a group that was
+                                       just added, and only on that one. */
+                                    key={selected.key}
+                                    row={selected}
+                                    index={rows.indexOf(selected)}
+                                    termSets={termSets}
+                                    errors={errors}
+                                    autoFocusName={selected.key === selection.focusKey}
+                                    onChange={(next) => setRows(replaceRow(rows, next))}
+                                    onRemove={() => selection.remove(selected.key)}
+                                />
+                            )
+                        }
+                    />
                 </div>
 
                 <StepActions processing={processing} error={errors.categories} />
             </form>
         </SetupShell>
-    );
-}
-
-function CategoryFields({
-    row,
-    index,
-    termSets,
-    errors,
-    onChange,
-    onRemove,
-}: {
-    row: CategoryRow;
-    index: number;
-    termSets: Props['termSets'];
-    errors: Record<string, string>;
-    onChange: (row: CategoryRow) => void;
-    onRemove: () => void;
-}) {
-    const field = (name: string) => errors[`categories.${index}.${name}`];
-
-    return (
-        <Card
-            actions={
-                <Button type="button" variant="ghost" size="sm" onClick={onRemove}>
-                    Remove
-                </Button>
-            }
-        >
-            <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Group name" htmlFor={`category-${row.key}`} error={field('name')}>
-                    <Input
-                        id={`category-${row.key}`}
-                        value={row.name}
-                        placeholder="Elementary"
-                        hasError={Boolean(field('name'))}
-                        onChange={(event) => onChange({ ...row, name: event.target.value })}
-                    />
-                </Field>
-
-                <Field
-                    label="Terms it follows"
-                    htmlFor={`category-terms-${row.key}`}
-                    error={field('term_set_id')}
-                    help="Every grade level in this group runs on these terms."
-                >
-                    <Select
-                        id={`category-terms-${row.key}`}
-                        value={row.termSetId}
-                        placeholder="Choose a set of terms"
-                        hasError={Boolean(field('term_set_id'))}
-                        options={termSets.map((termSet) => ({
-                            value: String(termSet.id),
-                            label: termSet.name,
-                        }))}
-                        onChange={(event) => onChange({ ...row, termSetId: event.target.value })}
-                    />
-                </Field>
-            </div>
-
-            <div className="mt-4">
-                <p className="text-foreground mb-1.5 text-sm font-medium">Grade levels</p>
-                <NameRows
-                    rows={row.gradeLevels}
-                    onChange={(gradeLevels) => onChange({ ...row, gradeLevels })}
-                    label="Grade levels"
-                    placeholder="Grade 1"
-                    addLabel="Add a grade level"
-                    error={field('grade_levels')}
-                />
-            </div>
-        </Card>
     );
 }
