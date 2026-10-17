@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
 
+/**
+ * The sheet behind a modal or drawer. Preline builds this element itself, so
+ * the classes are handed to it rather than written in the markup. A blur plus a
+ * dark wash pushes the page back without hiding it.
+ */
+const BACKDROP =
+    'hs-overlay-backdrop fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity duration-300 ease-out';
+
 interface ModalProps {
     /** Must be unique on the page. The trigger points at it. */
     id: string;
@@ -24,30 +32,42 @@ export function Modal({ id, title, description, footer, children }: ModalProps) 
             role="dialog"
             tabIndex={-1}
             aria-labelledby={`${id}-title`}
+            data-hs-overlay-options={JSON.stringify({ backdropClasses: BACKDROP })}
         >
-            <div className="hs-overlay-open:opacity-100 hs-overlay-open:mt-6 m-3 mt-0 opacity-0 transition-all duration-200 sm:mx-auto sm:w-full sm:max-w-lg">
-                <div className="bg-overlay ring-overlay-line pointer-events-auto flex flex-col rounded-xl shadow-lg ring-1">
-                    <div className="border-overlay-divider flex items-start justify-between gap-4 border-b px-4 py-3">
-                        <div>
-                            <h3 id={`${id}-title`} className="text-foreground text-sm font-semibold">
-                                {title}
-                            </h3>
-                            {description && (
-                                <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
-                            )}
+            {/* Centres the panel in the viewport whatever its height, and lets
+                it scroll as one piece when it is taller than the screen. */}
+            <div className="flex min-h-full items-center justify-center p-4">
+                {/* A short fade and a small lift. Anything longer or further
+                    starts to feel like waiting rather than responding. */}
+                <div className="hs-overlay-open:translate-y-0 hs-overlay-open:opacity-100 w-full max-w-lg translate-y-2 opacity-0 transition duration-200 ease-out motion-reduce:transition-none">
+                    <div className="bg-overlay ring-overlay-line pointer-events-auto flex flex-col rounded-xl shadow-lg ring-1">
+                        <div className="border-overlay-divider flex items-start justify-between gap-4 border-b px-4 py-3">
+                            <div>
+                                <h3
+                                    id={`${id}-title`}
+                                    className="text-foreground text-sm font-semibold"
+                                >
+                                    {title}
+                                </h3>
+                                {description && (
+                                    <p className="text-muted-foreground mt-0.5 text-sm">
+                                        {description}
+                                    </p>
+                                )}
+                            </div>
+                            <CloseButton target={id} />
                         </div>
-                        <CloseButton target={id} />
+
+                        {children && (
+                            <div className="text-foreground px-4 py-4 text-sm">{children}</div>
+                        )}
+
+                        {footer && (
+                            <div className="border-overlay-divider flex justify-end gap-2 border-t px-4 py-3">
+                                {footer}
+                            </div>
+                        )}
                     </div>
-
-                    {children && (
-                        <div className="text-foreground px-4 py-4 text-sm">{children}</div>
-                    )}
-
-                    {footer && (
-                        <div className="border-overlay-divider flex justify-end gap-2 border-t px-4 py-3">
-                            {footer}
-                        </div>
-                    )}
                 </div>
             </div>
         </div>
@@ -66,10 +86,11 @@ export function Drawer({ id, title, children, footer }: DrawerProps) {
     return (
         <div
             id={id}
-            className="hs-overlay hs-overlay-open:translate-x-0 bg-overlay border-overlay-line fixed end-0 top-0 z-80 hidden h-full w-full max-w-sm translate-x-full border-s transition-transform duration-300"
+            className="hs-overlay hs-overlay-open:translate-x-0 bg-overlay border-overlay-line fixed end-0 top-0 z-80 hidden h-full w-full max-w-sm translate-x-full border-s shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none"
             role="dialog"
             tabIndex={-1}
             aria-labelledby={`${id}-title`}
+            data-hs-overlay-options={JSON.stringify({ backdropClasses: BACKDROP })}
         >
             <div className="flex h-full flex-col">
                 <div className="border-overlay-divider flex items-center justify-between border-b px-4 py-3">

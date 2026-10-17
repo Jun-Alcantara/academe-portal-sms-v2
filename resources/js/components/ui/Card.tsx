@@ -10,25 +10,44 @@ interface CardProps {
     children: ReactNode;
 }
 
+/*
+ * One surface, not three. The heading and the footer used to sit on filled
+ * grey bands, which squeezed the content between them and made every card look
+ * heavier than what it held. Space does the separating now, and the only line
+ * is the hairline above the footer, where a real boundary helps.
+ */
 export function Card({ title, description, actions, footer, children }: CardProps) {
+    const hasHeader = Boolean(title || actions);
+
     return (
-        <div className="bg-card ring-card-line overflow-hidden rounded-xl shadow-sm ring-1">
-            {(title || actions) && (
-                <div className="border-card-divider bg-card-header flex items-start justify-between gap-4 border-b px-4 py-3">
-                    <div>
-                        {title && <h3 className="text-foreground text-sm font-semibold">{title}</h3>}
+        <div className="bg-card ring-card-line overflow-hidden rounded-2xl shadow-xs ring-1">
+            {hasHeader && (
+                <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4">
+                    <div className="min-w-0">
+                        {title && (
+                            <h3 className="text-foreground text-[0.9375rem] leading-6 font-semibold">
+                                {title}
+                            </h3>
+                        )}
                         {description && (
                             <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
                         )}
                     </div>
-                    {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+                    {actions && (
+                        <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
+                    )}
                 </div>
             )}
 
-            <div className="text-foreground px-4 py-4 text-sm">{children}</div>
+            {/* Takes its own top padding only when there is no heading above it. */}
+            <div className={`text-foreground px-5 pb-5 text-sm ${hasHeader ? '' : 'pt-5'}`}>
+                {children}
+            </div>
 
             {footer && (
-                <div className="border-card-divider bg-card-footer border-t px-4 py-3">{footer}</div>
+                <div className="border-card-divider text-muted-foreground border-t px-5 py-3.5 text-sm">
+                    {footer}
+                </div>
             )}
         </div>
     );

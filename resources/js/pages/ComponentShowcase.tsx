@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
@@ -21,6 +21,7 @@ import {
     Modal,
     Pagination,
     Radio,
+    SearchableSelect,
     Select,
     SideMenu,
     Switch,
@@ -68,6 +69,22 @@ const SAMPLE_ROWS: SampleRow[] = [
     },
 ];
 
+/* Long enough that scanning it is worse than typing — which is the point. */
+const SECTIONS = [
+    { value: 'g7-rizal', label: 'Grade 7 — Rizal', hint: 'Adviser: Mrs. Reyes · 38 of 40' },
+    { value: 'g7-bonifacio', label: 'Grade 7 — Bonifacio', hint: 'Adviser: Mr. Cruz · 40 of 40' },
+    { value: 'g7-mabini', label: 'Grade 7 — Mabini', hint: 'Adviser: Ms. Lim · 31 of 40' },
+    { value: 'g8-luna', label: 'Grade 8 — Luna', hint: 'Adviser: Mr. Tan · 36 of 40' },
+    { value: 'g8-aguinaldo', label: 'Grade 8 — Aguinaldo', hint: 'Adviser: Mrs. Garcia · 39 of 40' },
+    { value: 'g9-silang', label: 'Grade 9 — Silang', hint: 'Adviser: Ms. Ramos · 29 of 40' },
+    { value: 'g9-jacinto', label: 'Grade 9 — Jacinto', hint: 'Adviser: Mr. Dizon · 33 of 40' },
+    { value: 'g10-malvar', label: 'Grade 10 — Malvar', hint: 'Adviser: Mrs. Santos · 37 of 40' },
+    { value: 'g10-dagohoy', label: 'Grade 10 — Dagohoy', hint: 'Adviser: Mr. Flores · 35 of 40' },
+    { value: 'g11-stem-a', label: 'Grade 11 — STEM A', hint: 'Adviser: Ms. Navarro · 28 of 35' },
+    { value: 'g11-abm-a', label: 'Grade 11 — ABM A', hint: 'Adviser: Mr. Ocampo · 30 of 35' },
+    { value: 'g12-stem-a', label: 'Grade 12 — STEM A', hint: 'Adviser: Mrs. Villanueva · 32 of 35' },
+];
+
 const COLUMNS: Column<SampleRow>[] = [
     { key: 'name', header: 'Name', cell: (row) => row.name },
     { key: 'level', header: 'Grade level', cell: (row) => row.level },
@@ -96,6 +113,44 @@ export default function ComponentShowcase() {
 
     const [page, setPage] = useState(1);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+    /*
+     * A stand-in for a slow server, so the search below behaves like the real
+     * thing will. Typing puts the table body into its loading state for a
+     * moment; the headings, the filter bar and the pagination never move,
+     * which is the point worth seeing.
+     */
+    const [search, setSearch] = useState('');
+    const [rows, setRows] = useState(SAMPLE_ROWS);
+    const [searching, setSearching] = useState(false);
+    const isFirstRender = useRef(true);
+
+    useEffect(() => {
+        // Nothing to fetch before anyone has typed.
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
+
+        setSearching(true);
+
+        const request = window.setTimeout(() => {
+            const needle = search.trim().toLowerCase();
+
+            setRows(
+                needle
+                    ? SAMPLE_ROWS.filter((row) =>
+                          `${row.name} ${row.level} ${row.status}`.toLowerCase().includes(needle),
+                      )
+                    : SAMPLE_ROWS,
+            );
+            setSearching(false);
+        }, 900);
+
+        // Typing again before it lands throws the old request away, the way a
+        // real one would be cancelled.
+        return () => window.clearTimeout(request);
+    }, [search]);
 
     const expireToast = useCallback(
         (id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)),
@@ -327,6 +382,41 @@ export default function ComponentShowcase() {
                                 </div>
                             </Specimen>
 
+                            <Specimen
+                                name="Field + SearchableSelect"
+                                note="for lists too long to scan — type to narrow it down"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="Section"
+                                        htmlFor="f-section-search"
+                                        help="Twelve sections across every grade level."
+                                        required
+                                    >
+                                        <SearchableSelect
+                                            id="f-section-search"
+                                            options={SECTIONS}
+                                            placeholder="Choose a section"
+                                            searchPlaceholder="Search by section or adviser…"
+                                            emptyMessage="No section matches that."
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Section"
+                                        htmlFor="f-section-search-error"
+                                        error="Pick a section before enrolling."
+                                    >
+                                        <SearchableSelect
+                                            id="f-section-search-error"
+                                            options={SECTIONS}
+                                            placeholder="Choose a section"
+                                            hasError
+                                        />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
                             <Specimen name="Checkbox, Radio, Switch">
                                 <div className="grid gap-6 sm:grid-cols-3">
                                     <div className="space-y-2.5">
@@ -393,10 +483,18 @@ export default function ComponentShowcase() {
                             title="Tables and lists"
                             description="How rows of records are shown, narrowed down and paged through."
                         >
-                            <Specimen name="FilterBar + Table + Pagination">
+                            <Specimen
+                                name="FilterBar + Table + Pagination"
+                                note="type in Search — only the rows reload, everything around them holds still"
+                            >
                                 <FilterBar>
                                     <Field label="Search" htmlFor="t-search">
-                                        <Input id="t-search" placeholder="Name or student number" />
+                                        <Input
+                                            id="t-search"
+                                            value={search}
+                                            onChange={(event) => setSearch(event.target.value)}
+                                            placeholder="Try: grade 9, maria, overdue"
+                                        />
                                     </Field>
                                     <Field label="Status" htmlFor="t-status">
                                         <Select
@@ -410,14 +508,18 @@ export default function ComponentShowcase() {
                                             ]}
                                         />
                                     </Field>
-                                    <Button variant="secondary">Clear</Button>
+                                    <Button variant="secondary" onClick={() => setSearch('')}>
+                                        Clear
+                                    </Button>
                                 </FilterBar>
 
                                 <Table
                                     columns={COLUMNS}
-                                    rows={SAMPLE_ROWS}
+                                    rows={rows}
                                     rowKey={(row) => row.id}
-                                    empty="No students match these filters."
+                                    loading={searching}
+                                    loadingLabel="Searching…"
+                                    empty={`No student matches “${search}”.`}
                                 />
 
                                 <Pagination
@@ -703,13 +805,23 @@ export default function ComponentShowcase() {
                                             />
                                         </>
                                     }
-                                    footer={
-                                        <p className="text-muted-foreground text-xs">
-                                            Last changed 16 Oct 2026.
-                                        </p>
-                                    }
+                                    footer="Last changed 16 Oct 2026 by Jun Alcantara."
                                 >
-                                    Tuition ₱20,000 · Books ₱3,000 · Total ₱23,000
+                                    <dl className="divide-border divide-y">
+                                        {[
+                                            ['Tuition', '₱20,000'],
+                                            ['Books', '₱3,000'],
+                                        ].map(([item, amount]) => (
+                                            <div key={item} className="flex justify-between py-2">
+                                                <dt className="text-muted-foreground">{item}</dt>
+                                                <dd className="tabular-nums">{amount}</dd>
+                                            </div>
+                                        ))}
+                                        <div className="flex justify-between py-2 font-semibold">
+                                            <dt>Total</dt>
+                                            <dd className="tabular-nums">₱23,000</dd>
+                                        </div>
+                                    </dl>
                                 </Card>
                             </Specimen>
 

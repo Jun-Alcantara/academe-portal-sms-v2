@@ -13,14 +13,23 @@ interface TableProps<Row> {
     columns: Column<Row>[];
     rows: Row[];
     rowKey: (row: Row) => string;
-    /** Shows skeleton rows instead of the real ones. */
+    /** Replaces the rows with placeholder bars. The headings stay put. */
     loading?: boolean;
+    /** Announced to screen readers while loading, e.g. "Searching…". */
+    loadingLabel?: string;
     /** Shown in place of the rows when there are none. */
     empty?: ReactNode;
 }
 
 /** A table of rows with headings. Handles its own empty and loading states. */
-export function Table<Row>({ columns, rows, rowKey, loading, empty }: TableProps<Row>) {
+export function Table<Row>({
+    columns,
+    rows,
+    rowKey,
+    loading,
+    loadingLabel = 'Loading…',
+    empty,
+}: TableProps<Row>) {
     return (
         <div className="ring-card-line overflow-x-auto rounded-xl ring-1">
             <table className="min-w-full">
@@ -42,7 +51,7 @@ export function Table<Row>({ columns, rows, rowKey, loading, empty }: TableProps
 
                 <tbody className="divide-table-line bg-card divide-y">
                     {loading ? (
-                        <SkeletonRows columns={columns.length} />
+                        <SkeletonRows columns={columns.length} label={loadingLabel} />
                     ) : rows.length === 0 ? (
                         <tr>
                             <td colSpan={columns.length} className="px-4 py-10 text-center">
@@ -73,21 +82,6 @@ export function Table<Row>({ columns, rows, rowKey, loading, empty }: TableProps
     );
 }
 
-function SkeletonRows({ columns }: { columns: number }) {
-    return (
-        <>
-            {[0, 1, 2].map((row) => (
-                <tr key={row}>
-                    {Array.from({ length: columns }).map((_, cell) => (
-                        <td key={cell} className="px-4 py-3">
-                            <span className="bg-muted block h-4 animate-pulse rounded-sm" />
-                        </td>
-                    ))}
-                </tr>
-            ))}
-        </>
-    );
-}
 
 /** The row of controls that sits above a table and narrows what it shows. */
 export function FilterBar({ children }: { children: ReactNode }) {
@@ -95,5 +89,39 @@ export function FilterBar({ children }: { children: ReactNode }) {
         <div className="bg-card ring-card-line mb-3 flex flex-wrap items-end gap-3 rounded-xl p-3 ring-1">
             {children}
         </div>
+    );
+}
+
+/**
+ * Placeholder bars standing in for rows while they load. Keeping the table's
+ * shape means the page does not jump when the real rows arrive.
+ *
+ * The bars say nothing to a screen reader, so the label is announced instead.
+ */
+function SkeletonRows({ columns, label }: { columns: number; label: string }) {
+    return (
+        <>
+            {[0, 1, 2].map((row) => (
+                <tr key={row}>
+                    {Array.from({ length: columns }).map((_, cell) => (
+                        <td key={cell} className="px-4 py-3">
+                            {/* The text colour at low opacity, so the bars are
+                                dark on a light card and light on a dark one.
+                                `bg-muted` resolves to the same colour as the
+                                card itself, which made them invisible. */}
+                            <span
+                                className="bg-foreground/25 animate-skeleton block h-4 rounded-md"
+                                style={{ animationDelay: `${row * 120}ms` }}
+                            />
+                            {row === 0 && cell === 0 && (
+                                <span className="sr-only" role="status" aria-live="polite">
+                                    {label}
+                                </span>
+                            )}
+                        </td>
+                    ))}
+                </tr>
+            ))}
+        </>
     );
 }

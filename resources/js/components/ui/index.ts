@@ -10,6 +10,8 @@ export { Card, Divider } from './Card';
 export { Field, controlClasses } from './Field';
 export { Input, DateInput, Textarea, FileInput } from './Input';
 export { Select } from './Select';
+export { SearchableSelect } from './SearchableSelect';
+export type { SearchableOption } from './SearchableSelect';
 export { Checkbox, Radio, Switch } from './Choice';
 export { Table, FilterBar } from './Table';
 export type { Column } from './Table';
