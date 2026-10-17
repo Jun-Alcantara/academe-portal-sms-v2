@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status'])]
@@ -47,6 +48,35 @@ class School extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * The newest invite this school has issued, whatever became of it.
+     *
+     * The school list reads it to say who was invited and how that invite
+     * ended: still outstanding, used, or run out of time.
+     *
+     * @return HasOne<SchoolInvite, $this>
+     */
+    public function latestInvite(): HasOne
+    {
+        return $this->hasOne(SchoolInvite::class)->latestOfMany();
+    }
+
+    /**
+     * The school admin's account, once someone has accepted the invite, or
+     * null while nobody has.
+     *
+     * Taken as the school's oldest account, because accepting the invite is
+     * the only way a school gets one and the school admin is always the
+     * first. The moment staff invites exist that stops being true and this
+     * becomes a lookup for the School Admin role.
+     *
+     * @return HasOne<User, $this>
+     */
+    public function admin(): HasOne
+    {
+        return $this->hasOne(User::class)->oldest('id');
     }
 
     /**

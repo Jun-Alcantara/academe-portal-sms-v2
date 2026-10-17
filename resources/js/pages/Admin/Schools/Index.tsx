@@ -1,20 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, Badge, Button, Table, type Column } from '@/components/ui';
 import { AdminShell } from '../AdminShell';
-
-interface SchoolRow {
-    id: number;
-    name: string;
-    prefix: string;
-    host: string;
-    url: string;
-    logoUrl: string;
-    status: string;
-    statusLabel: string;
-    createdAt: string | null;
-    hasOutstandingInvite: boolean;
-    resendUrl: string;
-}
+import { InviteAction, SchoolAdminCell, type SchoolRow } from './SchoolAdminCell';
 
 interface IndexProps {
     schools: SchoolRow[];
@@ -65,6 +52,11 @@ export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: I
             ),
         },
         {
+            key: 'admin',
+            header: 'School admin',
+            cell: (school) => <SchoolAdminCell school={school} />,
+        },
+        {
             key: 'status',
             header: 'Status',
             cell: (school) => (
@@ -84,18 +76,7 @@ export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: I
             key: 'actions',
             header: <span className="sr-only">Actions</span>,
             numeric: true,
-            cell: (school) => (
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => router.post(school.resendUrl, {}, { preserveScroll: true })}
-                >
-                    {/* Before anyone accepts, resending is the only thing a
-                        row can usefully offer — the Super Admin never typed
-                        a name, so there is no person here to show yet. */}
-                    {school.hasOutstandingInvite ? 'Resend invite' : 'Send a new invite'}
-                </Button>
-            ),
+            cell: (school) => <InviteAction school={school} />,
         },
     ];
 

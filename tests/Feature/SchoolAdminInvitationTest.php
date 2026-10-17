@@ -30,6 +30,11 @@ class SchoolAdminInvitationTest extends TestCase
         return [$school, $token];
     }
 
+    private function superAdmin(): User
+    {
+        return User::factory()->create(['is_super_admin' => true]);
+    }
+
     public function test_the_link_opens_a_page_asking_for_a_name_and_password(): void
     {
         [$school, $token] = $this->schoolWithInvite();
@@ -194,6 +199,105 @@ class SchoolAdminInvitationTest extends TestCase
         // The old link is dead the moment a new one is issued, so there is
         // only ever one live invite per school.
         $this->get($school->url("invite/{$firstToken}"))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('valid', false));
+    }
+
+    public function test_the_school_list_names_the_admin_once_the_invite_is_accepted(): void
+    {
+        [$school, $token] = $this->schoolWithInvite();
+
+        $this->post($school->url("invite/{$token}"), [
+            'name' => 'Maria Santos',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ]);
+
+        $this->actingAs($this->superAdmin())
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('schools.0.admin.name', 'Maria Santos')
+                ->where('schools.0.admin.email', 'principal@example.com')
+                ->where('schools.0.invite.state', 'accepted'));
+    }
+
+    public function test_the_school_list_shows_the_invited_address_while_nobody_has_accepted(): void
+    {
+        [$school] = $this->schoolWithInvite();
+
+        $this->actingAs($this->superAdmin())
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('schools.0.admin', null)
+                ->where('schools.0.invite.email', 'principal@example.com')
+                ->where('schools.0.invite.state', 'sent'));
+    }
+
+    public function test_resending_does_not_make_the_school_look_as_though_someone_accepted(): void
+    {
+        Mail::fake();
+
+        [$school] = $this->schoolWithInvite();
+
+        $this->actingAs($this->superAdmin())
+            ->post(route('admin.schools.invite', $school))
+            ->assertRedirect();
+
+        // The replaced invite is revoked, not accepted. Stamping accepted_at
+        // on it is what used to make the list claim a school admin had signed
+        // up when nobody had.
+        $this->assertDatabaseCount('school_invites', 2);
+        $this->assertSame(0, $school->invites()->accepted()->count());
+
+        $this->actingAs($this->superAdmin())
+            ->get(route('admin.dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->where('schools.0.admin', null)
+                ->where('schools.0.invite.state', 'sent'));
+    }
+
+    public function test_the_invite_cannot_be_resent_once_someone_has_accepted(): void
+    {
+        Mail::fake();
+
+        [$school, $token] = $this->schoolWithInvite();
+
+        $this->post($school->url("invite/{$token}"), [
+            'name' => 'Maria Santos',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ]);
+
+        $this->actingAs($this->superAdmin())
+            ->post(route('admin.schools.invite', $school))
+            ->assertRedirect();
+
+        // No second link goes out: it could only lead to a page trying to
+        // create an account on an email the system already holds.
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('school_invites', 1);
+    }
+
+    public function test_accepting_kills_every_other_link_the_school_still_has_out(): void
+    {
+        [$school, $token] = $this->schoolWithInvite();
+
+        // A second link, issued before anyone accepted, that nobody revoked.
+        [, $strayToken] = SchoolInvite::issueFor($school, 'principal@example.com');
+
+        $this->post($school->url("invite/{$strayToken}"), [
+            'name' => 'Maria Santos',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+        ])->assertRedirect($school->url('setup'));
+
+        Auth::logout();
+
+        // Without this, following the older link reaches a form that tries to
+        // create a second account on an email the system already holds.
+        $this->get($school->url("invite/{$token}"))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('valid', false));
     }
