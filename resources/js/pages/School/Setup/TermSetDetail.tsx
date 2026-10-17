@@ -40,7 +40,7 @@ export function TermSetDetail({
                 </Button>
             }
         >
-            <div className="space-y-5">
+            <div className="space-y-6">
                 <Field
                     label="Name"
                     htmlFor={`term-set-${row.key}`}
@@ -62,8 +62,8 @@ export function TermSetDetail({
                 </Field>
 
                 <div>
-                    <p className="text-foreground mb-1.5 text-sm font-medium">Terms</p>
-                    <p className="text-muted-foreground mb-2.5 text-xs">
+                    <p className="text-foreground text-sm font-medium">Terms</p>
+                    <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
                         In the order they run. No dates yet — those belong to a school year, and
                         you set them two steps from now.
                     </p>

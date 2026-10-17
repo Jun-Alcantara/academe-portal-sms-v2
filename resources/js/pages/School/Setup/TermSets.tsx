@@ -1,11 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import {
-    Button,
-    MasterDetail,
-    MasterDetailEmpty,
-    ReorderableList,
-} from '@/components/ui';
+import { Button, Card, MasterDetail, MasterDetailEmpty, ReorderableList } from '@/components/ui';
 import { newRow, removeRow, replaceRow, toPayload, toRows, type Row } from './rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
@@ -141,16 +136,19 @@ function TermSetList({
     onSelect: (key: string) => void;
     onAdd: () => void;
 }) {
+    /*
+     * A card of its own, so its top edge lines up with the panel beside it.
+     * Two siblings, not one inside the other — the rows within are flat.
+     */
     return (
-        <div>
-            <p className="text-foreground mb-2 text-sm font-medium">Sets of terms</p>
-
+        <Card title="Sets of terms">
             <ReorderableList
                 items={rows}
                 itemKey={(row) => row.key}
                 onReorder={onReorder}
                 label="Sets of terms"
                 isSelected={(row) => row.key === selectedKey}
+                tone="flat"
             >
                 {(row, index) => (
                     <TermSetSummary
@@ -164,12 +162,29 @@ function TermSetList({
                 )}
             </ReorderableList>
 
-            <div className="mt-2">
-                <Button type="button" variant="secondary" size="sm" onClick={onAdd}>
+            <div className="mt-1.5">
+                <Button type="button" variant="ghost" size="sm" onClick={onAdd}>
+                    <PlusIcon />
                     Add a set of terms
                 </Button>
             </div>
-        </div>
+        </Card>
+    );
+}
+
+function PlusIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M10 5v10M5 10h10" />
+        </svg>
     );
 }
 
@@ -195,9 +210,9 @@ function TermSetSummary({
             type="button"
             onClick={onSelect}
             aria-current={selected ? 'true' : undefined}
-            className="focus-visible:ring-ring w-full rounded-lg px-1 py-0.5 text-start focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring grow rounded py-1 text-start focus-visible:ring-2 focus-visible:outline-none"
         >
-            <span className="text-foreground block truncate text-sm font-medium">
+            <span className="text-foreground block truncate text-sm">
                 {named}
                 {/* Errors live on the panel, which may be showing another set
                     entirely — so the list has to say where to look. */}

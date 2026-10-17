@@ -1044,7 +1044,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ReorderableList"
-                                note="drag a row, or focus its grip and use the up and down arrow keys — both have to work"
+                                note="tone: card — standing on a page of its own. Drag a row, or focus its grip and use the up and down arrow keys; both have to work"
                             >
                                 <ReorderableList
                                     items={levels}
@@ -1069,24 +1069,22 @@ export default function ComponentShowcase() {
                             >
                                 <MasterDetail
                                     list={
-                                        <div>
-                                            <p className="text-foreground mb-2 text-sm font-medium">
-                                                Sets of terms
-                                            </p>
+                                        <Card title="Sets of terms">
                                             <ReorderableList
                                                 items={DEMO_TERM_SETS}
                                                 itemKey={(set) => set.name}
                                                 onReorder={() => {}}
                                                 label="Sets of terms"
                                                 isSelected={(set) => set.name === termSet}
+                                                tone="flat"
                                             >
                                                 {(set) => (
                                                     <button
                                                         type="button"
                                                         onClick={() => setTermSet(set.name)}
-                                                        className="w-full rounded-lg px-1 py-0.5 text-start"
+                                                        className="grow rounded py-1 text-start"
                                                     >
-                                                        <span className="text-foreground block text-sm font-medium">
+                                                        <span className="text-foreground block text-sm">
                                                             {set.name}
                                                         </span>
                                                         <span className="text-muted-foreground block text-xs">
@@ -1095,7 +1093,7 @@ export default function ComponentShowcase() {
                                                     </button>
                                                 )}
                                             </ReorderableList>
-                                        </div>
+                                        </Card>
                                     }
                                     detail={
                                         <Card title={termSet}>
@@ -1127,6 +1125,27 @@ export default function ComponentShowcase() {
                                 />
                             </Specimen>
 
+                            <Specimen
+                                name="ReorderableList"
+                                note="tone: flat — for rows inside a card, where a ring on each one would stack boxes inside boxes"
+                            >
+                                <Card title="Terms">
+                                    <ReorderableList
+                                        items={levels}
+                                        itemKey={(level) => level}
+                                        onReorder={setLevels}
+                                        label="Grade levels"
+                                        tone="flat"
+                                    >
+                                        {(level) => (
+                                            <span className="text-foreground grow py-1 text-sm">
+                                                {level}
+                                            </span>
+                                        )}
+                                    </ReorderableList>
+                                </Card>
+                            </Specimen>
+
                             <Specimen name="ReorderableList" note="a single row has nowhere to go">
                                 <ReorderableList
                                     items={['Kinder']}
@@ -1135,7 +1154,9 @@ export default function ComponentShowcase() {
                                     label="Grade levels"
                                 >
                                     {(level) => (
-                                        <span className="text-foreground py-1 text-sm">{level}</span>
+                                        <span className="text-foreground grow py-1 text-sm">
+                                            {level}
+                                        </span>
                                     )}
                                 </ReorderableList>
                             </Specimen>

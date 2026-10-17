@@ -1,5 +1,27 @@
 import { useState, type ReactNode } from 'react';
 
+/**
+ * How much surface a row carries.
+ *
+ * Cards stand alone on a page. Flat rows sit inside something that is already
+ * a surface — a card, a panel — where giving each row its own ring stacks
+ * boxes inside boxes and the eye loses which level it is on.
+ */
+type Tone = 'card' | 'flat';
+
+const tones: Record<Tone, { row: string; selected: string; resting: string }> = {
+    card: {
+        row: 'gap-2 rounded-xl p-2 ring-1',
+        selected: 'bg-muted ring-primary',
+        resting: 'bg-card ring-card-line',
+    },
+    flat: {
+        row: 'gap-1.5 rounded-lg px-1.5 py-1',
+        selected: 'bg-muted font-medium',
+        resting: 'hover:bg-muted-hover',
+    },
+};
+
 interface ReorderableListProps<T> {
     items: T[];
     /** Stable key per row. Index will not do — rows move. */
@@ -13,6 +35,8 @@ interface ReorderableListProps<T> {
      * MasterDetail. Left out, no row is ever drawn as current.
      */
     isSelected?: (item: T) => boolean;
+    /** Flat inside a card or panel, which is most of the time. */
+    tone?: Tone;
     children: (item: T, index: number) => ReactNode;
 }
 
@@ -33,9 +57,11 @@ export function ReorderableList<T>({
     onReorder,
     label,
     isSelected,
+    tone = 'card',
     children,
 }: ReorderableListProps<T>) {
     const [draggingKey, setDraggingKey] = useState<string | null>(null);
+    const look = tones[tone];
 
     const move = (from: number, to: number) => {
         if (to < 0 || to >= items.length || from === to) {
@@ -49,7 +75,7 @@ export function ReorderableList<T>({
     };
 
     return (
-        <ul className="space-y-2" aria-label={label}>
+        <ul className={tone === 'card' ? 'space-y-2' : 'space-y-0.5'} aria-label={label}>
             {items.map((item, index) => {
                 const key = itemKey(item);
 
@@ -71,10 +97,9 @@ export function ReorderableList<T>({
                             setDraggingKey(null);
                         }}
                         className={[
-                            'flex items-start gap-2 rounded-xl p-2 ring-1 transition-colors',
-                            isSelected?.(item)
-                                ? 'bg-muted ring-primary'
-                                : 'bg-card ring-card-line',
+                            'flex items-center transition-colors',
+                            look.row,
+                            isSelected?.(item) ? look.selected : look.resting,
                             draggingKey === key ? 'opacity-40' : '',
                         ].join(' ')}
                     >
@@ -125,7 +150,7 @@ function ReorderHandle({
                 event.preventDefault();
                 onMove(event.key === 'ArrowUp' ? -1 : 1);
             }}
-            className="text-muted-foreground hover:bg-muted-hover hover:text-foreground focus-visible:ring-ring mt-0.5 cursor-grab rounded-lg p-1.5 focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground-2 hover:text-foreground focus-visible:ring-ring shrink-0 cursor-grab rounded p-1 focus-visible:ring-2 focus-visible:outline-none"
         >
             <svg
                 viewBox="0 0 20 20"

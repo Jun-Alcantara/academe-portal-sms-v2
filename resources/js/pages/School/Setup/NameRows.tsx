@@ -4,9 +4,9 @@ import { newRow, removeRow, replaceRow, type Row } from './rows';
 /**
  * A reorderable list of things that are only a name — terms, grade levels.
  *
- * Both steps that build one of these need exactly this, so it lives in one
- * place: the order rows end up in is what gets saved, and that has to behave
- * the same way in both.
+ * Flat rows on purpose. These always sit inside a card, and giving each one
+ * its own ring around an input that already has a ring stacks three surfaces
+ * where one would do.
  */
 export function NameRows({
     rows,
@@ -27,9 +27,15 @@ export function NameRows({
 }) {
     return (
         <div>
-            <ReorderableList items={rows} itemKey={(row) => row.key} onReorder={onChange} label={label}>
+            <ReorderableList
+                items={rows}
+                itemKey={(row) => row.key}
+                onReorder={onChange}
+                label={label}
+                tone="flat"
+            >
                 {(row) => (
-                    <div className="flex items-center gap-2">
+                    <div className="flex grow items-center gap-1">
                         <Input
                             value={row.name}
                             placeholder={placeholder}
@@ -38,30 +44,69 @@ export function NameRows({
                                 onChange(replaceRow(rows, { ...row, name: event.target.value }))
                             }
                         />
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onChange(removeRow(rows, row.key))}
-                        >
-                            Remove
-                        </Button>
+                        {/* Wrapped because the input beside it is full-width
+                            and would otherwise squeeze the button thin. */}
+                        <span className="shrink-0">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                aria-label={`Remove ${row.name.trim() === '' ? 'this row' : row.name}`}
+                                onClick={() => onChange(removeRow(rows, row.key))}
+                            >
+                                <RemoveIcon />
+                            </Button>
+                        </span>
                     </div>
                 )}
             </ReorderableList>
 
             {error && <p className="text-destructive mt-2 text-xs">{error}</p>}
 
-            <div className="mt-2">
+            <div className="mt-1.5">
                 <Button
                     type="button"
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     onClick={() => onChange([...rows, newRow()])}
                 >
+                    <PlusIcon />
                     {addLabel}
                 </Button>
             </div>
         </div>
+    );
+}
+
+function PlusIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M10 5v10M5 10h10" />
+        </svg>
+    );
+}
+
+function RemoveIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M6.5 6.5l7 7M13.5 6.5l-7 7" />
+        </svg>
     );
 }
