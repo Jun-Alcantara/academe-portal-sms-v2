@@ -45,7 +45,7 @@ enum SetupStep: string
     public function description(): string
     {
         return match ($this) {
-            self::SchoolDetails => 'Check the name and logo of your school.',
+            self::SchoolDetails => 'Check your school\'s name, code and logo.',
             self::Template => 'Start from a ready-made setup, or build your own.',
             self::TermSets => 'Name the terms your school teaches in.',
             self::GradeLevels => 'List the grade levels you teach, lowest to highest.',

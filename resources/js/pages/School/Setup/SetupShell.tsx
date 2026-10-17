@@ -28,10 +28,14 @@ export function SetupShell({
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title={`${step.label} — setting up ${school?.name ?? 'your school'}`} />
 
-            <div className="mx-auto max-w-3xl">
-                <WizardProgress steps={steps} />
+            {/* The progress bar spans the whole page while the step itself
+                stays in a readable column. It is the one thing on the screen
+                that is about the whole job rather than this part of it, so it
+                should not be boxed in with the form. */}
+            <WizardProgress steps={steps} />
 
-                <h1 className="text-foreground mt-6 text-xl font-semibold">{step.label}</h1>
+            <div className="mx-auto mt-8 max-w-3xl">
+                <h1 className="text-foreground text-xl font-semibold">{step.label}</h1>
                 <p className="text-muted-foreground mt-1 text-sm">{step.description}</p>
 
                 <div className="mt-6">{children}</div>

@@ -79,7 +79,10 @@ class SchoolSetupWizardTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('School/Setup/SchoolDetails'));
 
         $this->actingAs($admin)
-            ->post($school->url('setup/school'), ['name' => 'A Corrected Name'])
+            ->post($school->url('setup/school'), [
+                'name' => 'A Corrected Name',
+                'prefix' => $school->prefix,
+            ])
             ->assertRedirect();
 
         $this->assertSame('A Corrected Name', $school->fresh()->name);
@@ -89,7 +92,10 @@ class SchoolSetupWizardTest extends TestCase
     {
         [$school, $admin] = $this->schoolAt(SetupStep::SchoolYear);
 
-        $this->actingAs($admin)->post($school->url('setup/school'), ['name' => 'A Corrected Name']);
+        $this->actingAs($admin)->post($school->url('setup/school'), [
+            'name' => 'A Corrected Name',
+            'prefix' => $school->prefix,
+        ]);
 
         // Still on step five, not sent back to step two.
         $this->assertSame(SetupStep::GradeLevels, $school->fresh()->setup_step);

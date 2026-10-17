@@ -58,7 +58,10 @@ class SetupTemplateTest extends TestCase
         $school = $this->school();
         $admin = $this->admin($school);
 
-        $this->actingAs($admin)->post($school->url('setup/school'), ['name' => $school->name]);
+        $this->actingAs($admin)->post($school->url('setup/school'), [
+            'name' => $school->name,
+            'prefix' => $school->prefix,
+        ]);
         $this->actingAs($admin)
             ->post($school->url('setup/starting-point'), ['starting_point' => 'scratch'])
             ->assertRedirect($school->url('setup/terms'));
@@ -74,7 +77,10 @@ class SetupTemplateTest extends TestCase
         $school = $this->school();
         $admin = $this->admin($school);
 
-        $this->actingAs($admin)->post($school->url('setup/school'), ['name' => $school->name]);
+        $this->actingAs($admin)->post($school->url('setup/school'), [
+            'name' => $school->name,
+            'prefix' => $school->prefix,
+        ]);
 
         $this->actingAs($admin)
             ->post($school->url('setup/starting-point'), [])
@@ -104,7 +110,10 @@ class SetupTemplateTest extends TestCase
 
         $theirs = $this->school(['subdomain' => 'other']);
         $theirAdmin = $this->admin($theirs);
-        $this->actingAs($theirAdmin)->post($theirs->url('setup/school'), ['name' => $theirs->name]);
+        $this->actingAs($theirAdmin)->post($theirs->url('setup/school'), [
+            'name' => $theirs->name,
+            'prefix' => $theirs->prefix,
+        ]);
         $this->actingAs($theirAdmin)->post($theirs->url('setup/starting-point'), [
             'starting_point' => (string) $this->template()->id,
         ]);

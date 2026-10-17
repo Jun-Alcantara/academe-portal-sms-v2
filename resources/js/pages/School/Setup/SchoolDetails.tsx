@@ -4,18 +4,20 @@ import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
 interface Props extends WizardProps {
-    details: { name: string; logoUrl: string; prefix: string; host: string };
+    details: { name: string; logoUrl: string; prefix: string };
     maxLogoKilobytes: number;
 }
 
 /**
- * Step one. The Super Admin typed this school's name and picked its logo,
- * which means both may well be wrong — a name spelt from an email address, a
- * logo sent in a hurry. This is the school's first chance to fix them.
+ * Step one. The Super Admin typed this school's name and code and picked its
+ * logo, which means all three may well be wrong — a name spelt from an email
+ * address, a logo sent in a hurry. This is the school's chance to fix them,
+ * and for the code it is the only one.
  */
 export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: Props) {
-    const form = useForm<{ name: string; logo: File | null }>({
+    const form = useForm<{ name: string; prefix: string; logo: File | null }>({
         name: details.name,
+        prefix: details.prefix,
         logo: null,
     });
 
@@ -45,6 +47,24 @@ export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: 
                         </Field>
 
                         <Field
+                            label="School code"
+                            htmlFor="prefix"
+                            required
+                            error={form.errors.prefix}
+                            help="Letters and numbers only, e.g. MPES. It goes inside every student number your school gives out, so this is the last chance to change it — once your school is open it is fixed."
+                        >
+                            <Input
+                                id="prefix"
+                                value={form.data.prefix}
+                                maxLength={10}
+                                hasError={Boolean(form.errors.prefix)}
+                                onChange={(event) =>
+                                    form.setData('prefix', event.target.value.toUpperCase())
+                                }
+                            />
+                        </Field>
+
+                        <Field
                             label="Logo"
                             htmlFor="logo"
                             error={form.errors.logo}
@@ -66,40 +86,11 @@ export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: 
                                 />
                             </div>
                         </Field>
-
-                        <ReadOnlyDetails prefix={details.prefix} host={details.host} />
                     </div>
                 </Card>
 
                 <StepActions processing={form.processing} />
             </form>
         </SetupShell>
-    );
-}
-
-/**
- * The two things that cannot change. Shown rather than hidden, because an
- * admin who cannot see the prefix cannot tell anyone it is wrong.
- */
-function ReadOnlyDetails({ prefix, host }: { prefix: string; host: string }) {
-    return (
-        <div className="border-border grid gap-5 border-t pt-5 sm:grid-cols-2">
-            <div>
-                <p className="text-foreground text-sm font-medium">School code</p>
-                <p className="text-muted-foreground mt-1 font-mono text-sm">{prefix}</p>
-                <p className="text-muted-foreground mt-1.5 text-xs">
-                    Used inside every student number this school gives out, so it cannot be
-                    changed here.
-                </p>
-            </div>
-            <div>
-                <p className="text-foreground text-sm font-medium">Web address</p>
-                <p className="text-muted-foreground mt-1 font-mono text-sm">{host}</p>
-                <p className="text-muted-foreground mt-1.5 text-xs">
-                    Everyone at your school signs in here. Changing it would break every link
-                    already given out.
-                </p>
-            </div>
-        </div>
     );
 }

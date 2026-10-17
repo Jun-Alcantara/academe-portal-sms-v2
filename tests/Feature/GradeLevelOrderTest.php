@@ -127,7 +127,10 @@ class GradeLevelOrderTest extends TestCase
 
         $theirs = $this->school(['subdomain' => 'other']);
         $theirAdmin = $this->admin($theirs);
-        $this->actingAs($theirAdmin)->post($theirs->url('setup/school'), ['name' => $theirs->name]);
+        $this->actingAs($theirAdmin)->post($theirs->url('setup/school'), [
+            'name' => $theirs->name,
+            'prefix' => $theirs->prefix,
+        ]);
         $this->actingAs($theirAdmin)->post($theirs->url('setup/starting-point'), [
             'starting_point' => (string) $this->template()->id,
         ]);

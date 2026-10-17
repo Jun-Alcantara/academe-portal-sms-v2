@@ -21,7 +21,7 @@ class SchoolSetupStepsTest extends TestCase
 
     // Step one — school details
 
-    public function test_the_first_step_shows_the_name_logo_prefix_and_address(): void
+    public function test_the_first_step_shows_the_name_logo_and_code(): void
     {
         $school = $this->school(['prefix' => 'MP']);
 
@@ -31,19 +31,73 @@ class SchoolSetupStepsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('details.name', $school->name)
                 ->where('details.prefix', 'MP')
-                ->where('details.host', 'mpnhs.localhost:8000')
-                ->has('details.logoUrl'));
+                ->has('details.logoUrl')
+                // The web address is not offered here at all. It is how every
+                // request finds its school and is already in links that have
+                // gone out, so there is nothing to show and nothing to change.
+                ->missing('details.host'));
     }
 
     public function test_the_name_can_be_changed(): void
     {
-        $school = $this->school();
+        $school = $this->school(['prefix' => 'MP']);
 
-        $this->actingAs($this->admin($school))
-            ->post($school->url('setup/school'), ['name' => 'Mahabang Parang Elementary School'])
-            ->assertRedirect($school->url('setup/starting-point'));
+        $this->actingAs($this->admin($school))->post($school->url('setup/school'), [
+            'name' => 'Mahabang Parang Elementary School',
+            'prefix' => 'MP',
+        ])->assertRedirect($school->url('setup/starting-point'));
 
         $this->assertSame('Mahabang Parang Elementary School', $school->fresh()->name);
+    }
+
+    public function test_the_school_code_can_be_corrected_during_setup(): void
+    {
+        $school = $this->school(['prefix' => 'MP']);
+
+        $this->actingAs($this->admin($school))->post($school->url('setup/school'), [
+            'name' => $school->name,
+            'prefix' => 'MPES',
+        ])->assertRedirect();
+
+        $this->assertSame('MPES', $school->fresh()->prefix);
+    }
+
+    public function test_the_school_code_can_no_longer_be_changed_once_the_school_is_open(): void
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::Finish);
+        $this->actingAs($admin)->post($school->url('setup/finish'));
+
+        $before = $school->fresh()->prefix;
+
+        // Setup is the only screen that offers it, and setup is gone.
+        $this->actingAs($admin)
+            ->post($school->url('setup/school'), ['name' => $school->name, 'prefix' => 'XX'])
+            ->assertRedirect($school->url());
+
+        $this->assertSame($before, $school->fresh()->prefix);
+    }
+
+    public function test_a_school_code_that_is_not_letters_and_numbers_is_refused(): void
+    {
+        $school = $this->school(['prefix' => 'MP']);
+
+        $this->actingAs($this->admin($school))
+            ->post($school->url('setup/school'), ['name' => $school->name, 'prefix' => 'M P-1'])
+            ->assertSessionHasErrors('prefix');
+
+        $this->assertSame('MP', $school->fresh()->prefix);
+    }
+
+    public function test_two_schools_may_still_share_a_school_code(): void
+    {
+        $this->school(['subdomain' => 'other', 'prefix' => 'MP']);
+        $mine = $this->school(['prefix' => 'XX']);
+
+        $this->actingAs($this->admin($mine))
+            ->post($mine->url('setup/school'), ['name' => $mine->name, 'prefix' => 'MP'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('MP', $mine->fresh()->prefix);
     }
 
     public function test_the_logo_can_be_replaced(): void
@@ -54,6 +108,7 @@ class SchoolSetupStepsTest extends TestCase
 
         $this->actingAs($this->admin($school))->post($school->url('setup/school'), [
             'name' => $school->name,
+            'prefix' => $school->prefix,
             'logo' => UploadedFile::fake()->image('new.png'),
         ])->assertRedirect();
 
@@ -62,17 +117,16 @@ class SchoolSetupStepsTest extends TestCase
         Storage::disk('public')->assertMissing('school-logos/old.png');
     }
 
-    public function test_the_prefix_and_the_address_cannot_be_changed_even_by_posting_them(): void
+    public function test_the_web_address_cannot_be_changed_even_by_posting_it(): void
     {
         $school = $this->school(['prefix' => 'MP']);
 
         $this->actingAs($this->admin($school))->post($school->url('setup/school'), [
             'name' => $school->name,
-            'prefix' => 'XX',
+            'prefix' => 'MP',
             'subdomain' => 'somewhere-else',
         ])->assertRedirect();
 
-        $this->assertSame('MP', $school->fresh()->prefix);
         $this->assertSame('mpnhs', $school->fresh()->subdomain);
     }
 
@@ -81,7 +135,7 @@ class SchoolSetupStepsTest extends TestCase
         $school = $this->school();
 
         $this->actingAs($this->admin($school))
-            ->post($school->url('setup/school'), ['name' => ''])
+            ->post($school->url('setup/school'), ['name' => '', 'prefix' => 'MP'])
             ->assertSessionHasErrors('name');
     }
 

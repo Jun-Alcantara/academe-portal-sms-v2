@@ -66,7 +66,10 @@ trait SetsUpSchools
             return [$school, $admin];
         }
 
-        $this->actingAs($admin)->post($school->url('setup/school'), ['name' => $school->name]);
+        $this->actingAs($admin)->post($school->url('setup/school'), [
+            'name' => $school->name,
+            'prefix' => $school->prefix,
+        ]);
 
         if ($step->isAfter(SetupStep::Template)) {
             $this->actingAs($admin)->post($school->url('setup/starting-point'), [

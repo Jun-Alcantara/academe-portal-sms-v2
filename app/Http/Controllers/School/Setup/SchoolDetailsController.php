@@ -31,12 +31,12 @@ class SchoolDetailsController extends SetupStepController
                 'name' => $school->name,
                 'logoUrl' => $school->logoUrl(),
                 /*
-                 * Shown so the admin can see what it is, and read-only. Both
-                 * go into student numbers and onto printed documents, so
-                 * changing either is its own piece of work.
+                 * Editable here and nowhere else. The code goes inside every
+                 * student number the school gives out, and during setup there
+                 * are none yet — so this is the last moment correcting it
+                 * costs nothing.
                  */
                 'prefix' => $school->prefix,
-                'host' => $school->host(),
             ],
             'maxLogoKilobytes' => config('schools.max_logo_kilobytes'),
         ]);
@@ -45,7 +45,10 @@ class SchoolDetailsController extends SetupStepController
     public function update(UpdateSchoolDetailsRequest $request): RedirectResponse
     {
         $school = $this->school();
-        $attributes = ['name' => $request->validated('name')];
+        $attributes = [
+            'name' => $request->validated('name'),
+            'prefix' => $request->validated('prefix'),
+        ];
 
         if ($request->hasFile('logo')) {
             /*
