@@ -52,6 +52,19 @@ class SchoolYear extends Model
     }
 
     /**
+     * When each payment of each plan falls due in this year.
+     *
+     * A payment with no row here is one nobody has filled in yet, which is
+     * what makes a year unfinished rather than wrong.
+     *
+     * @return HasMany<SchoolYearPlanPayment, $this>
+     */
+    public function planPayments(): HasMany
+    {
+        return $this->hasMany(SchoolYearPlanPayment::class);
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeActive(Builder $query): void

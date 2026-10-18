@@ -117,6 +117,59 @@ class School extends Model
     }
 
     /**
+     * What the school charges for, A to Z. Not arranged by hand — see the
+     * note on FeeItem.
+     *
+     * Hidden items are included. Anywhere a school is choosing a fee item
+     * afresh asks for inUse() on top; the relation itself has to still
+     * reach a hidden item, or the price lists already pointing at one could
+     * not be read.
+     *
+     * @return HasMany<FeeItem, $this>
+     */
+    public function feeItems(): HasMany
+    {
+        return $this->hasMany(FeeItem::class)->orderBy('name');
+    }
+
+    /**
+     * How the school groups what it charges for, in its own order.
+     *
+     * @return HasMany<FeeCategory, $this>
+     */
+    public function feeCategories(): HasMany
+    {
+        return $this->hasMany(FeeCategory::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<FeeItemOption, $this>
+     */
+    public function feeItemOptions(): HasMany
+    {
+        return $this->hasMany(FeeItemOption::class);
+    }
+
+    /**
+     * The ways a family can pay, A to Z. Hidden plans included, for the
+     * same reason as feeItems above.
+     *
+     * @return HasMany<PaymentPlan, $this>
+     */
+    public function paymentPlans(): HasMany
+    {
+        return $this->hasMany(PaymentPlan::class)->orderBy('name');
+    }
+
+    /**
+     * @return HasMany<PlanPayment, $this>
+     */
+    public function planPayments(): HasMany
+    {
+        return $this->hasMany(PlanPayment::class);
+    }
+
+    /**
      * Every term the school's grade levels actually run on, in order.
      *
      * A term set nothing points at is a term set nobody teaches in, so the
