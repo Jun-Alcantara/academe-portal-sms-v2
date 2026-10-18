@@ -14,6 +14,8 @@ import {
     Checkbox,
     DateInput,
     DatePicker,
+    MoneyInput,
+    formatPeso,
     DateRangePicker,
     Divider,
     Drawer,
@@ -166,6 +168,8 @@ export default function ComponentShowcase() {
     const [levels, setLevels] = useState(DEMO_LEVELS);
     const [termSet, setTermSet] = useState(DEMO_TERM_SETS[0].name);
     const [day, setDay] = useState('');
+    // Whole centavos, the way every amount in SMS v2 is kept.
+    const [price, setPrice] = useState(55050);
     const [span, setSpan] = useState({ start: '', end: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -541,6 +545,55 @@ export default function ComponentShowcase() {
                                         help="JPG, PNG or PDF, up to 10MB."
                                     >
                                         <FileInput id="f-file" />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="MoneyInput"
+                                note="shows and takes pesos, gives back whole centavos — every amount in SMS v2 is stored as centavos, because pesos written as decimals drift by a fraction of a centavo when added or split"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="Price"
+                                        htmlFor="showcase-price"
+                                        help={`${price} centavos — ${formatPeso(price)}`}
+                                    >
+                                        <MoneyInput
+                                            id="showcase-price"
+                                            valueCentavos={price}
+                                            onChange={setPrice}
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Refused"
+                                        htmlFor="showcase-price-error"
+                                        error="Give every option a price."
+                                    >
+                                        <MoneyInput
+                                            id="showcase-price-error"
+                                            valueCentavos={0}
+                                            hasError
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+
+                                    <Field label="Nothing to charge" htmlFor="showcase-price-zero">
+                                        <MoneyInput
+                                            id="showcase-price-zero"
+                                            valueCentavos={0}
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+
+                                    <Field label="Cannot be changed" htmlFor="showcase-price-off">
+                                        <MoneyInput
+                                            id="showcase-price-off"
+                                            valueCentavos={120000}
+                                            disabled
+                                            onChange={() => {}}
+                                        />
                                     </Field>
                                 </div>
                             </Specimen>

@@ -1,5 +1,5 @@
 import { Button, MasterDetailPane, ReorderableList } from '@/components/ui';
-import { PlusIcon } from './icons';
+import { PlusIcon } from '../icons';
 import type { TermSetRow } from './TermSetDetail';
 
 /** The left-hand half of the Terms step: every set of terms the school uses. */

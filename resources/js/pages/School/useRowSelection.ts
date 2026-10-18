@@ -24,7 +24,7 @@ export function useRowSelection<T extends { key: string }>(
         focusKey,
         selected: rows.find((row) => row.key === selectedKey) ?? null,
 
-        select(key: string) {
+        select(key: string | null) {
             setSelectedKey(key);
             setFocusKey(null);
         },

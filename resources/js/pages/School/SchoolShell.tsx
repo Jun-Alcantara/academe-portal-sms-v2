@@ -77,6 +77,8 @@ function isUnder(path: string, entry: string): boolean {
 const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
     dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
     sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
+    'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
+    'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
 };
@@ -123,6 +125,18 @@ function HomeIcon() {
 
 function SectionsIcon() {
     return <MenuIcon path="M4 5h16M4 12h16M4 19h16" />;
+}
+
+function TagIcon() {
+    return (
+        <MenuIcon path="M3 11.5V4a1 1 0 0 1 1-1h7.5a1 1 0 0 1 .7.3l8.5 8.5a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-8.5-8.5a1 1 0 0 1-.3-.7ZM7.5 7.5h.01" />
+    );
+}
+
+function CalendarIcon() {
+    return (
+        <MenuIcon path="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+    );
 }
 
 function StaffIcon() {
