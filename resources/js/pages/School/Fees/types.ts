@@ -22,7 +22,6 @@ export interface OptionRow extends Row {
 export interface FeeItemRow extends Row {
     /** The group it sits under, or null for one the school has not grouped. */
     categoryId: number | null;
-    paidUponEnrollment: boolean;
     options: OptionRow[];
     dependants: Dependant[];
     /** Null until it has been saved once — there is nothing to remove yet. */
@@ -34,7 +33,6 @@ export interface FeeItemProp {
     id: number;
     name: string;
     categoryId: number | null;
-    paidUponEnrollment: boolean;
     options: { id: number; name: string; priceCentavos: number }[];
     dependants: Dependant[];
     removeUrl: string;
@@ -55,7 +53,6 @@ export function toFeeItemRows(items: FeeItemProp[]): FeeItemRow[] {
     return items.map((item) => ({
         ...toRows([item])[0],
         categoryId: item.categoryId,
-        paidUponEnrollment: item.paidUponEnrollment,
         options: item.options.map((option) => ({
             ...toRows([option])[0],
             priceCentavos: option.priceCentavos,
@@ -76,7 +73,6 @@ export function newFeeItemRow(categoryId: number | null): FeeItemRow {
     return {
         ...newRow(),
         categoryId,
-        paidUponEnrollment: false,
         options: [],
         dependants: [],
         removeUrl: null,
@@ -96,7 +92,6 @@ export function toFeeItemsPayload(rows: FeeItemRow[]) {
         id: row.id,
         name: row.name,
         fee_category_id: row.categoryId,
-        paid_upon_enrollment: row.paidUponEnrollment,
         options: row.options.map((option) => ({
             id: option.id,
             name: option.name,
@@ -287,7 +282,6 @@ export interface AddableRow {
     /** The choice this row is for — "Medium" — or null for a plain item. */
     optionName: string | null;
     categoryId: number | null;
-    paidUponEnrollment: boolean;
     /** What the fee items screen says this option costs, if it is one. */
     suggestedCentavos: number | null;
 }
@@ -304,6 +298,14 @@ export interface AddableRow {
  * hundreds of times, on every keystroke.
  */
 export type Schedules = Record<string, Record<string, Record<string, number>>>;
+
+/**
+ * The rows each grade level takes in full at enrollment rather than
+ * spreading across the plan: the grade level, then its row keys. Said
+ * per grade level, because Kinder may pay tuition up front while Grade 7
+ * spreads it.
+ */
+export type Upfront = Record<string, string[]>;
 
 /** The row key the server and the screen both use. */
 export function scheduleRowKey(feeItemId: number, feeItemOptionId: number | null): string {
@@ -325,15 +327,14 @@ export function parseScheduleRowKey(key: string): {
 
 /**
  * The small line under a row's name. Not the option — that has a column
- * of its own, so repeating it here would say it twice.
+ * of its own, so repeating it here would say it twice. Nor how it is
+ * paid — the tick under it says that.
  */
 export function describeScheduleRow(
     row: AddableRow,
     categoryName: (id: number | null) => string,
 ): string {
-    return [categoryName(row.categoryId), row.paidUponEnrollment ? 'Paid on enrollment' : null]
-        .filter(Boolean)
-        .join(' · ');
+    return categoryName(row.categoryId);
 }
 
 /** One fee item and every row of it, as the Add box offers them. */
@@ -400,6 +401,7 @@ export function describeScheduleChanges(
     added: number,
     removed: number,
     priced: number,
+    marked = 0,
 ): string {
     const parts: string[] = [];
 
@@ -413,6 +415,10 @@ export function describeScheduleChanges(
 
     if (priced > 0) {
         parts.push(`${priced} ${priced === 1 ? 'price' : 'prices'}`);
+    }
+
+    if (marked > 0) {
+        parts.push(`${marked} paid on enrollment`);
     }
 
     return parts.length === 0 ? 'Save' : `Save ${parts.join(', ')}`;

@@ -38,9 +38,10 @@ class SaveScheduleOfFees
      *     fee_item_id: int,
      *     fee_item_option_id: int|null,
      *     remove: bool,
+     *     paid_upon_enrollment?: bool|null,
      *     prices: array<int|string, int|null>,
      * }>  $rows
-     * @return array{added: int, removed: int, priced: int, cleared: int} what the school can be told it did
+     * @return array{added: int, removed: int, priced: int, cleared: int, marked: int} what the school can be told it did
      */
     public function save(School $school, SchoolYear $schoolYear, array $rows): array
     {
@@ -49,7 +50,7 @@ class SaveScheduleOfFees
         $plans = $school->paymentPlans()->inUse()->pluck('id')->flip();
 
         return DB::transaction(function () use ($school, $schoolYear, $rows, $allowed, $levels, $plans) {
-            $counts = ['added' => 0, 'removed' => 0, 'priced' => 0, 'cleared' => 0];
+            $counts = ['added' => 0, 'removed' => 0, 'priced' => 0, 'cleared' => 0, 'marked' => 0];
             $schedules = [];
 
             foreach ($rows as $row) {
@@ -78,6 +79,7 @@ class SaveScheduleOfFees
                 }
 
                 $item = $this->join($school, $schedule, $row, $counts);
+                $counts['marked'] += $this->markUpfront($item, $row['paid_upon_enrollment'] ?? null);
                 $this->writePrices($school, $item, $row['prices'], $plans, $counts);
             }
 
@@ -122,6 +124,24 @@ class SaveScheduleOfFees
         $counts['added']++;
 
         return $schedule->items()->create($where + ['school_id' => $school->id]);
+    }
+
+    /**
+     * Whether this grade level takes it in full at enrollment. Left alone
+     * when the screen did not say — a row sent only for a price keeps
+     * whatever it already had.
+     *
+     * @return int 1 if the mark changed, 0 otherwise
+     */
+    private function markUpfront(FeeScheduleItem $item, ?bool $paidUponEnrollment): int
+    {
+        if ($paidUponEnrollment === null || $item->paid_upon_enrollment === $paidUponEnrollment) {
+            return 0;
+        }
+
+        $item->update(['paid_upon_enrollment' => $paidUponEnrollment]);
+
+        return 1;
     }
 
     /**

@@ -94,7 +94,10 @@ class CopyPricesFromPreviousYear
                             'fee_item_id' => $item->fee_item_id,
                             'fee_item_option_id' => $item->fee_item_option_id,
                         ],
-                        ['school_id' => $school->id],
+                        [
+                            'school_id' => $school->id,
+                            'paid_upon_enrollment' => $item->paid_upon_enrollment,
+                        ],
                     );
 
                     foreach ($item->prices as $price) {

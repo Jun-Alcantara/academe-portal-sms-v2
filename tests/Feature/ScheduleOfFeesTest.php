@@ -53,7 +53,6 @@ class ScheduleOfFeesTest extends TestCase
             'id' => null,
             'name' => $name,
             'fee_category_id' => null,
-            'paid_upon_enrollment' => false,
             'options' => array_map(fn (array $option) => ['id' => null] + $option, $options),
         ]]]);
 
@@ -564,6 +563,102 @@ class ScheduleOfFeesTest extends TestCase
             1900000,
             $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $nextYear),
         );
+    }
+
+    /**
+     * The rows one grade level takes in full at enrollment, as the screen
+     * would be told.
+     *
+     * @return list<string>
+     */
+    private function upfrontOnScreen(School $school, User $admin, int $gradeLevelId, ?SchoolYear $year = null): array
+    {
+        $url = $year === null ? 'fees/schedule' : "fees/schedule?year={$year->id}";
+        $upfront = $this->actingAs($admin)->get($school->url($url))->inertiaProps('upfront');
+
+        return data_get($upfront, (string) $gradeLevelId, []);
+    }
+
+    public function test_paid_on_enrollment_is_decided_per_grade_level(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $year = $this->activeYear($school);
+        $kinder = $this->gradeLevel($school, 'Kinder');
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+
+        // Kinder pays tuition in full at enrollment; Grade 1 spreads it.
+        $this->save($school, $admin, $year, [
+            ['grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => true],
+            ['grade_level_id' => $grade1, 'fee_item_id' => $tuition->id],
+        ])->assertSessionHas('status', '2 items added, 1 paid-on-enrollment setting changed for 2026-2027.');
+
+        $this->assertSame(["{$tuition->id}:"], $this->upfrontOnScreen($school, $admin, $kinder));
+        $this->assertSame([], $this->upfrontOnScreen($school, $admin, $grade1));
+    }
+
+    public function test_a_row_saved_only_for_its_price_keeps_its_mark(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $year = $this->activeYear($school);
+        $kinder = $this->gradeLevel($school, 'Kinder');
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => true,
+        ]]);
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1500000],
+        ]])->assertSessionHas('status', '1 price saved for 2026-2027.');
+
+        $this->assertSame(["{$tuition->id}:"], $this->upfrontOnScreen($school, $admin, $kinder));
+    }
+
+    public function test_paid_on_enrollment_can_be_taken_off_again(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $year = $this->activeYear($school);
+        $kinder = $this->gradeLevel($school, 'Kinder');
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => true,
+        ]]);
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => false,
+        ]])->assertSessionHas('status', '1 paid-on-enrollment setting changed for 2026-2027.');
+
+        $this->assertSame([], $this->upfrontOnScreen($school, $admin, $kinder));
+    }
+
+    public function test_copying_last_year_carries_paid_on_enrollment_across(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $lastYear = $this->activeYear($school);
+        $kinder = $this->gradeLevel($school, 'Kinder');
+
+        $this->save($school, $admin, $lastYear, [[
+            'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => true,
+        ]]);
+
+        $nextYear = $this->nextYear($school);
+        $this->actingAs($admin)->post($school->url('fees/schedule/copy'), ['school_year_id' => $nextYear->id]);
+
+        $this->assertSame(["{$tuition->id}:"], $this->upfrontOnScreen($school, $admin, $kinder, $nextYear));
+    }
+
+    public function test_the_fee_items_screen_no_longer_carries_paid_on_enrollment(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->addItem($school, $admin, 'Tuition');
+
+        $items = $this->actingAs($admin)->get($school->url('fees/items'))->inertiaProps('items');
+
+        $this->assertArrayNotHasKey('paidUponEnrollment', $items[0]);
     }
 
     public function test_a_school_in_its_first_year_is_never_offered_the_copy(): void

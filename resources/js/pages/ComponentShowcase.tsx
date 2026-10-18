@@ -275,6 +275,7 @@ export default function ComponentShowcase() {
     const [grid, setGrid] = useState(PRICES);
     const [blankGrid, setBlankGrid] = useState<Record<string, Record<string, number>>>({});
     const [dropped, setDropped] = useState<string[]>([]);
+    const [upfrontRows, setUpfrontRows] = useState<string[]>(['books']);
     const [span, setSpan] = useState({ start: '', end: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -891,6 +892,32 @@ export default function ComponentShowcase() {
                                     priceAt={(row, column) => grid[row]?.[column] ?? null}
                                     onChange={(row, column, centavos) =>
                                         setGrid(withPrice(grid, row, column, centavos))
+                                    }
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="onSplitChange — a Paid on enrollment tick under each name, set per grade level. Tick Tuition and it drops out of the per-payment figures; every size of Uniform is ticked together."
+                            >
+                                <PriceGrid
+                                    rows={PRICE_ROWS.map((row) => ({
+                                        ...row,
+                                        note: row.key === 'books' ? 'Miscellaneous' : row.note,
+                                        splitAcrossPayments: ! upfrontRows.includes(row.key),
+                                    }))}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={(row, column) => grid[row]?.[column] ?? null}
+                                    onChange={(row, column, centavos) =>
+                                        setGrid(withPrice(grid, row, column, centavos))
+                                    }
+                                    onSplitChange={(keys, split) =>
+                                        setUpfrontRows(
+                                            split
+                                                ? upfrontRows.filter((key) => ! keys.includes(key))
+                                                : [...upfrontRows, ...keys],
+                                        )
                                     }
                                 />
                             </Specimen>

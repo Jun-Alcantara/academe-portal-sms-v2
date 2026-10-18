@@ -51,7 +51,6 @@ class FeeItemController extends Controller
                     'id' => $item->id,
                     'name' => $item->name,
                     'categoryId' => $item->fee_category_id,
-                    'paidUponEnrollment' => $item->paid_upon_enrollment,
                     'options' => $item->options
                         ->map(fn (FeeItemOption $option) => [
                             'id' => $option->id,

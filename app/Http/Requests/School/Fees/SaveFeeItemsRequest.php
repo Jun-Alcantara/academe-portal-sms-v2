@@ -30,7 +30,6 @@ class SaveFeeItemsRequest extends FormRequest
             'items.*.name' => ['required', 'string', 'max:255'],
             // Null is ordinary: grouping a fee item is optional.
             'items.*.fee_category_id' => ['present', 'nullable', 'integer'],
-            'items.*.paid_upon_enrollment' => ['required', 'boolean'],
             'items.*.options' => ['present', 'array'],
             'items.*.options.*.id' => ['present', 'nullable', 'integer'],
             'items.*.options.*.name' => ['required', 'string', 'max:255'],

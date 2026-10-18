@@ -23,6 +23,10 @@ class SaveScheduleOfFeesRequest extends FormRequest
      * `remove` says the grade level no longer pays for this at all, which
      * is a different thing from every price on it being blank.
      *
+     * `paid_upon_enrollment` says this grade level takes it in full at
+     * enrollment rather than spread across the plan. Left off, the row
+     * keeps whatever it had.
+     *
      * A price is nullable on purpose: nothing there means this grade level
      * is not charged for that thing on that plan, which is a real answer
      * and not an unfinished one. Zero is a different answer — charged, and
@@ -47,6 +51,7 @@ class SaveScheduleOfFeesRequest extends FormRequest
             'rows.*.fee_item_id' => ['required', 'integer'],
             'rows.*.fee_item_option_id' => ['nullable', 'integer'],
             'rows.*.remove' => ['boolean'],
+            'rows.*.paid_upon_enrollment' => ['nullable', 'boolean'],
             'rows.*.prices' => ['present', 'array'],
             'rows.*.prices.*' => ['nullable', 'integer', 'min:0'],
         ];

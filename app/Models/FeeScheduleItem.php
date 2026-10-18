@@ -21,11 +21,26 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * fee item. Uniform: Medium is a row separate from Uniform: Large,
  * because the two already cost different amounts before a grade level is
  * involved. An item with no options has fee_item_option_id null.
+ *
+ * Paid upon enrollment lives here, not on the fee item: Kinder may pay
+ * its tuition in full at enrollment while Grade 7 spreads it across the
+ * year. A row marked so is part of a plan's total and no part of its
+ * installments.
  */
-#[Fillable(['school_id', 'fee_schedule_id', 'fee_item_id', 'fee_item_option_id'])]
+#[Fillable(['school_id', 'fee_schedule_id', 'fee_item_id', 'fee_item_option_id', 'paid_upon_enrollment'])]
 class FeeScheduleItem extends Model
 {
     use BelongsToSchool, HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'paid_upon_enrollment' => 'boolean',
+        ];
+    }
 
     /**
      * @return BelongsTo<FeeSchedule, $this>

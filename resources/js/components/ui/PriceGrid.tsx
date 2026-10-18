@@ -1,5 +1,5 @@
 import { formatPeso } from './MoneyInput';
-import { Cell, HeadCell, NameCell, OptionCell, RemoveButton } from './PriceGridCells';
+import { Cell, HeadCell, NameCell, OptionCell, RemoveButton, UpfrontTick } from './PriceGridCells';
 import {
     columnTotal,
     isRange,
@@ -84,6 +84,11 @@ function nameSpan(rows: PriceGridRow[], index: number): number {
     return span;
 }
 
+/** The rows one name cell stands for: itself and every size under it. */
+function groupAt(rows: PriceGridRow[], index: number): PriceGridRow[] {
+    return rows.slice(index, index + nameSpan(rows, index));
+}
+
 /**
  * A price for every row against every column, with a total under each
  * column.
@@ -116,6 +121,7 @@ export function PriceGrid({
     priceAt,
     onChange,
     onRemoveRow,
+    onSplitChange,
     rowHeader = 'Item',
     readOnly = false,
 }: {
@@ -126,6 +132,12 @@ export function PriceGrid({
     onChange: (rowKey: string, columnKey: string, centavos: number | null) => void;
     /** Takes a row off the list entirely. Without it, rows cannot be removed. */
     onRemoveRow?: (rowKey: string) => void;
+    /**
+     * Offers a "Paid on enrollment" tick under each name. Every size of
+     * one thing is ticked together, so it is handed all of their keys.
+     * Without it, how a row is paid is fixed by splitAcrossPayments.
+     */
+    onSplitChange?: (rowKeys: string[], split: boolean) => void;
     /** What the column of names is headed. */
     rowHeader?: string;
     readOnly?: boolean;
@@ -167,7 +179,20 @@ export function PriceGrid({
                                     label={row.label}
                                     note={row.note}
                                     rowSpan={nameSpan(rows, index)}
-                                />
+                                >
+                                    {onSplitChange && ! readOnly && (
+                                        <UpfrontTick
+                                            label={row.label}
+                                            checked={row.splitAcrossPayments === false}
+                                            onChange={(upfront) =>
+                                                onSplitChange(
+                                                    groupAt(rows, index).map((each) => each.key),
+                                                    ! upfront,
+                                                )
+                                            }
+                                        />
+                                    )}
+                                </NameCell>
                             )}
 
                             {hasOptions && <OptionCell>{row.option}</OptionCell>}

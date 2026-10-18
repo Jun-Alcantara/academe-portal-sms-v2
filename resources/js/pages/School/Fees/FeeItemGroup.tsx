@@ -105,10 +105,6 @@ function FeeItemSummary({
 function summarise(row: FeeItemRow): string {
     const parts: string[] = [];
 
-    if (row.paidUponEnrollment) {
-        parts.push('Paid on enrollment');
-    }
-
     if (row.options.length > 0) {
         const prices = row.options.map((option) => option.priceCentavos);
         const low = Math.min(...prices);

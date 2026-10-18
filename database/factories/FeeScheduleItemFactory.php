@@ -25,6 +25,13 @@ class FeeScheduleItemFactory extends Factory
             'fee_schedule_id' => FeeSchedule::factory(),
             'fee_item_id' => FeeItem::factory(),
             'fee_item_option_id' => null,
+            'paid_upon_enrollment' => false,
         ];
+    }
+
+    /** Paid in full at enrollment rather than split across a plan. */
+    public function paidUpfront(): static
+    {
+        return $this->state(fn () => ['paid_upon_enrollment' => true]);
     }
 }

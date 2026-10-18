@@ -99,7 +99,6 @@ class ScheduleRows
             'name' => $item->name,
             'optionName' => null,
             'categoryId' => $item->fee_category_id,
-            'paidUponEnrollment' => $item->paid_upon_enrollment,
             // Nothing to suggest: an item with no options carries no price
             // anywhere until a grade level gives it one.
             'suggestedCentavos' => null,
@@ -118,7 +117,6 @@ class ScheduleRows
             'name' => $item->name,
             'optionName' => $option->name,
             'categoryId' => $item->fee_category_id,
-            'paidUponEnrollment' => $item->paid_upon_enrollment,
             /*
              * What the fee items screen says this option costs. The row
              * opens with it already in every column, so adding a Uniform

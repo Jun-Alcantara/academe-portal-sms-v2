@@ -15,6 +15,7 @@ import {
     type GradeLevelProp,
     type PlanProp,
     type Schedules,
+    type Upfront,
 } from './types';
 import { useScheduleDrafts } from './useScheduleDrafts';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
@@ -27,6 +28,8 @@ interface Props {
     categories: FeeGroupProp[];
     /** What each grade level already pays for, and what it costs. */
     schedules: Schedules;
+    /** Which rows each grade level takes in full at enrollment. */
+    upfront: Upfront;
     /** The year on screen, or null at a school with no school year yet. */
     schoolYear: SchoolYearOption | null;
     schoolYears: SchoolYearOption[];
@@ -61,6 +64,7 @@ export default function Schedule({
     plans,
     categories,
     schedules,
+    upfront,
     schoolYear,
     schoolYears,
     copyFrom,
@@ -74,6 +78,7 @@ export default function Schedule({
 
     const editor = useScheduleDrafts({
         schedules,
+        upfront,
         addable,
         plans,
         schoolYearId: schoolYear?.id ?? null,
@@ -115,6 +120,7 @@ export default function Schedule({
                         editor.addedCount,
                         editor.removedCount,
                         editor.pricedCount,
+                        editor.markedCount,
                     )}
                     processing={editor.processing}
                     onSave={editor.save}
@@ -170,8 +176,12 @@ export default function Schedule({
                                     priceAt={(rowKey, planId) =>
                                         editor.priceAt(selected.id, rowKey, planId)
                                     }
+                                    isUpfront={(rowKey) => editor.isUpfront(selected.id, rowKey)}
                                     onChange={(rowKey, planId, centavos) =>
                                         editor.edit(selected.id, rowKey, planId, centavos)
+                                    }
+                                    onMarkUpfront={(rowKeys, paidUpfront) =>
+                                        editor.markUpfront(selected.id, rowKeys, paidUpfront)
                                     }
                                     onAdd={(row) => editor.add(selected.id, row)}
                                     onRemove={(rowKey) => editor.remove(selected.id, rowKey)}

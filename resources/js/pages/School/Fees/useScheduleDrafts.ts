@@ -7,6 +7,7 @@ import {
     type AddableRow,
     type PlanProp,
     type Schedules,
+    type Upfront,
 } from './types';
 
 /** A row of one grade level's list: the level, then what the row is about. */
@@ -20,9 +21,9 @@ const cellAt = (gradeLevelId: number, rowKey: string, planId: number) =>
  * What the schedule of fees screen is holding that the server has not
  * seen yet.
  *
- * Three kinds of change, kept apart because they mean different things:
- * something put on a grade level's list, something taken off it, and a
- * price moved. The Save button counts all three out loud before anyone
+ * Four kinds of change, kept apart because they mean different things:
+ * something put on a grade level's list, something taken off it, a
+ * price moved, and whether a row is paid in full at enrollment. The Save button counts all three out loud before anyone
  * presses it.
  *
  * The server's answer is the truth and edits sit on top of it, so moving
@@ -34,12 +35,14 @@ const cellAt = (gradeLevelId: number, rowKey: string, planId: number) =>
  */
 export function useScheduleDrafts({
     schedules,
+    upfront,
     addable,
     plans,
     schoolYearId,
     saveUrl,
 }: {
     schedules: Schedules;
+    upfront: Upfront;
     addable: AddableRow[];
     plans: PlanProp[];
     schoolYearId: number | null;
@@ -48,6 +51,7 @@ export function useScheduleDrafts({
     const [added, setAdded] = useState<Set<string>>(new Set());
     const [removed, setRemoved] = useState<Set<string>>(new Set());
     const [prices, setPrices] = useState<Record<string, number | null>>({});
+    const [marks, setMarks] = useState<Record<string, boolean>>({});
     const [processing, setProcessing] = useState(false);
 
     /** Whether the server already has this row on the grade level's list. */
@@ -61,6 +65,15 @@ export function useScheduleDrafts({
         const key = cellAt(gradeLevelId, rowKey, planId);
 
         return key in prices ? prices[key] : savedPrice(gradeLevelId, rowKey, planId);
+    };
+
+    const savedUpfront = (gradeLevelId: number, rowKey: string) =>
+        upfront[gradeLevelId]?.includes(rowKey) ?? false;
+
+    const isUpfront = (gradeLevelId: number, rowKey: string): boolean => {
+        const at = rowAt(gradeLevelId, rowKey);
+
+        return at in marks ? marks[at] : savedUpfront(gradeLevelId, rowKey);
     };
 
     /**
@@ -90,6 +103,7 @@ export function useScheduleDrafts({
         ...added,
         ...removed,
         ...Object.keys(prices).map((key) => key.split('|').slice(0, 2).join('|')),
+        ...Object.keys(marks),
     ]);
 
     const changedPrices = Object.entries(prices).filter(([key, centavos]) => {
@@ -98,15 +112,19 @@ export function useScheduleDrafts({
         return centavos !== savedPrice(Number(gradeLevelId), rowKey, Number(planId));
     });
 
+    const changedMarks = Object.keys(marks).filter((at) => ! added.has(at));
+
     return {
         rowsFor,
         addableFor,
         priceAt,
+        isUpfront,
         processing,
 
         addedCount: added.size,
         removedCount: removed.size,
         pricedCount: changedPrices.length,
+        markedCount: changedMarks.length,
         unsaved: touched.size,
 
         /** Whether this grade level is holding anything unsaved. */
@@ -151,6 +169,7 @@ export function useScheduleDrafts({
             const at = rowAt(gradeLevelId, rowKey);
 
             setAdded(new Set([...added].filter((key) => key !== at)));
+            setMarks(Object.fromEntries(Object.entries(marks).filter(([key]) => key !== at)));
             setPrices(
                 Object.fromEntries(
                     Object.entries(prices).filter(([key]) => ! key.startsWith(`${at}|`)),
@@ -166,6 +185,26 @@ export function useScheduleDrafts({
             setPrices({ ...prices, [cellAt(gradeLevelId, rowKey, planId)]: centavos });
         },
 
+        /**
+         * Paid in full at enrollment, or spread. A mark set back to what
+         * the server has is dropped, so the count stays true.
+         */
+        markUpfront(gradeLevelId: number, rowKeys: string[], paidUpfront: boolean) {
+            const next = { ...marks };
+
+            for (const rowKey of rowKeys) {
+                const at = rowAt(gradeLevelId, rowKey);
+
+                if (paidUpfront === savedUpfront(gradeLevelId, rowKey) && ! added.has(at)) {
+                    delete next[at];
+                } else {
+                    next[at] = paidUpfront;
+                }
+            }
+
+            setMarks(next);
+        },
+
         save() {
             if (schoolYearId === null || touched.size === 0) {
                 return;
@@ -175,7 +214,7 @@ export function useScheduleDrafts({
 
             router.post(
                 saveUrl,
-                { school_year_id: schoolYearId, rows: toPayload(touched, removed, prices) },
+                { school_year_id: schoolYearId, rows: toPayload(touched, removed, prices, marks) },
                 {
                     preserveScroll: true,
                     // Kept, so the grade level being worked on is still
@@ -185,6 +224,7 @@ export function useScheduleDrafts({
                         setAdded(new Set());
                         setRemoved(new Set());
                         setPrices({});
+                        setMarks({});
                     },
                     onFinish: () => setProcessing(false),
                 },
@@ -196,6 +236,7 @@ export function useScheduleDrafts({
             setAdded(new Set());
             setRemoved(new Set());
             setPrices({});
+            setMarks({});
         },
     };
 }
@@ -205,6 +246,7 @@ function toPayload(
     touched: Set<string>,
     removed: Set<string>,
     prices: Record<string, number | null>,
+    marks: Record<string, boolean>,
 ) {
     return [...touched].map((at) => {
         const [gradeLevelId, rowKey] = at.split('|');
@@ -214,6 +256,8 @@ function toPayload(
             grade_level_id: Number(gradeLevelId),
             ...parseScheduleRowKey(rowKey),
             remove: gone,
+            // Left off where it was not touched, so the row keeps what it had.
+            ...(at in marks && ! gone ? { paid_upon_enrollment: marks[at] } : {}),
             // A row on its way off the list takes its prices with it, so
             // sending any would be asking for them back.
             prices: gone ? {} : pricesUnder(at, prices),

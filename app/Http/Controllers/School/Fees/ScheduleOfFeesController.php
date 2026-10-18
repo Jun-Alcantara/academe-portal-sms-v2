@@ -99,6 +99,10 @@ class ScheduleOfFeesController extends Controller
 
             'schedules' => $schoolYear === null ? [] : $this->schedulesFor($schoolYear),
 
+            // Which rows each grade level takes in full at enrollment.
+            // Apart from the prices so the price lookup keeps its shape.
+            'upfront' => $schoolYear === null ? [] : $this->upfrontFor($schoolYear),
+
             'schoolYear' => $schoolYear === null ? null : [
                 'id' => $schoolYear->id,
                 'name' => $schoolYear->name,
@@ -185,6 +189,27 @@ class ScheduleOfFeesController extends Controller
     }
 
     /**
+     * The rows each grade level takes in full at enrollment rather than
+     * spreading across the plan, as row keys under the grade level.
+     *
+     * @return array<int, list<string>>
+     */
+    private function upfrontFor(SchoolYear $schoolYear): array
+    {
+        $upfront = [];
+
+        foreach ($schoolYear->feeSchedules()->with('items')->get() as $schedule) {
+            /* @var FeeSchedule $schedule */
+            foreach ($schedule->items->where('paid_upon_enrollment', true) as $item) {
+                /* @var FeeScheduleItem $item */
+                $upfront[$schedule->grade_level_id][] = $this->rows->key($item->fee_item_id, $item->fee_item_option_id);
+            }
+        }
+
+        return $upfront;
+    }
+
+    /**
      * The school year being written to.
      *
      * Looked up through the school, so an id belonging to another school is
@@ -240,7 +265,7 @@ class ScheduleOfFeesController extends Controller
      * bigger thing than changing what it costs. A price cleared is said
      * too, for the same reason — it stops a charge.
      *
-     * @param  array{added: int, removed: int, priced: int, cleared: int}  $counts
+     * @param  array{added: int, removed: int, priced: int, cleared: int, marked: int}  $counts
      */
     private function saidPlainly(array $counts, SchoolYear $schoolYear): string
     {
@@ -260,6 +285,10 @@ class ScheduleOfFeesController extends Controller
 
         if ($counts['cleared'] > 0) {
             $said[] = $counts['cleared'].' '.($counts['cleared'] === 1 ? 'price' : 'prices').' cleared';
+        }
+
+        if ($counts['marked'] > 0) {
+            $said[] = $counts['marked'].' paid-on-enrollment '.($counts['marked'] === 1 ? 'setting' : 'settings').' changed';
         }
 
         return $said === []

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { Checkbox } from './Choice';
 import { centavosToPesos, formatPeso, MoneyInput } from './MoneyInput';
 import { perPayment } from './priceTable';
 
@@ -181,6 +182,7 @@ export function NameCell({
     strong,
     rowSpan,
     colSpan,
+    children,
 }: {
     label: string;
     note?: string;
@@ -188,6 +190,8 @@ export function NameCell({
     /** How many rows this name covers — one thing in several sizes. */
     rowSpan?: number;
     colSpan?: number;
+    /** Anything that belongs to the thing as a whole, under its name. */
+    children?: ReactNode;
 }) {
     return (
         <th
@@ -204,6 +208,37 @@ export function NameCell({
                 {label}
             </span>
             {note && <span className="text-muted-foreground block truncate text-xs">{note}</span>}
+            {children}
         </th>
+    );
+}
+
+/**
+ * Whether this thing is taken in full at enrollment rather than spread
+ * across the plan's payments. Under the name, because it is said once
+ * for the whole thing — every size of a uniform is paid the same way.
+ */
+export function UpfrontTick({
+    label,
+    checked,
+    onChange,
+}: {
+    label: string;
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+}) {
+    const id = useId();
+
+    return (
+        <span className="mt-1 block">
+            <Checkbox
+                id={id}
+                size="sm"
+                label="Paid on enrollment"
+                aria-label={`${label} is paid in full on enrollment`}
+                checked={checked}
+                onChange={(event) => onChange(event.target.checked)}
+            />
+        </span>
     );
 }

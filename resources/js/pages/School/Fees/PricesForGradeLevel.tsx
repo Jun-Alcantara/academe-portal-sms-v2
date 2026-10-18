@@ -47,7 +47,9 @@ export function PricesForGradeLevel({
     plans,
     categories,
     priceAt,
+    isUpfront,
     onChange,
+    onMarkUpfront,
     onAdd,
     onRemove,
 }: {
@@ -59,7 +61,10 @@ export function PricesForGradeLevel({
     plans: PlanProp[];
     categories: FeeGroupProp[];
     priceAt: (rowKey: string, planId: number) => number | null;
+    /** Whether this grade level takes the row in full at enrollment. */
+    isUpfront: (rowKey: string) => boolean;
     onChange: (rowKey: string, planId: number, centavos: number | null) => void;
+    onMarkUpfront: (rowKeys: string[], paidUpfront: boolean) => void;
     onAdd: (item: AddableItem) => void;
     onRemove: (rowKey: string) => void;
 }) {
@@ -103,8 +108,9 @@ export function PricesForGradeLevel({
         groupKey: String(row.feeItemId),
         note: describeScheduleRow(row, nameOf),
         /* Paid in full at enrollment, so it is part of the total and no
-           part of a monthly payment — see the note on FeeItem. */
-        splitAcrossPayments: ! row.paidUponEnrollment,
+           part of a monthly payment. Set per grade level — see the note
+           on FeeScheduleItem. */
+        splitAcrossPayments: ! isUpfront(row.key),
     }));
 
     const columns: PriceGridColumn[] = plans.map((plan) => ({
@@ -171,6 +177,7 @@ export function PricesForGradeLevel({
                 columns={columns}
                 priceAt={priceAt}
                 onChange={onChange}
+                onMarkUpfront={onMarkUpfront}
                 onRemove={onRemove}
             />
 
@@ -203,6 +210,7 @@ function Editing({
     columns,
     priceAt,
     onChange,
+    onMarkUpfront,
     onRemove,
 }: {
     level: GradeLevelProp;
@@ -210,6 +218,7 @@ function Editing({
     columns: PriceGridColumn[];
     priceAt: (rowKey: string, planId: number) => number | null;
     onChange: (rowKey: string, planId: number, centavos: number | null) => void;
+    onMarkUpfront: (rowKeys: string[], paidUpfront: boolean) => void;
     onRemove: (rowKey: string) => void;
 }) {
     if (rows.length === 0) {
@@ -230,6 +239,7 @@ function Editing({
                 priceAt={(rowKey, planKey) => priceAt(rowKey, Number(planKey))}
                 onChange={(rowKey, planKey, centavos) => onChange(rowKey, Number(planKey), centavos)}
                 onRemoveRow={onRemove}
+                onSplitChange={(rowKeys, split) => onMarkUpfront(rowKeys, ! split)}
             />
 
             <p className="text-muted-foreground mt-2 text-xs">
