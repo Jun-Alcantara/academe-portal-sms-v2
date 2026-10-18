@@ -39,6 +39,8 @@ declare module '@inertiajs/core' {
         flash: {
             status: string | null;
             warning: string | null;
+            /** New for every message, so a repeat still shows. */
+            id: string | null;
         };
     }
 }

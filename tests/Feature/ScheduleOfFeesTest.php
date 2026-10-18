@@ -651,6 +651,33 @@ class ScheduleOfFeesTest extends TestCase
         $this->assertSame(["{$tuition->id}:"], $this->upfrontOnScreen($school, $admin, $kinder, $nextYear));
     }
 
+    public function test_the_same_message_twice_in_a_row_is_still_two_messages(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $year = $this->activeYear($school);
+        $kinder = $this->gradeLevel($school, 'Kinder');
+        $this->save($school, $admin, $year, [['grade_level_id' => $kinder, 'fee_item_id' => $tuition->id]]);
+
+        // Ticking and unticking say the very same words. The screen can only
+        // tell them apart by the id, so each one needs a different id.
+        $ids = [];
+
+        foreach ([true, false] as $paidUpfront) {
+            $this->save($school, $admin, $year, [[
+                'grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'paid_upon_enrollment' => $paidUpfront,
+            ]]);
+
+            $flash = $this->actingAs($admin)->get($school->url('fees/schedule'))->inertiaProps('flash');
+
+            $this->assertSame('1 paid-on-enrollment setting changed for 2026-2027.', $flash['status']);
+            $ids[] = $flash['id'];
+        }
+
+        $this->assertNotNull($ids[0]);
+        $this->assertNotSame($ids[0], $ids[1]);
+    }
+
     public function test_the_fee_items_screen_no_longer_carries_paid_on_enrollment(): void
     {
         [$school, $admin] = $this->openSchool();

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\Permission;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -74,6 +75,15 @@ class HandleInertiaRequests extends Middleware
                 // Something the person should know went other than they
                 // asked, e.g. being sent away from a page they cannot open.
                 'warning' => fn () => $request->session()->get('warning'),
+                /*
+                 * New for every message, so the same words twice in a row
+                 * still count as two messages. Inertia keeps the old props
+                 * object when a new answer equals it, and a toast watching
+                 * for a change would never see the second one.
+                 */
+                'id' => fn () => $request->session()->has('status') || $request->session()->has('warning')
+                    ? (string) Str::uuid()
+                    : null,
             ],
         ];
     }

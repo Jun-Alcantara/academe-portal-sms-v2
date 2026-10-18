@@ -8,9 +8,9 @@ import { ToastStack, type ToastMessage } from '@/components/ui';
  *
  * Mounted once by each shell, so no page has to remember to show it.
  *
- * Watches the flash object itself rather than its text. Every answer
- * from the server is a new object, so pressing Save twice and being told
- * "Nothing had changed." twice shows it twice.
+ * Watches the id the server gives each message, not the words. Inertia
+ * keeps the old props when a new answer is equal to them, so watching
+ * the words would show "1 setting changed" once and then never again.
  */
 export function FlashToasts() {
     const flash = usePage().props.flash;
@@ -31,7 +31,9 @@ export function FlashToasts() {
         if (arrived.length > 0) {
             setMessages((current) => [...current, ...arrived]);
         }
-    }, [flash]);
+        // Keyed on the id alone: the words are read when it changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [flash.id]);
 
     const expire = useCallback(
         (id: number) => setMessages((current) => current.filter((message) => message.id !== id)),

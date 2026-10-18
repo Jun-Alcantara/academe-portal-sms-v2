@@ -123,7 +123,9 @@ class SaveScheduleOfFees
 
         $counts['added']++;
 
-        return $schedule->items()->create($where + ['school_id' => $school->id]);
+        // Spread unless the screen says otherwise, written out so the model
+        // knows it rather than reading null until it is next loaded.
+        return $schedule->items()->create($where + ['school_id' => $school->id, 'paid_upon_enrollment' => false]);
     }
 
     /**
