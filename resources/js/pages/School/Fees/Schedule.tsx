@@ -148,6 +148,7 @@ export default function Schedule({
                             <GradeLevelPriceList
                                 levels={gradeLevels}
                                 paysForCount={(id) => editor.rowsFor(id).length}
+                                isPriced={editor.isPriced}
                                 selectedId={selectedId}
                                 isDirty={editor.isDirty}
                                 onSelect={setSelectedId}

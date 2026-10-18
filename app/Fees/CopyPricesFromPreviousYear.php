@@ -76,6 +76,16 @@ class CopyPricesFromPreviousYear
         return DB::transaction(function () use ($school, $schoolYear, $previous, $allowed, $plans) {
             $copied = 0;
 
+            /*
+             * Clear this year first, so what lands is last year exactly. A
+             * row this year has that last year did not would otherwise
+             * survive the copy, on a screen that has just said it
+             * replaces whatever is here. Prices go with their rows.
+             */
+            FeeScheduleItem::query()
+                ->whereIn('fee_schedule_id', $schoolYear->feeSchedules()->select('id'))
+                ->delete();
+
             foreach ($previous->feeSchedules()->with('items.prices')->get() as $source) {
                 /* @var FeeSchedule $source */
                 $into = $schoolYear->feeSchedules()->firstOrCreate(

@@ -688,6 +688,44 @@ class ScheduleOfFeesTest extends TestCase
         $this->assertArrayNotHasKey('paidUponEnrollment', $items[0]);
     }
 
+    public function test_copying_last_year_replaces_what_this_year_already_had(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $books = $this->addItem($school, $admin, 'Books');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $lastYear = $this->activeYear($school);
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+        $kinder = $this->gradeLevel($school, 'Kinder');
+
+        $this->save($school, $admin, $lastYear, [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+        ]]);
+
+        $nextYear = $this->nextYear($school);
+
+        // Things this year has that last year did not: Books on Grade 1,
+        // and a whole list for Kinder.
+        $this->save($school, $admin, $nextYear, [
+            ['grade_level_id' => $grade1, 'fee_item_id' => $books->id, 'prices' => [$cash->id => 300000]],
+            ['grade_level_id' => $kinder, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1500000]],
+        ]);
+
+        $this->actingAs($admin)->post($school->url('fees/schedule/copy'), ['school_year_id' => $nextYear->id]);
+
+        $this->assertSame(
+            ["{$tuition->id}:" => [(string) $cash->id => 1900000]],
+            $this->listOnScreen($school, $admin, $grade1, $nextYear),
+        );
+        $this->assertSame([], $this->listOnScreen($school, $admin, $kinder, $nextYear));
+
+        // Last year is untouched by copying out of it.
+        $this->assertSame(
+            ["{$tuition->id}:" => [(string) $cash->id => 1900000]],
+            $this->listOnScreen($school, $admin, $grade1, $lastYear),
+        );
+    }
+
     public function test_a_school_in_its_first_year_is_never_offered_the_copy(): void
     {
         [$school, $admin] = $this->openSchool();

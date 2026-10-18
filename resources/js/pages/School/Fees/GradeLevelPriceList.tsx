@@ -16,6 +16,7 @@ import type { GradeLevelProp } from './types';
 export function GradeLevelPriceList({
     levels,
     paysForCount,
+    isPriced,
     selectedId,
     isDirty,
     onSelect,
@@ -23,6 +24,8 @@ export function GradeLevelPriceList({
     levels: GradeLevelProp[];
     /** How many things this level is charged for. */
     paysForCount: (gradeLevelId: number) => number;
+    /** Whether anything on this level's list has a price yet. */
+    isPriced: (gradeLevelId: number) => boolean;
     selectedId: number | null;
     isDirty: (gradeLevelId: number) => boolean;
     onSelect: (gradeLevelId: number) => void;
@@ -47,6 +50,7 @@ export function GradeLevelPriceList({
                             <LevelSummary
                                 name={level.name}
                                 paysFor={paysForCount(level.id)}
+                                priced={isPriced(level.id)}
                                 dirty={isDirty(level.id)}
                                 selected={level.id === selectedId}
                                 onSelect={() => onSelect(level.id)}
@@ -66,12 +70,14 @@ export function GradeLevelPriceList({
 function LevelSummary({
     name,
     paysFor,
+    priced,
     dirty,
     selected,
     onSelect,
 }: {
     name: string;
     paysFor: number;
+    priced: boolean;
     dirty: boolean;
     selected: boolean;
     onSelect: () => void;
@@ -89,7 +95,7 @@ function LevelSummary({
         >
             <span className="text-foreground block truncate text-sm">{name}</span>
             <span className="text-muted-foreground block truncate text-xs">
-                {summarise(paysFor)}
+                {summarise(paysFor, priced)}
             </span>
 
             {/* One Save writes every grade level at once, and all but one
@@ -109,10 +115,12 @@ function LevelSummary({
  * The one line under the name.
  *
  * A short list is not a wrong one — a grade level that pays for three
- * things pays for three things — so the only state called out is paying
- * for nothing at all, which is far more likely to have been forgotten
- * than decided.
+ * things pays for three things — so the only state called out is having
+ * no price anywhere, which is far more likely to have been forgotten than
+ * decided. A list of rows with every box blank is just as unpriced as an
+ * empty one. Blanks beside a typed price are never called out: a blank
+ * is a decision, not an omission.
  */
-function summarise(paysFor: number): string {
-    return paysFor === 0 ? 'Nothing added yet' : `Pays for ${paysFor}`;
+function summarise(paysFor: number, priced: boolean): string {
+    return priced ? `Pays for ${paysFor}` : 'Not priced yet';
 }

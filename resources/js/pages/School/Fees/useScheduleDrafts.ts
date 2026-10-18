@@ -119,6 +119,12 @@ export function useScheduleDrafts({
         addableFor,
         priceAt,
         isUpfront,
+
+        /** Whether anything on this level's list has a price, drafts included. */
+        isPriced: (gradeLevelId: number) =>
+            rowsFor(gradeLevelId).some((row) =>
+                plans.some((plan) => priceAt(gradeLevelId, row.key, plan.id) !== null),
+            ),
         processing,
 
         addedCount: added.size,
