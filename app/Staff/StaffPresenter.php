@@ -33,6 +33,7 @@ class StaffPresenter
             'id' => $staff->id,
             'name' => $staff->name,
             'email' => $staff->email,
+            'avatarUrl' => $staff->avatarUrl(),
             'status' => $status,
             'inviteExpired' => $status === 'invited' && ! $this->hasLiveInvite($staff),
             'roleIds' => $staff->roles->pluck('id')->values(),

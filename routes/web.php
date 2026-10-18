@@ -18,6 +18,7 @@ use App\Http\Controllers\School\Setup\StartingPointController;
 use App\Http\Controllers\School\Setup\TermSetsController;
 use App\Http\Controllers\School\Staff\RoleController;
 use App\Http\Controllers\School\Staff\StaffAccessController;
+use App\Http\Controllers\School\Staff\StaffAvatarController;
 use App\Http\Controllers\School\Staff\StaffController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
@@ -208,6 +209,8 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 Route::post('/', [StaffController::class, 'store'])->name('.store');
                 Route::get('{staff}', [StaffController::class, 'show'])->name('.show');
                 Route::post('{staff}', [StaffController::class, 'update'])->name('.update');
+                Route::post('{staff}/avatar', [StaffAvatarController::class, 'update'])->name('.avatar');
+                Route::post('{staff}/avatar/remove', [StaffAvatarController::class, 'destroy'])->name('.avatar.remove');
                 Route::post('{staff}/roles', [StaffAccessController::class, 'roles'])->name('.roles');
                 Route::post('{staff}/resend', [StaffAccessController::class, 'resend'])->name('.resend');
                 Route::post('{staff}/deactivate', [StaffAccessController::class, 'deactivate'])->name('.deactivate');

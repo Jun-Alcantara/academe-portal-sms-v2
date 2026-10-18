@@ -107,6 +107,8 @@ class StaffController extends Controller
                 'resend' => $staff->hasNotJoined() && ! $staff->isDeactivated() && $this->rules->canManage($actor, $staff),
             ],
             'updateUrl' => route('school.staff.update', $staff),
+            'avatarUrl' => route('school.staff.avatar', $staff),
+            'avatarRemoveUrl' => route('school.staff.avatar.remove', $staff),
             'rolesUrl' => route('school.staff.roles', $staff),
             'resendUrl' => route('school.staff.resend', $staff),
             'deactivateUrl' => route('school.staff.deactivate', $staff),

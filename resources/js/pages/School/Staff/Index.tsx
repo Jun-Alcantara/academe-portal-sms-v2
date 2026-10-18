@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Badge, Button, Table, type Column } from '@/components/ui';
+import { Alert, Avatar, Badge, Button, Table, type Column } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { StaffStatusBadge } from './StaffStatusBadge';
 import type { StaffRow } from './types';
@@ -23,9 +23,12 @@ export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {
             key: 'name',
             header: 'Name',
             cell: (person) => (
-                <div className="min-w-0">
-                    <p className="text-foreground truncate font-medium">{person.name}</p>
-                    <p className="text-muted-foreground truncate text-xs">{person.email}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={person.name} src={person.avatarUrl} size="sm" />
+                    <div className="min-w-0">
+                        <p className="text-foreground truncate font-medium">{person.name}</p>
+                        <p className="text-muted-foreground truncate text-xs">{person.email}</p>
+                    </div>
                 </div>
             ),
         },
