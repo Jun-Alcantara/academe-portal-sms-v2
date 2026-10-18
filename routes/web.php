@@ -10,6 +10,7 @@ use App\Http\Controllers\School\Fees\DueDateController;
 use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
+use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SectionController;
 use App\Http\Controllers\School\Setup\FinishController;
@@ -241,6 +242,16 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
 
                     // How the items are grouped. A short list, saved whole.
                     Route::post('categories', [FeeCategoryController::class, 'update'])->name('categories.update');
+
+                    /*
+                     * The schedule of fees: what each grade level costs,
+                     * for one school year. Last of the three, because it
+                     * needs both lists above it before it has a table to
+                     * draw — rows are the fee items, columns the plans.
+                     */
+                    Route::get('schedule', [ScheduleOfFeesController::class, 'index'])->name('schedule');
+                    Route::post('schedule', [ScheduleOfFeesController::class, 'save'])->name('schedule.save');
+                    Route::post('schedule/copy', [ScheduleOfFeesController::class, 'copy'])->name('schedule.copy');
 
                     Route::get('plans', [PaymentPlanController::class, 'index'])->name('plans');
                     Route::post('plans', [PaymentPlanController::class, 'save'])->name('plans.save');

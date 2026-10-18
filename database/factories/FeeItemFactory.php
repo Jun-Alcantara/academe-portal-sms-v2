@@ -21,15 +21,8 @@ class FeeItemFactory extends Factory
         return [
             'school_id' => School::factory(),
             'name' => 'Tuition',
-            'paid_upon_enrollment' => false,
             'position' => 0,
         ];
-    }
-
-    /** Paid in full at enrollment rather than split across a plan. */
-    public function paidUpfront(): static
-    {
-        return $this->state(fn () => ['paid_upon_enrollment' => true]);
     }
 
     /** Already hidden, as an item something relied on would be. */

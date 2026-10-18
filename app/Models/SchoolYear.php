@@ -65,6 +65,20 @@ class SchoolYear extends Model
     }
 
     /**
+     * The price list for each grade level in this year.
+     *
+     * A grade level with no row here has not been priced yet. That is a
+     * plain fact about an unfinished year, not an error — enrollment is
+     * where it will start to matter.
+     *
+     * @return HasMany<FeeSchedule, $this>
+     */
+    public function feeSchedules(): HasMany
+    {
+        return $this->hasMany(FeeSchedule::class);
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeActive(Builder $query): void

@@ -1,5 +1,4 @@
-import { usePage } from '@inertiajs/react';
-import { Alert, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
 
 /**
  * The top of a fee setup screen: what it is, and the one button that saves
@@ -22,7 +21,6 @@ export function FeesHeading({
     processing: boolean;
     onSave: () => void;
 }) {
-    const status = usePage().props.flash.status;
 
     return (
         <>
@@ -37,11 +35,6 @@ export function FeesHeading({
                 </Button>
             </div>
 
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
         </>
     );
 }

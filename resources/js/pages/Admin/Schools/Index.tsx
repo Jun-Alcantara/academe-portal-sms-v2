@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Badge, Button, Table, type Column } from '@/components/ui';
+import { Head, router } from '@inertiajs/react';
+import { Badge, Button, Table, type Column } from '@/components/ui';
 import { AdminShell } from '../AdminShell';
 import { InviteAction, SchoolAdminCell, type SchoolRow } from './SchoolAdminCell';
 
@@ -17,7 +17,6 @@ interface IndexProps {
  * nothing else for the account that sits above all of them to do.
  */
 export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: IndexProps) {
-    const status = usePage().props.flash.status;
 
     const columns: Column<SchoolRow>[] = [
         {
@@ -94,12 +93,6 @@ export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: I
 
                 <Button onClick={() => router.visit(createUrl)}>Create a school</Button>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <div className="mt-6">
                 <Table

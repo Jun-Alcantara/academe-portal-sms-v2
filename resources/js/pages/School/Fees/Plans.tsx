@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { Head, router } from '@inertiajs/react';
+import { Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { PlusIcon } from '../icons';
 import { SchoolShell } from '../SchoolShell';
 import { FeesActions } from './FeesActions';
@@ -27,7 +27,6 @@ interface Props {
  * only one of them was ever being changed.
  */
 export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props) {
-    const status = usePage().props.flash.status;
     const editor = usePaymentPlanDrafts(plans, saveUrl);
 
     useUnsavedChangesGuard(editor.unsaved, 'payment plan');
@@ -45,12 +44,6 @@ export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props)
                     year — only the due dates change.
                 </p>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <FeesActions
                 left={

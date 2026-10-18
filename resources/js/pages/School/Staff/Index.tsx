@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Avatar, Badge, Button, Table, type Column } from '@/components/ui';
+import { Head, router } from '@inertiajs/react';
+import { Avatar, Badge, Button, Table, type Column } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { StaffStatusBadge } from './StaffStatusBadge';
 import type { StaffRow } from './types';
@@ -16,7 +16,6 @@ interface IndexProps {
  * because its name is on everything it did.
  */
 export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {
-    const status = usePage().props.flash.status;
 
     const columns: Column<StaffRow>[] = [
         {
@@ -74,12 +73,6 @@ export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {
 
                 <Button onClick={() => router.visit(inviteUrl)}>Invite staff</Button>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <div className="mt-6">
                 <Table

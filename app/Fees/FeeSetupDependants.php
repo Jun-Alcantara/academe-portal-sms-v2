@@ -3,6 +3,8 @@
 namespace App\Fees;
 
 use App\Models\FeeItem;
+use App\Models\FeeScheduleItem;
+use App\Models\FeeSchedulePrice;
 use App\Models\PaymentPlan;
 
 /**
@@ -16,14 +18,13 @@ use App\Models\PaymentPlan;
  *
  * A class of its own rather than a count inlined in the controller, because
  * the list of things that can rely on a fee item only grows — the schedule
- * of fees next, a student's charges and installments after that — and every
+ * of fees first, a student's charges and installments after that — and every
  * one of them has to be counted in the same breath as the others, or a
  * removal warns about half of what it is about to disturb.
  *
- * Today the answer is always zero: there is no schedule of fees and no
- * students table, so nothing in SMS v2 can point at either list yet. The
- * counting lives here so the next ticket adds one query to one method rather
- * than finding every screen that removes something.
+ * Price lists are counted here, not prices. A school hiding Tuition wants
+ * to know it is about to disturb four grade levels, not that it is about to
+ * disturb twelve numbers.
  */
 class FeeSetupDependants
 {
@@ -35,12 +36,13 @@ class FeeSetupDependants
      */
     public function forFeeItem(FeeItem $item): array
     {
-        /*
-         * The schedule of fees goes here (rows priced for this item), and a
-         * student's charges after that. Both wait on tables that do not
-         * exist yet.
-         */
-        return [];
+        // A student's charges go here, once there are students.
+        return $this->labelled(
+            FeeScheduleItem::query()
+                ->where('fee_item_id', $item->id)
+                ->distinct()
+                ->count('fee_schedule_id')
+        );
     }
 
     /**
@@ -50,8 +52,18 @@ class FeeSetupDependants
      */
     public function forPaymentPlan(PaymentPlan $plan): array
     {
-        // Students on this plan go here, once there are students.
-        return [];
+        /*
+         * Through the prices, because a plan is relied on by having a
+         * price against it — a grade level's list says what it pays for,
+         * not how. Students on this plan go here, once there are students.
+         */
+        return $this->labelled(
+            FeeSchedulePrice::query()
+                ->where('fee_schedule_prices.payment_plan_id', $plan->id)
+                ->join('fee_schedule_items', 'fee_schedule_items.id', '=', 'fee_schedule_prices.fee_schedule_item_id')
+                ->distinct()
+                ->count('fee_schedule_items.fee_schedule_id')
+        );
     }
 
     /**
@@ -63,5 +75,26 @@ class FeeSetupDependants
     public function anything(array $dependants): bool
     {
         return array_sum($dependants) > 0;
+    }
+
+    /**
+     * A count under the words the screen reads it out with, which puts them
+     * together as "3 grade level price lists".
+     *
+     * Nothing at all when the count is zero: the warning lists what it is
+     * about to disturb, and a line saying none of something is noise in a
+     * message meant to be read before pressing Remove.
+     *
+     * @return array<string, int>
+     */
+    private function labelled(int $schedules): array
+    {
+        if ($schedules === 0) {
+            return [];
+        }
+
+        $label = 'grade level price list'.($schedules === 1 ? '' : 's');
+
+        return [$label => $schedules];
     }
 }

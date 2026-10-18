@@ -54,7 +54,6 @@ class FeeSetupTest extends TestCase
             'id' => null,
             'name' => 'Tuition',
             'fee_category_id' => null,
-            'paid_upon_enrollment' => false,
             'options' => [],
             ...$attributes,
         ];
@@ -200,18 +199,6 @@ class FeeSetupTest extends TestCase
             ['Tuition'],
             $this->within($school, fn () => $school->feeItems()->pluck('name')->all()),
         );
-    }
-
-    public function test_a_fee_item_can_be_marked_paid_upon_enrollment(): void
-    {
-        [$school, $admin] = $this->openSchool();
-        $this->addItem($school, $admin, ['name' => 'Books', 'paid_upon_enrollment' => true]);
-        $this->addItem($school, $admin, ['name' => 'Tuition']);
-
-        $items = $this->within($school, fn () => $school->feeItems()->pluck('paid_upon_enrollment', 'name')->all());
-
-        $this->assertTrue((bool) $items['Books']);
-        $this->assertFalse((bool) $items['Tuition']);
     }
 
     public function test_an_options_price_comes_back_to_the_centavo(): void
