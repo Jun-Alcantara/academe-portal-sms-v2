@@ -1,6 +1,6 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { PlusIcon } from '../icons';
 import { SchoolShell } from '../SchoolShell';
 import { FEE_CATEGORIES_MODAL, FeeCategoriesModal } from './FeeCategoriesModal';
@@ -40,7 +40,6 @@ export default function Items({
     categoriesUrl,
     logoutUrl,
 }: Props) {
-    const status = usePage().props.flash.status;
     const groups = useMemo(() => toCategoryRows(categories), [categories]);
     const editor = useFeeItemDrafts(items, saveUrl);
     const [query, setQuery] = useState('');
@@ -65,12 +64,6 @@ export default function Items({
                     those are set on the schedule of fees.
                 </p>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <FeesActions
                 left={

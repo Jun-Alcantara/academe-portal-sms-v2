@@ -1,5 +1,5 @@
-import { Head, usePage } from '@inertiajs/react';
-import { ActivityList, Alert, Breadcrumb, Card } from '@/components/ui';
+import { Head } from '@inertiajs/react';
+import { ActivityList, Breadcrumb, Card } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { StaffAccessCard } from './StaffAccessCard';
 import { StaffDetailsCard } from './StaffDetailsCard';
@@ -29,7 +29,6 @@ interface ShowProps {
  */
 export default function Show(props: ShowProps) {
     const { staff, history, can, backUrl, logoutUrl } = props;
-    const status = usePage().props.flash.status;
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -43,12 +42,6 @@ export default function Show(props: ShowProps) {
                 submitUrl={props.avatarUrl}
                 removeUrl={props.avatarRemoveUrl}
             />
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             {/* Keyed on the saved values, so a save that changed them puts
                 the forms back in step with what the server now holds. */}

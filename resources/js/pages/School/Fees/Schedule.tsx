@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
@@ -73,7 +73,6 @@ export default function Schedule({
     itemsUrl,
     logoutUrl,
 }: Props) {
-    const status = usePage().props.flash.status;
     const [selectedId, setSelectedId] = useState<number | null>(gradeLevels[0]?.id ?? null);
 
     const editor = useScheduleDrafts({
@@ -101,12 +100,6 @@ export default function Schedule({
                     type a price for each way of paying.
                 </p>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <FeesActions
                 left={

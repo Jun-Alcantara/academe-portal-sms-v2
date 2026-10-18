@@ -1187,11 +1187,22 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ToastStack"
-                                note="appears in the corner and fades on its own"
+                                note="appears in the corner and fades on its own — a longer message stays longer. Every message the server sends after an action (a save, a removal, being sent away from a page) arrives as one of these, shown by the school and admin frames"
                             >
                                 <Row>
                                     <Button onClick={() => addToast('success', 'Payment recorded.')}>
                                         Show a success message
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() =>
+                                            addToast(
+                                                'warning',
+                                                'You no longer have access to that page, so you were brought here.',
+                                            )
+                                        }
+                                    >
+                                        Show a warning message
                                     </Button>
                                     <Button
                                         variant="destructive"

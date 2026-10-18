@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Alert, Button, Card, Divider } from '@/components/ui';
 import { replaceRow } from '../rows';
@@ -51,7 +51,6 @@ export default function DueDates({
     plansUrl,
     logoutUrl,
 }: Props) {
-    const status = usePage().props.flash.status;
     const saved = useMemo(() => toDueDatePlanRows(plans), [plans]);
     const [rows, setRows] = useState<DueDatePlanRow[]>(saved);
     const [processing, setProcessing] = useState(false);
@@ -91,12 +90,6 @@ export default function DueDates({
                     that changes from one year to the next.
                 </p>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <FeesActions>
                 {changed && (

@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { FlashToasts } from '@/components/FlashToasts';
 import { AppShell, Dropdown, usePrelineInit, type SideMenuGroup } from '@/components/ui';
 import type { SchoolMenuItem } from '@/types/inertia';
 
@@ -60,6 +61,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
             }
         >
             {children}
+            <FlashToasts />
         </AppShell>
     );
 }

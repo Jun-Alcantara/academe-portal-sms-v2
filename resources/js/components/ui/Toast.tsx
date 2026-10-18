@@ -2,8 +2,24 @@ import { useEffect, useState } from 'react';
 
 export interface ToastMessage {
     id: number;
-    tone: 'success' | 'error';
+    tone: 'success' | 'warning' | 'error';
     text: string;
+}
+
+const tones: Record<ToastMessage['tone'], string> = {
+    success: 'bg-foreground text-background',
+    // No warning token exists yet; the same fixed pair Alert uses, dark value included.
+    warning: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-100',
+    error: 'bg-destructive text-destructive-foreground',
+};
+
+/**
+ * How long a message stays: three seconds, and longer for a longer one,
+ * so "2 items added, 1 removed, 12 prices saved" can be read before it
+ * goes. Capped, so a long one still leaves on its own.
+ */
+function shownFor(text: string): number {
+    return Math.min(3000 + text.length * 50, 8000);
 }
 
 /**
@@ -39,23 +55,22 @@ function Toast({
     const [leaving, setLeaving] = useState(false);
 
     useEffect(() => {
-        const fade = window.setTimeout(() => setLeaving(true), 2600);
-        const remove = window.setTimeout(() => onExpire(message.id), 3000);
+        const shown = shownFor(message.text);
+        const fade = window.setTimeout(() => setLeaving(true), shown - 400);
+        const remove = window.setTimeout(() => onExpire(message.id), shown);
 
         return () => {
             window.clearTimeout(fade);
             window.clearTimeout(remove);
         };
-    }, [message.id, onExpire]);
+    }, [message.id, message.text, onExpire]);
 
     return (
         <div
             className={[
                 'pointer-events-auto rounded-lg px-3 py-2 text-sm shadow-lg transition-all duration-400',
                 leaving ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100',
-                message.tone === 'success'
-                    ? 'bg-foreground text-background'
-                    : 'bg-destructive text-destructive-foreground',
+                tones[message.tone],
             ].join(' ')}
             role="status"
         >

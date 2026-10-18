@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, Card } from '@/components/ui';
+import { Card } from '@/components/ui';
 import { SchoolShell } from './SchoolShell';
 
 interface DashboardProps {
@@ -16,7 +16,6 @@ interface DashboardProps {
  */
 export default function Dashboard({ schoolName, logoutUrl }: DashboardProps) {
     const user = usePage().props.auth.user;
-    const { status, warning } = usePage().props.flash;
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -25,18 +24,6 @@ export default function Dashboard({ schoolName, logoutUrl }: DashboardProps) {
             <h1 className="text-foreground text-xl font-semibold">
                 Welcome{user ? `, ${user.name.split(' ')[0]}` : ''}.
             </h1>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
-
-            {warning && (
-                <div className="mt-4">
-                    <Alert tone="warning" title={warning} />
-                </div>
-            )}
 
             <div className="mt-6">
                 <Card title="Nothing here yet">
