@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Field, Modal, Select } from '@/components/ui';
+import { Alert, Button, Field, Modal, Select, usePrelineInit } from '@/components/ui';
 import type { GradeLevelProp } from './types';
 
 /** The box that asks which grade level to copy from. */
@@ -31,8 +31,17 @@ export function CopyFromGradeLevel({
     onCopy: (sourceId: number) => void;
 }) {
     const [picked, setPicked] = useState('');
+    const available = sources.length > 0;
 
-    if (sources.length === 0) {
+    /*
+     * Preline only wires up an overlay it finds when it scans the page.
+     * This one appears later than the panel around it — as soon as some
+     * other grade level has a list — so it asks to be wired up itself.
+     * Without this the button opens nothing, and says nothing about it.
+     */
+    usePrelineInit([available, level.id]);
+
+    if (! available) {
         return null;
     }
 
