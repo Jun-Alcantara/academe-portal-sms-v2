@@ -358,7 +358,10 @@ class StaffManagementTest extends TestCase
             $this->actingAs($user)->get($this->school->url())->inertiaProps('school.menu')
         )->pluck('key')->all();
 
-        $this->assertSame(['dashboard', 'sections', 'staff', 'roles'], $keys($this->admin));
+        $this->assertSame(
+            ['dashboard', 'sections', 'fees.items', 'fees.plans', 'staff', 'roles'],
+            $keys($this->admin),
+        );
         $this->assertSame(['dashboard'], $keys($this->person($this->school, ['Cashier'])));
         $this->assertSame(['dashboard', 'sections'], $keys($this->person($this->school, ['Registrar'])));
         $this->assertSame(['dashboard', 'staff'], $keys($this->hr()));
