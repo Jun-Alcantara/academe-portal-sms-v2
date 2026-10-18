@@ -170,6 +170,39 @@ class School extends Model
     }
 
     /**
+     * Every grade level price list the school has written, across all its
+     * school years.
+     *
+     * @return HasMany<FeeSchedule, $this>
+     */
+    public function feeSchedules(): HasMany
+    {
+        return $this->hasMany(FeeSchedule::class);
+    }
+
+    /**
+     * Everything every grade level pays for, across all the school's
+     * years. Reached directly rather than through the schedules, so "what
+     * relies on this fee item" is one query rather than a walk.
+     *
+     * @return HasMany<FeeScheduleItem, $this>
+     */
+    public function feeScheduleItems(): HasMany
+    {
+        return $this->hasMany(FeeScheduleItem::class);
+    }
+
+    /**
+     * Every price the school has written, for the same reason.
+     *
+     * @return HasMany<FeeSchedulePrice, $this>
+     */
+    public function feeSchedulePrices(): HasMany
+    {
+        return $this->hasMany(FeeSchedulePrice::class);
+    }
+
+    /**
      * Every term the school's grade levels actually run on, in order.
      *
      * A term set nothing points at is a term set nobody teaches in, so the
