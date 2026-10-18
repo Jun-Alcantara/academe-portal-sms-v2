@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { copyGradeLevel } from './copyGradeLevelDrafts';
 import {
     groupAddableByItem,
     parseScheduleRowKey,
@@ -185,6 +186,25 @@ export function useScheduleDrafts({
             if (isSaved(gradeLevelId, rowKey)) {
                 setRemoved(new Set(removed).add(at));
             }
+        },
+
+        /**
+         * Make one grade level's list a copy of another's, as drafts.
+         * Replaces what the target had — see copyGradeLevel.
+         */
+        copyFrom(sourceId: number, targetId: number) {
+            const next = copyGradeLevel(
+                { added, removed, prices, marks },
+                { rowsFor, priceAt, isUpfront, isSaved, savedPrice, savedUpfront },
+                plans,
+                sourceId,
+                targetId,
+            );
+
+            setAdded(next.added);
+            setRemoved(next.removed);
+            setPrices(next.prices);
+            setMarks(next.marks);
         },
 
         edit(gradeLevelId: number, rowKey: string, planId: number, centavos: number | null) {

@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
+import { CopyFromGradeLevel } from './CopyFromGradeLevel';
 import { CopyPreviousYear } from './CopyPreviousYear';
 import { FeesActions } from './FeesActions';
 import { FeesSaveBar } from './FeesSaveBar';
@@ -179,6 +180,22 @@ export default function Schedule({
                                     }
                                     onAdd={(row) => editor.add(selected.id, row)}
                                     onRemove={(rowKey) => editor.remove(selected.id, rowKey)}
+                                    copyAction={
+                                        <CopyFromGradeLevel
+                                            level={selected}
+                                            sources={gradeLevels
+                                                .filter((level) => level.id !== selected.id)
+                                                .map((level) => ({
+                                                    ...level,
+                                                    rowCount: editor.rowsFor(level.id).length,
+                                                }))
+                                                .filter((level) => level.rowCount > 0)}
+                                            rowCount={editor.rowsFor(selected.id).length}
+                                            onCopy={(sourceId) =>
+                                                editor.copyFrom(sourceId, selected.id)
+                                            }
+                                        />
+                                    }
                                 />
                             )
                         }

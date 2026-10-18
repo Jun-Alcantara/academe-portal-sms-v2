@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     Button,
     MasterDetailPane,
@@ -52,6 +52,7 @@ export function PricesForGradeLevel({
     onMarkUpfront,
     onAdd,
     onRemove,
+    copyAction,
 }: {
     level: GradeLevelProp;
     /** What this grade level pays for, as the screen currently has it. */
@@ -67,6 +68,8 @@ export function PricesForGradeLevel({
     onMarkUpfront: (rowKeys: string[], paidUpfront: boolean) => void;
     onAdd: (item: AddableItem) => void;
     onRemove: (rowKey: string) => void;
+    /** Filling this list from another grade level's, when there is one to copy. */
+    copyAction?: ReactNode;
 }) {
     /*
      * Preline wires the overlay to the element it finds at the time. The
@@ -128,6 +131,8 @@ export function PricesForGradeLevel({
             title={level.name}
             actions={
                 <>
+                    {copyAction}
+
                     {/* Named for where it goes, not for finishing
                         anything. Nothing is written until the one Save
                         above the card is pressed, and a button saying
