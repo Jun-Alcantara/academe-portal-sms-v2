@@ -17,14 +17,17 @@ export interface CurrentSchool {
     name: string;
     logoUrl: string;
     status: string;
-    /** Where the side menu leads. Null while setup is unfinished. */
-    menu: SchoolMenu | null;
+    /**
+     * What the side menu offers this person, in order. Null while setup is
+     * unfinished. Only items they are allowed to open are sent.
+     */
+    menu: SchoolMenuItem[] | null;
 }
 
-/** Built from named routes on the server, never written in a page. */
-export interface SchoolMenu {
-    dashboardUrl: string;
-    sectionsUrl: string;
+/** One menu entry. The address is built from a named route on the server. */
+export interface SchoolMenuItem {
+    key: 'dashboard' | 'sections' | 'staff' | 'roles';
+    href: string;
 }
 
 declare module '@inertiajs/core' {
@@ -35,6 +38,7 @@ declare module '@inertiajs/core' {
         school: CurrentSchool | null;
         flash: {
             status: string | null;
+            warning: string | null;
         };
     }
 }

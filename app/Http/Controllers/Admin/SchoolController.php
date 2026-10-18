@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StoreSchoolRequest;
 use App\Mail\SchoolAdminInvitation;
 use App\Models\School;
 use App\Models\SchoolInvite;
+use App\Staff\SchoolRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -123,6 +124,10 @@ class SchoolController extends Controller
                 'logo_path' => $logoPath,
                 'status' => SchoolStatus::PendingSetup,
             ]);
+
+            // Every school starts with School Admin and the ready-made roles,
+            // so its admin can invite staff without designing roles first.
+            app(SchoolRoles::class)->provision($school);
 
             [$invite, $token] = SchoolInvite::issueFor($school, $validated['admin_email']);
 

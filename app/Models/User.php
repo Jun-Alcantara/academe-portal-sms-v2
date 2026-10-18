@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'is_super_admin', 'school_id'])]
+#[Fillable(['name', 'email', 'password', 'is_super_admin', 'school_id', 'deactivated_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,7 +31,46 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether this account has been switched off. A deactivated account
+     * cannot sign in, and one already signed in is turned away on its next
+     * request.
+     */
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
+
+    /**
+     * Whether this person was invited and has not yet chosen a password.
+     *
+     * A staff account exists from the moment of the invite, so its roles can
+     * be set beforehand; the password is the person's own to choose, so until
+     * they accept there is none.
+     */
+    public function hasNotJoined(): bool
+    {
+        return $this->password === null;
+    }
+
+    /**
+     * Whether this account holds the School Admin role in its own school.
+     */
+    public function isSchoolAdmin(): bool
+    {
+        return $this->hasRole(School::ADMIN_ROLE);
+    }
+
+    /**
+     * @return HasMany<SchoolInvite, $this>
+     */
+    public function invites(): HasMany
+    {
+        return $this->hasMany(SchoolInvite::class);
     }
 
     /**

@@ -8,6 +8,8 @@ interface InvitationProps {
     logoUrl: string;
     /** Null when the link is no longer good for anything. */
     email: string | null;
+    /** Filled in for a staff invite, where whoever invited them typed it. */
+    name: string;
     valid: boolean;
     submitUrl: string;
     loginUrl: string;
@@ -24,12 +26,13 @@ export default function Invitation({
     schoolName,
     logoUrl,
     email,
+    name,
     valid,
     submitUrl,
     loginUrl,
 }: InvitationProps) {
     const form = useForm({
-        name: '',
+        name,
         password: '',
         password_confirmation: '',
     });

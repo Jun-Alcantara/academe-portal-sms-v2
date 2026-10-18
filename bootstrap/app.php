@@ -10,6 +10,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -75,4 +76,31 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        /*
+         * A signed-in staff member opening a school page their roles do not
+         * allow — a refresh after their roles changed, an old link, a
+         * bookmark — is taken to the dashboard and told why, rather than
+         * left on a bare error page with nowhere to go. The dashboard needs
+         * no permission, so this can never loop.
+         *
+         * Only page visits. An action sent to the server is still refused
+         * outright: nothing on a screen offers one the person cannot take,
+         * so a refused action is a request made by hand.
+         */
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 403
+                || ! $request->isMethod('GET')
+                || $request->user() === null
+                // Someone from another school is refused outright, not
+                // shown the way in to this one.
+                || ! (($school = app(CurrentSchool::class)->get()) && $request->user()->belongsToSchool($school))
+                || ! str_starts_with((string) $request->route()?->getName(), 'school.')
+                || $request->routeIs('school.dashboard')) {
+                return null;
+            }
+
+            return redirect()->route('school.dashboard')
+                ->with('warning', 'You do not have access to that page. Ask your school admin if you need it.');
+        });
     })->create();

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessSection } from '@/components/showcase/AccessSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
@@ -55,6 +56,7 @@ const GROUPS = [
     { id: 'containers', label: 'Containers' },
     { id: 'layout', label: 'Page layout' },
     { id: 'step-by-step', label: 'Step by step' },
+    { id: 'access', label: 'People and access' },
 ];
 
 /* The list the reorder demo is working on. Grade levels, because getting
@@ -1233,6 +1235,8 @@ export default function ComponentShowcase() {
                                 </ReorderableList>
                             </Specimen>
                         </Section>
+
+                        <AccessSection />
                     </main>
                 </div>
             </div>

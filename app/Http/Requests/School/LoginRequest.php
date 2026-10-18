@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\School;
 
+use App\Models\User;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
@@ -64,11 +65,26 @@ class LoginRequest extends FormRequest
             'school_id' => app(CurrentSchool::class)->getOrFail()->id,
         ];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        /*
+         * A deactivated account is refused after its password has matched, so
+         * the plainer message only ever reaches the person who owns it. A
+         * stranger guessing still gets the same answer as for any wrong pair.
+         */
+        $deactivated = false;
+
+        $signedIn = Auth::attemptWhen($credentials, function (User $user) use (&$deactivated) {
+            $deactivated = $user->isDeactivated();
+
+            return ! $deactivated;
+        }, $this->boolean('remember'));
+
+        if (! $signedIn) {
             RateLimiter::hit($this->throttleKey(), self::LOCKOUT_SECONDS);
 
             throw ValidationException::withMessages([
-                self::REFUSAL_KEY => __('auth.failed'),
+                self::REFUSAL_KEY => $deactivated
+                    ? 'This account has been deactivated. Ask your school admin if you think that is a mistake.'
+                    : __('auth.failed'),
             ]);
         }
 

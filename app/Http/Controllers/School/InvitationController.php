@@ -2,22 +2,24 @@
 
 namespace App\Http\Controllers\School;
 
+use App\Enums\StaffAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\AcceptInvitationRequest;
 use App\Models\School;
 use App\Models\SchoolInvite;
+use App\Models\StaffEvent;
 use App\Models\User;
+use App\Staff\SchoolRoles;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Permission\Models\Role;
 
 /**
- * Accepting a school admin's invite: the screen the emailed link opens, and
- * the account it creates.
+ * Accepting an invite: the screen the emailed link opens, and what accepting
+ * it does — make the school admin's account, or finish a staff member's.
  *
  * Both halves look the invite up the same way, through SchoolInvite, which
  * only ever returns one that is outstanding and in date. A used or expired
@@ -40,6 +42,9 @@ class InvitationController extends Controller
              * leave the person with nothing to act on.
              */
             'email' => $invite?->email,
+            // A staff member's name was typed by whoever invited them; it is
+            // offered back so they only have to fix it if it is wrong.
+            'name' => $invite?->user?->name ?? '',
             'valid' => $invite !== null,
             'submitUrl' => route('school.invitation.store', $token),
             'loginUrl' => route('school.login'),
@@ -53,33 +58,9 @@ class InvitationController extends Controller
 
         abort_if($invite === null, 410, 'This invitation is no longer valid.');
 
-        $user = DB::transaction(function () use ($request, $school, $invite) {
-            $user = User::create([
-                'name' => $request->validated('name'),
-                'email' => $invite->email,
-                'password' => $request->validated('password'),
-                'school_id' => $school->id,
-            ]);
-
-            $user->assignRole($this->schoolAdminRole());
-
-            /*
-             * Marking it accepted is what stops the link working a second
-             * time. Inside the transaction so a failure part-way through
-             * cannot burn the invite without creating the account.
-             */
-            $invite->update(['accepted_at' => now()]);
-
-            /*
-             * Any other link this school still has out is revoked with it.
-             * The account exists on that email now, so a second link could
-             * only lead to a page that cannot create anything — and the
-             * person following it would be the one to find that out.
-             */
-            $school->invites()->outstanding()->update(['revoked_at' => now()]);
-
-            return $user;
-        });
+        $user = DB::transaction(fn () => $invite->user_id === null
+            ? $this->acceptSchoolAdminInvite($request, $school, $invite)
+            : $this->acceptStaffInvite($request, $invite));
 
         Auth::login($user);
 
@@ -89,21 +70,64 @@ class InvitationController extends Controller
          */
         $request->session()->regenerate();
 
-        return redirect()->route('school.setup');
+        // A school still being set up sends everyone to setup on its own, so
+        // the dashboard is the right address for both kinds of invite.
+        return redirect()->route($invite->user_id === null ? 'school.setup' : 'school.dashboard');
     }
 
     /**
-     * The school's own School Admin role, made on first use.
-     *
-     * Roles are scoped to a team and the team is the school, so each school
-     * gets its own row — Spatie reads the team id that ResolveSchool set for
-     * this request, which is why no school is passed in. The role carries no
-     * ticked permissions: School Admin holds everything through the bypass in
-     * AppServiceProvider, which is what keeps it from going stale as features
-     * add permissions of their own.
+     * The school admin's invite makes its account here, and gives it the
+     * School Admin role.
      */
-    private function schoolAdminRole(): Role
+    private function acceptSchoolAdminInvite(AcceptInvitationRequest $request, School $school, SchoolInvite $invite): User
     {
-        return Role::findOrCreate(School::ADMIN_ROLE, 'web');
+        $user = User::create([
+            'name' => $request->validated('name'),
+            'email' => $invite->email,
+            'password' => $request->validated('password'),
+            'school_id' => $school->id,
+        ]);
+
+        $user->assignRole(app(SchoolRoles::class)->adminRole($school));
+
+        /*
+         * Marking it accepted is what stops the link working a second time.
+         * Inside the transaction so a failure part-way through cannot burn
+         * the invite without creating the account.
+         */
+        $invite->update(['accepted_at' => now()]);
+
+        /*
+         * Any other school admin link still out is revoked with it. The
+         * account exists on that email now, so a second link could only lead
+         * to a page that cannot create anything — and the person following it
+         * would be the one to find that out. Staff invites are not touched.
+         */
+        $school->invites()->forSchoolAdmin()->outstanding()->update(['revoked_at' => now()]);
+
+        return $user;
+    }
+
+    /**
+     * A staff invite is for an account that already exists, roles and all.
+     * Accepting it is the person choosing their password — and, if whoever
+     * invited them spelt it wrong, correcting their own name.
+     */
+    private function acceptStaffInvite(AcceptInvitationRequest $request, SchoolInvite $invite): User
+    {
+        $user = $invite->user;
+
+        $user->update([
+            'name' => $request->validated('name'),
+            'password' => $request->validated('password'),
+        ]);
+
+        $invite->update(['accepted_at' => now()]);
+
+        $user->invites()->outstanding()->update(['revoked_at' => now()]);
+
+        StaffEvent::record($user, StaffAction::Joined, $user);
+
+        return $user;
     }
 }

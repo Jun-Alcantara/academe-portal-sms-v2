@@ -47,6 +47,26 @@ class UserFactory extends Factory
     }
 
     /**
+     * A staff member who has been invited and not yet chosen a password.
+     */
+    public function invited(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+        ]);
+    }
+
+    /**
+     * An account that has been switched off.
+     */
+    public function deactivated(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'deactivated_at' => now(),
+        ]);
+    }
+
+    /**
      * An account that sits above every school.
      */
     public function superAdmin(): static

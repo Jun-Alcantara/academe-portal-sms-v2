@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Permission;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -60,7 +61,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => app(CurrentSchool::class)->getOrFail()->name,
                 'logoUrl' => app(CurrentSchool::class)->getOrFail()->logoUrl(),
                 'status' => app(CurrentSchool::class)->getOrFail()->status->value,
-                'menu' => $this->schoolMenu(),
+                'menu' => $this->schoolMenu($request),
             ],
 
             /*
@@ -70,6 +71,9 @@ class HandleInertiaRequests extends Middleware
              */
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                // Something the person should know went other than they
+                // asked, e.g. being sent away from a page they cannot open.
+                'warning' => fn () => $request->session()->get('warning'),
             ],
         ];
     }
@@ -81,17 +85,31 @@ class HandleInertiaRequests extends Middleware
      * to go, and EnsureSchoolSetupIsComplete would only send each of these
      * links straight back to the wizard.
      *
-     * @return array{dashboardUrl: string, sectionsUrl: string}|null
+     * Each item is asked the same question its route asks, so the menu only
+     * offers what the person can open. Hiding a link is not the protection —
+     * the route refuses on its own — it just stops the menu lying.
+     *
+     * @return list<array{key: string, href: string}>|null
      */
-    private function schoolMenu(): ?array
+    private function schoolMenu(Request $request): ?array
     {
-        if (app(CurrentSchool::class)->getOrFail()->status->isPendingSetup()) {
+        $user = $request->user();
+
+        if ($user === null || app(CurrentSchool::class)->getOrFail()->status->isPendingSetup()) {
             return null;
         }
 
-        return [
-            'dashboardUrl' => route('school.dashboard'),
-            'sectionsUrl' => route('school.sections'),
+        $items = [
+            'dashboard' => true,
+            'sections' => $user->can(Permission::ManageGradeLevelsAndSections->value),
+            'staff' => $user->can(Permission::ManageStaff->value),
+            'roles' => $user->can('manage-roles'),
         ];
+
+        return collect($items)
+            ->filter()
+            ->keys()
+            ->map(fn (string $key) => ['key' => $key, 'href' => route("school.{$key}")])
+            ->all();
     }
 }

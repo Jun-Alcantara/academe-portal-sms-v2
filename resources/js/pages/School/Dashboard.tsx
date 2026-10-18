@@ -16,7 +16,7 @@ interface DashboardProps {
  */
 export default function Dashboard({ schoolName, logoutUrl }: DashboardProps) {
     const user = usePage().props.auth.user;
-    const status = usePage().props.flash.status;
+    const { status, warning } = usePage().props.flash;
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -29,6 +29,12 @@ export default function Dashboard({ schoolName, logoutUrl }: DashboardProps) {
             {status && (
                 <div className="mt-4">
                     <Alert tone="success" title={status} />
+                </div>
+            )}
+
+            {warning && (
+                <div className="mt-4">
+                    <Alert tone="warning" title={warning} />
                 </div>
             )}
 

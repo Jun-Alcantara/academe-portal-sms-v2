@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-#[Fillable(['school_id', 'email', 'token_hash', 'expires_at', 'accepted_at', 'revoked_at'])]
+#[Fillable(['school_id', 'user_id', 'email', 'token_hash', 'expires_at', 'accepted_at', 'revoked_at'])]
 class SchoolInvite extends Model
 {
     /** @use HasFactory<SchoolInviteFactory> */
@@ -30,30 +31,78 @@ class SchoolInvite extends Model
     }
 
     /**
-     * Issue an invite for a school, returning the invite and the one and only
-     * copy of its plain token — the caller must put that in the email, because
-     * only its hash is stored and it can never be recovered afterwards.
+     * Issue the school admin's invite, returning the invite and the one and
+     * only copy of its plain token — the caller must put that in the email,
+     * because only its hash is stored and it can never be recovered afterwards.
      *
-     * Any invite the school already had is revoked first, so resending makes
-     * the previous link stop working. Revoked, not accepted: the two have to
-     * stay apart, or nothing afterwards can tell a link someone used from one
-     * we replaced.
+     * Any school admin invite the school already had is revoked first, so
+     * resending makes the previous link stop working. Revoked, not accepted:
+     * the two have to stay apart, or nothing afterwards can tell a link
+     * someone used from one we replaced. Staff invites are left alone.
      *
      * @return array{0: self, 1: string}
      */
     public static function issueFor(School $school, string $email): array
     {
-        $school->invites()->outstanding()->update(['revoked_at' => now()]);
+        $school->invites()->forSchoolAdmin()->outstanding()->update(['revoked_at' => now()]);
 
-        $token = Str::random(64);
-
-        $invite = $school->invites()->create([
+        return self::issue($school, [
             'email' => $email,
-            'token_hash' => Hash::make($token),
             'expires_at' => now()->addDays((int) config('schools.invite_expires_after_days')),
         ]);
+    }
+
+    /**
+     * Issue an invite for a staff account that already exists, replacing any
+     * link that person still has out. Everyone else's invites are untouched.
+     *
+     * @return array{0: self, 1: string}
+     */
+    public static function issueForStaff(User $user): array
+    {
+        $school = $user->school;
+
+        $school->invites()->where('user_id', $user->id)->outstanding()->update(['revoked_at' => now()]);
+
+        return self::issue($school, [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'expires_at' => now()->addDays((int) config('schools.staff_invite_expires_after_days')),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array{0: self, 1: string}
+     */
+    private static function issue(School $school, array $attributes): array
+    {
+        $token = Str::random(64);
+
+        $invite = $school->invites()->create($attributes + ['token_hash' => Hash::make($token)]);
 
         return [$invite, $token];
+    }
+
+    /**
+     * The staff account this invite was made for, or null for the school
+     * admin's invite, which makes its account only when it is accepted.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The school admin's invites, as opposed to staff ones.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeForSchoolAdmin(Builder $query): void
+    {
+        $query->whereNull('user_id');
     }
 
     /**
@@ -85,8 +134,7 @@ class SchoolInvite extends Model
     }
 
     /**
-     * Invites a person actually used. At most one per school for now, since
-     * issuing a new one revokes whatever came before it.
+     * Invites a person actually used.
      *
      * @param  Builder<self>  $query
      */

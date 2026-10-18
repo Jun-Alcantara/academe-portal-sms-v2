@@ -2,9 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Requests\School\LoginRequest;
 use App\Tenancy\CurrentSchool;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -27,6 +29,23 @@ class EnsureUserBelongsToSchool
         $school = app(CurrentSchool::class)->getOrFail();
 
         abort_if(! $request->user()?->belongsToSchool($school), 403);
+
+        /*
+         * Deactivating someone has to take effect on their very next click,
+         * not whenever their session happens to run out. They are signed out
+         * here rather than shown an error, because there is nothing left for
+         * this session to do.
+         */
+        if ($request->user()->isDeactivated()) {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('school.login')->withErrors([
+                LoginRequest::REFUSAL_KEY => 'This account has been deactivated.',
+            ]);
+        }
 
         return $next($request);
     }

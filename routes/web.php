@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Permission;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
@@ -15,6 +16,9 @@ use App\Http\Controllers\School\Setup\SchoolYearController;
 use App\Http\Controllers\School\Setup\SectionsController as SetupSectionsController;
 use App\Http\Controllers\School\Setup\StartingPointController;
 use App\Http\Controllers\School\Setup\TermSetsController;
+use App\Http\Controllers\School\Staff\RoleController;
+use App\Http\Controllers\School\Staff\StaffAccessController;
+use App\Http\Controllers\School\Staff\StaffController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
 use App\Http\Middleware\EnsureUserBelongsToSchool;
@@ -188,8 +192,40 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
              * so without this a school that skipped it would have no way to
              * ever add one.
              */
-            Route::get('sections', [SectionController::class, 'index'])->name('sections');
-            Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
+            Route::middleware('can:'.Permission::ManageGradeLevelsAndSections->value)->group(function () {
+                Route::get('sections', [SectionController::class, 'index'])->name('sections');
+                Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
+            });
+
+            /*
+             * Staff. Manage staff gets someone in; what they may then do to
+             * whom — which roles they can give, whose account they can switch
+             * off — is StaffRules' to decide, on every action.
+             */
+            Route::middleware('can:'.Permission::ManageStaff->value)->prefix('staff')->name('staff')->group(function () {
+                Route::get('/', [StaffController::class, 'index']);
+                Route::get('invite', [StaffController::class, 'create'])->name('.create');
+                Route::post('/', [StaffController::class, 'store'])->name('.store');
+                Route::get('{staff}', [StaffController::class, 'show'])->name('.show');
+                Route::post('{staff}', [StaffController::class, 'update'])->name('.update');
+                Route::post('{staff}/roles', [StaffAccessController::class, 'roles'])->name('.roles');
+                Route::post('{staff}/resend', [StaffAccessController::class, 'resend'])->name('.resend');
+                Route::post('{staff}/deactivate', [StaffAccessController::class, 'deactivate'])->name('.deactivate');
+                Route::post('{staff}/reactivate', [StaffAccessController::class, 'reactivate'])->name('.reactivate');
+            });
+
+            /*
+             * Roles are the School Admin's alone, because changing one changes
+             * what everyone holding it can do at once.
+             */
+            Route::middleware('can:manage-roles')->prefix('roles')->name('roles')->group(function () {
+                Route::get('/', [RoleController::class, 'index']);
+                Route::get('new', [RoleController::class, 'create'])->name('.create');
+                Route::post('/', [RoleController::class, 'store'])->name('.store');
+                Route::get('{role}', [RoleController::class, 'edit'])->name('.edit');
+                Route::post('{role}', [RoleController::class, 'update'])->name('.update');
+                Route::post('{role}/remove', [RoleController::class, 'destroy'])->name('.destroy');
+            });
         });
     });
 });

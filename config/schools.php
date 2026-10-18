@@ -55,6 +55,13 @@ return [
     'invite_expires_after_days' => env('SCHOOL_INVITE_EXPIRES_AFTER_DAYS', 14),
 
     /*
+     * How long a staff member's invite link stays good for, in days. Shorter
+     * than the school admin's: a staff invite comes from someone at the school
+     * who can resend it in a moment, not from the Super Admin.
+     */
+    'staff_invite_expires_after_days' => env('STAFF_INVITE_EXPIRES_AFTER_DAYS', 7),
+
+    /*
      * The largest logo a school may upload, in kilobytes.
      */
     'max_logo_kilobytes' => 3072,
