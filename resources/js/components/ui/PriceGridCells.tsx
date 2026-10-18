@@ -8,15 +8,16 @@ import { perPayment } from './priceTable';
  * button that takes a row off the list.
  *
  * Apart from the table that arranges them because they are four separate
- * jobs — a cell knows about money and blankness, a name cell knows about
- * staying put while the table scrolls — and together with the table they
+ * jobs (a cell knows about money and blankness, a name cell knows about
+ * staying put while the table scrolls), and together with the table they
  * made one file nobody could hold in their head.
  */
 
 /**
- * One price. Blank while nothing is charged, which is why it carries a
- * dash for a placeholder rather than 0.00 — a zero sitting in every
- * untouched box reads as a decision somebody made.
+ * One price. Blank while nothing is charged, which is why its box is left
+ * empty rather than showing 0.00. A zero sitting in every untouched box
+ * reads as a decision somebody made. Read-only, a blank price says
+ * "Not charged" in words.
  */
 export function Cell({
     label,
@@ -44,7 +45,7 @@ export function Cell({
             <span className="block px-2 text-end">
                 <span className="text-foreground block text-sm tabular-nums">
                     {centavos === null ? (
-                        <span className="text-muted-foreground">&mdash;</span>
+                        <span className="text-muted-foreground">Not charged</span>
                     ) : (
                         centavosToPesos(centavos)
                     )}
@@ -58,7 +59,7 @@ export function Cell({
         <span className="inline-block w-32 text-start">
             <MoneyInput
                 aria-label={label}
-                placeholder={placeholder ?? '—'}
+                placeholder={placeholder ?? ''}
                 valueCentavos={centavos}
                 onChange={onChange}
                 // Emptying the box is how a school says it does not charge
@@ -73,7 +74,7 @@ export function Cell({
 /**
  * What one payment of this price works out at, under the price itself.
  *
- * Nothing at all where there is nothing to say — paid in full, not
+ * Nothing at all where there is nothing to say: paid in full, not
  * charged, or a charge that is taken at enrollment rather than spread.
  */
 function PerPayment({ centavos }: { centavos: number | null }) {
@@ -89,7 +90,7 @@ function PerPayment({ centavos }: { centavos: number | null }) {
 }
 
 /**
- * Takes the whole row off the list — this grade level does not pay for it
+ * Takes the whole row off the list. This grade level does not pay for it
  * at all, which is a different thing from paying nothing for it.
  */
 export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -157,11 +158,11 @@ export function HeadCell({
 }
 
 /**
- * Which choice of the thing this row prices — "Medium".
+ * Which choice of the thing this row prices, such as "Medium".
  *
- * Blank rather than dashed for an item that has no choices. A dash here
- * would read like the dash in a price box, which means something else
- * entirely: not charged.
+ * Blank for an item that has no choices. Anything written here could be
+ * mistaken for the "Not charged" in a price box, which means something
+ * else entirely.
  */
 export function OptionCell({ children }: { children?: ReactNode }) {
     return (
@@ -187,7 +188,7 @@ export function NameCell({
     label: string;
     note?: string;
     strong?: boolean;
-    /** How many rows this name covers — one thing in several sizes. */
+    /** How many rows this name covers, as with one thing in several sizes. */
     rowSpan?: number;
     colSpan?: number;
     /** Anything that belongs to the thing as a whole, under its name. */
@@ -216,7 +217,7 @@ export function NameCell({
 /**
  * Whether this thing is taken in full at enrollment rather than spread
  * across the plan's payments. Under the name, because it is said once
- * for the whole thing — every size of a uniform is paid the same way.
+ * for the whole thing: every size of a uniform is paid the same way.
  */
 export function UpfrontTick({
     label,

@@ -11,7 +11,7 @@ import type { Dependant, PageAnswer } from './types';
  * it is hidden instead and every price list and student already pointing at
  * it is left exactly as it was.
  *
- * The server decides which of those two it is — this only says so. A warning
+ * The server decides which of those two it is. This only says so. A warning
  * is not what keeps the rule.
  */
 export function RemoveWithDependants({
@@ -32,7 +32,7 @@ export function RemoveWithDependants({
 }) {
     /*
      * The panel this sits in is keyed to the row being edited, so picking
-     * another row — or saving, which renames the keys — gives React a brand
+     * another row (or saving, which renames the keys) gives React a brand
      * new modal element. Preline wired itself to the old one and would not
      * know about this one, leaving a button that does nothing at all.
      */

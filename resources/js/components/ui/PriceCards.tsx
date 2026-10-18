@@ -25,18 +25,18 @@ import {
  *
  * Which way of paying is cheapest, what it buys, and when the money is
  * wanted are the questions somebody actually brings to a schedule of
- * fees — and a grid of boxes answers them last. Columns side by side
+ * fees, and a grid of boxes answers them last. Columns side by side
  * answer them in that order, which is also how a family will be shown
  * this on the admission form.
  *
  * Nothing a plan is not charged for is listed in its column. Absence is
  * the message, the same way a cheaper subscription simply lacks what a
- * dearer one has — and how many are missing is said at the foot, so it
+ * dearer one has, and how many are missing is said at the foot, so it
  * still cannot be overlooked.
  *
  * A thing that comes in sizes is one line with the size underneath it,
  * not a line per size: a family buys one uniform. Picking a size prices
- * that line, and every column at once — the size chosen is the family's,
+ * that line, and every column at once, because the size chosen is the family's,
  * not the payment plan's, so comparing plans means comparing them on the
  * same choices.
  *
@@ -144,7 +144,7 @@ function PlanColumn({
         <div className="bg-card flex flex-col">
             {/*
              * The heads are a band of their own so the eye can run across
-             * the prices without the lists getting in the way — and every
+             * the prices without the lists getting in the way, and every
              * one is the same height, badge or no badge, so that band is a
              * straight line rather than a ragged one.
              */}

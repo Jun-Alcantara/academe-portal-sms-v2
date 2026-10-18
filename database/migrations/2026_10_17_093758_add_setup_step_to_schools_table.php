@@ -29,7 +29,7 @@ return new class extends Migration
              *
              * Null covers two different things, told apart by setup_step:
              * "has not chosen yet", and "chose to start from scratch". Not a
-             * cascade — a template the Super Admin removes must leave the
+             * cascade, because a template the Super Admin removes must leave the
              * schools that used it completely alone, which is the whole point
              * of copying rather than referencing.
              */

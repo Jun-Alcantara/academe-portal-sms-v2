@@ -2,8 +2,8 @@ import { useState, type InputHTMLAttributes } from 'react';
 import { singleLineClasses } from './Field';
 
 /**
- * Money is kept as whole centavos everywhere in SMS v2 — PHP 500.50 is
- * 50050 — because adding and splitting pesos written as decimals drifts by
+ * Money is kept as whole centavos everywhere in SMS v2 (PHP 500.50 is
+ * 50050) because adding and splitting pesos written as decimals drifts by
  * a fraction of a centavo, and a fee that is one centavo out is a fee
  * somebody has to explain.
  *
@@ -56,7 +56,7 @@ type MoneyInputProps = Omit<
     onChange: (centavos: number) => void;
     /**
      * What an emptied field means, where it means something other than
-     * zero. Given this, clearing the box calls it instead of reporting 0 —
+     * zero. Given this, clearing the box calls it instead of reporting 0,
      * which is how a price list says "not charged" as against "charged
      * nothing". Left off, an empty field is zero.
      */
@@ -103,7 +103,7 @@ export function MoneyInput({
                     const centavos = pesosToCentavos(next);
 
                     // Nothing is reported while it does not read as an
-                    // amount — the field keeps showing what was typed, and
+                    // amount. The field keeps showing what was typed, and
                     // the last good value stands until it does.
                     if (centavos !== null) {
                         onChange(centavos);
@@ -113,15 +113,15 @@ export function MoneyInput({
                  * Everything selected, so typing replaces rather than
                  * inserts. A price shows 0.00 before anyone touches it, and
                  * clicking into the middle of that turns "700" into
-                 * "0700.00" — which is what the hand expects to type and
+                 * "0700.00", which is what the hand expects to type and
                  * not at all what it means.
                  */
                 onFocus={(event) => event.target.select()}
                 onBlur={(event) => {
                     setTyped(null);
 
-                    // An empty field means something rather than nothing-yet
-                    // — zero by default, or whatever onBlank says where a
+                    // An empty field means something rather than nothing-yet:
+                    // zero by default, or whatever onBlank says where a
                     // blank is its own answer. Either way the save stands.
                     if (pesosToCentavos(event.target.value) === null) {
                         onBlank ? onBlank() : onChange(0);

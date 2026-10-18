@@ -57,8 +57,8 @@ export function GradeLevelGroupList({
  * One row of the list: the group, and the stretch of levels it covers.
  *
  * The range matters here in a way a count would not. Editing happens one
- * group at a time, so this is what keeps the whole sequence — Grade 6 into
- * Grade 7 — readable without opening each group in turn.
+ * group at a time, so this is what keeps the whole sequence (Grade 6 into
+ * Grade 7) readable without opening each group in turn.
  */
 function GroupSummary({
     row,
@@ -81,7 +81,7 @@ function GroupSummary({
             <span className="text-foreground block truncate text-sm">
                 {row.name.trim() === '' ? 'New group' : row.name}
                 {/* Errors live on the panel, which may be showing another
-                    group entirely — so the list has to say where to look. */}
+                    group entirely, so the list has to say where to look. */}
                 {hasError && <span className="text-destructive ms-1">•</span>}
             </span>
             <span className="text-muted-foreground block truncate text-xs">{range(row)}</span>

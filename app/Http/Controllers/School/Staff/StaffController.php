@@ -119,7 +119,7 @@ class StaffController extends Controller
     }
 
     /**
-     * Change a staff member's name, or — before they have joined — their
+     * Change a staff member's name, or (before they have joined) their
      * email. A new email gets a new link, and the old one stops working, so a
      * mistyped address is fixed rather than left with a live link in it.
      */

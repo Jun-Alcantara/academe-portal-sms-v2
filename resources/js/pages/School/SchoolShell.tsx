@@ -10,7 +10,7 @@ import type { SchoolMenuItem } from '@/types/inertia';
  * the school is set up.
  *
  * The school comes from the props shared with every page, so no screen has
- * to be told which one it is on. The menu's addresses come from there too —
+ * to be told which one it is on. The menu's addresses come from there too,
  * built by the server, the same as every other link here, because nothing in
  * this codebase writes an address itself. While setup is unfinished the
  * server sends no menu, and AppShell draws no sidebar at all.
@@ -68,7 +68,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
 
 /**
  * Whether a page belongs to a menu entry: the entry's own page, or anything
- * beneath it — one staff member's page still lights up Staff. The dashboard
+ * beneath it, so one staff member's page still lights up Staff. The dashboard
  * sits at the root, so it only ever matches itself.
  */
 function isUnder(path: string, entry: string): boolean {

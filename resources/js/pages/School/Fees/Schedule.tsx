@@ -43,13 +43,13 @@ interface Props {
 }
 
 /**
- * What each grade level pays for, and how much, in one school year — the
+ * What each grade level pays for, and how much, in one school year: the
  * schedule of fees, which is what Philippine schools already call this.
  * There are no dates in it despite the name.
  *
  * The school builds each grade level's list: it adds the things that
  * level actually pays for, so Nursery simply has no PE Uniform row.
- * Then a price for each way of paying, every one of them typed — cash
+ * Then a price for each way of paying, every one of them typed. Cash
  * costing less than monthly is a thing schools do, so nothing here works
  * one price out from another.
  *
@@ -97,7 +97,7 @@ export default function Schedule({
                 <h1 className="text-foreground text-xl font-semibold">Schedule of fees</h1>
                 <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
                     What each grade level pays for this school year, and how much. Add only what
-                    that level is actually charged — Nursery need not pay for a PE uniform — then
+                    that level is actually charged (Nursery need not pay for a PE uniform), then
                     type a price for each way of paying.
                 </p>
             </div>
@@ -138,7 +138,7 @@ export default function Schedule({
                                 title={`Copy the prices from ${copyFrom.name}?`}
                             >
                                 Every grade level&rsquo;s list and every price lands exactly as it
-                                was last year &mdash; nothing is raised for you. It replaces
+                                was last year. Nothing is raised for you. It replaces
                                 whatever is here now, and each one is still worth checking.
                             </CopyPreviousYear>
                         </div>

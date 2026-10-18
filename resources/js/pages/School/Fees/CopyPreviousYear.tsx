@@ -12,7 +12,7 @@ import { Alert, Button } from '@/components/ui';
  * still the school's to read.
  *
  * Shown only when there is a year behind this one with something to take,
- * which the server decides — a school's first year never sees it.
+ * which the server decides. A school's first year never sees it.
  *
  * The wording is the screen's, because what is being copied is the screen's
  * business: a date moved on a year is not the same promise as a price

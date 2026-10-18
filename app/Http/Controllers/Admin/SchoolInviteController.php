@@ -23,13 +23,13 @@ class SchoolInviteController extends Controller
         /*
          * Once someone has accepted, there is nothing left to invite them to.
          * A fresh link would only lead to a page that tries to create a second
-         * account on an email the system already holds — a dead end discovered
+         * account on an email the system already holds: a dead end discovered
          * by the person who followed it, not by whoever sent it.
          */
         if ($school->admin !== null) {
             return back()->with(
                 'status',
-                "{$school->name} already has a school admin — {$school->admin->name} accepted the invite."
+                "{$school->name} already has a school admin. {$school->admin->name} accepted the invite."
             );
         }
 

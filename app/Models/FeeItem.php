@@ -11,13 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One kind of charge a school makes — Tuition, Books, Uniform.
+ * One kind of charge a school makes, such as Tuition, Books, Uniform.
  *
  * Written down once and reused every school year; only its price changes,
  * and that lives on the schedule of fees rather than here.
  *
  * Not arranged by hand. A school's fee items run to hundreds, and an order
- * nobody can hold in their head is not an order — so they read A to Z
+ * nobody can hold in their head is not an order, so they read A to Z
  * inside their group, and finding one is what the search box is for.
  *
  * A fee item is never deleted out from under a price list or a student. One
@@ -59,7 +59,7 @@ class FeeItem extends Model
     }
 
     /**
-     * The items a school can still choose — everything not hidden.
+     * The items a school can still choose: everything not hidden.
      *
      * Asked for explicitly rather than applied as a global scope: a hidden
      * item must still resolve when something already points at it, and a

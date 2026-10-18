@@ -48,7 +48,7 @@ class LoginRequest extends FormRequest
      * The school is part of the credentials rather than a test run afterwards.
      * Anything else would sign the person in first and out again, which leaves
      * a real session open for the length of the request, and would report a
-     * different failure for an account that exists at another school — which
+     * different failure for an account that exists at another school, which
      * is itself something worth not telling a stranger.
      *
      * A Super Admin cannot get in here either: their school_id is null, so it

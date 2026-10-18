@@ -25,7 +25,7 @@ export function usePaymentPlanDrafts(plans: PaymentPlanProp[], saveUrl: string) 
 
     /*
      * The server answers a refused save with errors keyed by where each
-     * plan sat in what was sent — plans.2.payments.1.name. That tells us
+     * plan sat in what was sent, such as plans.2.payments.1.name. That tells us
      * nothing on its own, so the order sent is kept beside them.
      */
     const [errors, setErrors] = useState<Record<string, string>>({});

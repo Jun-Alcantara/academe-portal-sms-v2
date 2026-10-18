@@ -16,7 +16,7 @@ class SaveScheduleOfFeesRequest extends FormRequest
      * is on, what it is, and what it now costs on each plan.
      *
      * Flat rather than nested by grade level, because that is what
-     * changed — a handful of rows scattered across the year, not a grade
+     * changed: a handful of rows scattered across the year, not a grade
      * level rewritten. A nested shape would have to send whole grade
      * levels to carry one edited price.
      *
@@ -29,7 +29,7 @@ class SaveScheduleOfFeesRequest extends FormRequest
      *
      * A price is nullable on purpose: nothing there means this grade level
      * is not charged for that thing on that plan, which is a real answer
-     * and not an unfinished one. Zero is a different answer — charged, and
+     * and not an unfinished one. Zero is a different answer: charged, and
      * the charge is nothing.
      *
      * Money is whole centavos, so an integer. A price with a decimal point

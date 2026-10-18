@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * Sections, in the wizard and on the screen that comes after it.
  *
- * The step can be skipped, so the screen is not a convenience — without it a
+ * The step can be skipped, so the screen is not a convenience. Without it a
  * school that skipped would have no way to ever add one.
  */
 class SchoolSectionsTest extends TestCase
@@ -151,7 +151,7 @@ class SchoolSectionsTest extends TestCase
 
         $rizalId = $this->within($school, fn () => Section::where('name', 'Rizal')->value('id'));
 
-        // Rizal renamed, Bonifacio left out — which is how removing works.
+        // Rizal renamed, Bonifacio left out, which is how removing works.
         $this->actingAs($admin)->post($school->url('sections'), [
             'sections' => [['id' => $rizalId, 'grade_level_id' => $grade7, 'name' => 'Mabini']],
         ]);

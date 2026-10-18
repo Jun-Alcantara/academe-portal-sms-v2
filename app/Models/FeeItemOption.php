@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One priced choice within a fee item — Uniform: Small, Medium, Large.
+ * One priced choice within a fee item, such as Uniform: Small, Medium, Large.
  *
  * The price is in whole centavos, never pesos: 50000 is PHP 500.00. See the
  * fee setup migration for why every amount in SMS v2 is stored this way.

@@ -2,7 +2,7 @@ export interface PriceGridRow {
     key: string;
     label: string;
     /**
-     * The choice this row is for — "Medium" — shown in a column of its
+     * The choice this row is for (such as "Medium"), shown in a column of its
      * own. Rows sharing a groupKey are one thing in several sizes, so
      * the name is written once and the choices distinguish them.
      */
@@ -12,7 +12,7 @@ export interface PriceGridRow {
      * is merged down the column. Left off, every row stands alone.
      */
     groupKey?: string;
-    /** A second line under the label — a group, a note. */
+    /** A second line under the label, such as a group or a note. */
     note?: string;
     /**
      * Whether this is spread across the plan's payments. A fee item paid
@@ -22,7 +22,7 @@ export interface PriceGridRow {
      */
     splitAcrossPayments?: boolean;
     /**
-     * What an empty cell on this row shows instead of a dash — a price
+     * What an empty cell on this row shows instead of staying blank: a price
      * this row would take if the school wanted it. Greyed, like any
      * placeholder, and worth nothing until somebody types it.
      */
@@ -65,7 +65,7 @@ export interface PriceTotal {
  *
  * NOT the sum of every row, which is the obvious answer and the wrong
  * one. A thing that comes in sizes is several rows, and a student buys
- * one of them — adding Medium and Large together charges for two
+ * one of them, so adding Medium and Large together charges for two
  * uniforms. So each group of sizes contributes its cheapest to the low
  * end and its dearest to the high, and what comes back is a range.
  *
@@ -100,7 +100,7 @@ export function columnTotal(
 
 /**
  * What one payment of an amount works out at, or null where there is
- * nothing to work out — paid in full, or not charged at all.
+ * nothing to work out: paid in full, or not charged at all.
  *
  * Rounded to the nearest centavo, so the payments will not always add
  * back up to the amount exactly. This is a figure to read, not one
@@ -206,7 +206,7 @@ export function firstChoices(rows: PriceGridRow[]): ChosenOptions {
  * size standing for the rest.
  *
  * Filtering here rather than teaching every total and schedule about
- * choices — once the other sizes are gone, adding up what is left is
+ * choices. Once the other sizes are gone, adding up what is left is
  * the same job it always was.
  */
 export function chosenRows(rows: PriceGridRow[], chosen: ChosenOptions): PriceGridRow[] {
@@ -221,7 +221,7 @@ export function chosenRows(rows: PriceGridRow[], chosen: ChosenOptions): PriceGr
  * An amount shared out over a number of payments, to the centavo.
  *
  * Dividing and rounding leaves the payments not adding back up to what
- * was divided — ten shares of PHP 12,210.55 are PHP 1,221.055 each, and
+ * was divided. Ten shares of PHP 12,210.55 are PHP 1,221.055 each, and
  * ten of anything rounded from that is five centavos out. So the odd
  * centavos are handed to the earliest payments, one each, until there
  * are none left. The list always sums to exactly what went in.

@@ -12,7 +12,7 @@ interface IndexProps {
 
 /**
  * Everyone who works at the school, their roles, and whether they can sign
- * in. Nobody is ever removed from this list — a deactivated account stays,
+ * in. Nobody is ever removed from this list. A deactivated account stays,
  * because its name is on everything it did.
  */
 export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {

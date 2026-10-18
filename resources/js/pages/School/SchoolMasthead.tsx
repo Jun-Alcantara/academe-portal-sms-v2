@@ -8,7 +8,7 @@ interface SchoolMastheadProps {
  * A school's logo and name above a signed-out screen.
  *
  * Shared by the sign-in and invite screens so a school is recognisable
- * before anyone has signed in — which is the whole point of giving each one
+ * before anyone has signed in, which is the whole point of giving each one
  * an address of its own.
  */
 export function SchoolMasthead({ schoolName, logoUrl, tagline }: SchoolMastheadProps) {

@@ -42,7 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 /*
-                 * Only what a screen actually draws — a name and an email for
+                 * Only what a screen actually draws: a name and an email for
                  * the top bar. The whole user is not shared: it would put
                  * every column the model gains, now and later, into the HTML
                  * of every page, where anyone can read it.
@@ -66,7 +66,7 @@ class HandleInertiaRequests extends Middleware
             ],
 
             /*
-             * One-off messages after an action — "the school was created".
+             * One-off messages after an action, such as "the school was created".
              * A closure, so it is read at render time, after the controller
              * that set it has run.
              */
@@ -96,8 +96,8 @@ class HandleInertiaRequests extends Middleware
      * links straight back to the wizard.
      *
      * Each item is asked the same question its route asks, so the menu only
-     * offers what the person can open. Hiding a link is not the protection —
-     * the route refuses on its own — it just stops the menu lying.
+     * offers what the person can open. Hiding a link is not the protection,
+     * since the route refuses on its own. It just stops the menu lying.
      *
      * @return list<array{key: string, href: string}>|null
      */

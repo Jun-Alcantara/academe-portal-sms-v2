@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
  * How much surface a row carries.
  *
  * Cards stand alone on a page. Flat rows sit inside something that is already
- * a surface — a card, a panel — where giving each row its own ring stacks
+ * a surface (a card, a panel), where giving each row its own ring stacks
  * boxes inside boxes and the eye loses which level it is on.
  */
 type Tone = 'card' | 'flat';
@@ -16,7 +16,7 @@ const tones: Record<Tone, { row: string; selected: string; resting: string }> = 
         resting: 'bg-card ring-card-line',
     },
     /*
-     * The current row is marked by its background alone — no edge, no ring.
+     * The current row is marked by its background alone, with no edge and no ring.
      * A faint wash was too quiet to find at a glance, so the tint carries
      * enough weight to be seen without a second device helping it.
      */
@@ -29,7 +29,7 @@ const tones: Record<Tone, { row: string; selected: string; resting: string }> = 
 
 interface ReorderableListProps<T> {
     items: T[];
-    /** Stable key per row. Index will not do — rows move. */
+    /** Stable key per row. Index will not do, because rows move. */
     itemKey: (item: T) => string;
     /** Called with the whole list in its new order. */
     onReorder: (items: T[]) => void;

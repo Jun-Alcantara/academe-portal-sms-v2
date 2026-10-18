@@ -182,7 +182,7 @@ class CreateSchoolTest extends TestCase
 
     public function test_an_email_already_used_by_any_account_is_refused(): void
     {
-        // Not just this school's accounts — every account in the system has
+        // Not just this school's accounts: every account in the system has
         // its own email, staff and guardians alike.
         User::factory()->create(['email' => 'principal@example.com']);
 

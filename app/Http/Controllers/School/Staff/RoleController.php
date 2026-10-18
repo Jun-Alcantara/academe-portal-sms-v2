@@ -21,7 +21,7 @@ use Spatie\Permission\Models\Role;
 /**
  * A school's roles: the list, and creating, changing and removing one.
  *
- * The School Admin's alone — the routes say so — because changing a role
+ * The School Admin's alone (the routes say so) because changing a role
  * changes what everyone holding it can do at once. School Admin itself is
  * listed but never editable: it holds everything, always, so a school can
  * never lock itself out.
@@ -96,7 +96,7 @@ class RoleController extends Controller
      *
      * The screen has already said how many people that is. They keep every
      * other role they have, and each of them gets a line in the staff history
-     * saying who removed it — the role is gone, but the record of who had it
+     * saying who removed it. The role is gone, but the record of who had it
      * is not.
      */
     public function destroy(Request $request, Role $role): RedirectResponse

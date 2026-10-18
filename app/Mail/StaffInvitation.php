@@ -13,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
  * The email that invites a staff member into their school.
  *
  * Carries the one and only plain copy of the invite token, like the school
- * admin's invite: only its hash is stored. No password is set or sent — the
+ * admin's invite: only its hash is stored. No password is set or sent. The
  * person chooses their own on the page the link opens.
  */
 class StaffInvitation extends Mailable

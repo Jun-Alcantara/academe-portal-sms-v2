@@ -18,8 +18,8 @@ class School extends Model
 {
     /**
      * The role that runs a school. It holds every permission inside its own
-     * school and cannot be edited or removed — see the Gate::before bypass in
-     * AppServiceProvider. The ready-made roles beside it are in StarterRole.
+     * school and cannot be edited or removed (see the Gate::before bypass in
+     * AppServiceProvider). The ready-made roles beside it are in StarterRole.
      */
     public const ADMIN_ROLE = 'School Admin';
 
@@ -98,7 +98,7 @@ class School extends Model
     /**
      * The school year everything is currently happening in.
      *
-     * There is only ever one — the database will not hold two — so this is a
+     * There is only ever one (the database will not hold two), so this is a
      * HasOne even though the underlying relation is a list.
      *
      * @return HasOne<SchoolYear, $this>
@@ -117,7 +117,7 @@ class School extends Model
     }
 
     /**
-     * What the school charges for, A to Z. Not arranged by hand — see the
+     * What the school charges for, A to Z. Not arranged by hand; see the
      * note on FeeItem.
      *
      * Hidden items are included. Anywhere a school is choosing a fee item
@@ -286,7 +286,7 @@ class School extends Model
      * or null while nobody has.
      *
      * Looked up by role rather than taken as the oldest account, because a
-     * school can have staff — and a second School Admin — of its own. Read
+     * school can have staff, and a second School Admin, of its own. Read
      * straight from the role tables rather than through Spatie, whose
      * relations filter by the team of the current request, and the Super
      * Admin's address has none.

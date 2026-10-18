@@ -68,7 +68,7 @@ export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: I
             key: 'created',
             header: 'Created',
             cell: (school) => (
-                <span className="text-muted-foreground text-sm">{school.createdAt ?? '—'}</span>
+                <span className="text-muted-foreground text-sm">{school.createdAt ?? 'Not set'}</span>
             ),
         },
         {

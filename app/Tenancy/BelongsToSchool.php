@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * reads but lets writes through unmarked is the quiet version of the same
  * leak, because the record is then invisible to everyone, including its owner.
  *
- * The scope is inert when no school is set — on the Super Admin's address,
- * in the console and in queued jobs — so those see every school, which is
+ * The scope is inert when no school is set (on the Super Admin's address,
+ * in the console and in queued jobs), so those see every school, which is
  * what the Super Admin is for.
  */
 trait BelongsToSchool

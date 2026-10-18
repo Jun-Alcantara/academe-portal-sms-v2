@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
  * grade level's list, a thing taken off it, and a price moved.
  *
  * Only what changed. A year's price lists run to hundreds of numbers
- * across a dozen grade levels and the screen holds all of them at once —
- * sending the lot back would rewrite rows nobody has looked at, and the
+ * across a dozen grade levels and the screen holds all of them at once.
+ * Sending the lot back would rewrite rows nobody has looked at, and the
  * Save button could not honestly say what it was about to do.
  *
  * A BLANK PRICE IS A PRICE DELETED, not a zero. It means this grade level
@@ -130,7 +130,7 @@ class SaveScheduleOfFees
 
     /**
      * Whether this grade level takes it in full at enrollment. Left alone
-     * when the screen did not say — a row sent only for a price keeps
+     * when the screen did not say: a row sent only for a price keeps
      * whatever it already had.
      *
      * @return int 1 if the mark changed, 0 otherwise

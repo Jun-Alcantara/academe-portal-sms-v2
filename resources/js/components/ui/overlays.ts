@@ -6,7 +6,7 @@
  * cover: a box that should stay open when the server refuses what was in
  * it, and close only when it does not.
  *
- * Reached through Preline's own collection rather than a global helper —
+ * Reached through Preline's own collection rather than a global helper.
  * Preline 4 ships no `window.HSOverlay`, so a call to it fails silently
  * and the box simply never closes.
  */

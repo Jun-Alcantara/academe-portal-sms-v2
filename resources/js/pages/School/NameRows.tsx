@@ -3,7 +3,7 @@ import { PlusIcon, TrashIcon } from './icons';
 import { newRow, removeRow, replaceRow, type Row } from './rows';
 
 /**
- * A reorderable list of things that are only a name — terms, grade levels,
+ * A reorderable list of things that are only a name: terms, grade levels,
  * the payments a plan splits into.
  *
  * Flat rows on purpose. These always sit inside a card, and giving each one

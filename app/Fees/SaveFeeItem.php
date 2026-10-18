@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * longer carries is removed.
  *
  * Nothing here sets a place in the list. Fee items read A to Z inside
- * their group — see the migration that dropped the column.
+ * their group; see the migration that dropped the column.
  */
 class SaveFeeItem
 {

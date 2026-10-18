@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
  * saved on its own, without carrying the name and email along with it.
  *
  * Nobody has to have one. Taking it away is a real action with its own
- * address, and what it leaves behind is the person's initials — never a
+ * address, and what it leaves behind is the person's initials, never a
  * missing picture.
  */
 class StaffAvatarController extends Controller
@@ -33,7 +33,7 @@ class StaffAvatarController extends Controller
 
         /*
          * The new file is stored before the old one is forgotten, and the old
-         * one deleted only once the record points at the new one — the same
+         * one deleted only once the record points at the new one, the same
          * order a school's logo is replaced in. A record holding a path to a
          * file that is gone shows a broken picture on every screen it is on.
          */

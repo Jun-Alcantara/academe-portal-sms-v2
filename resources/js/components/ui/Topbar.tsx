@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 interface TopbarProps {
     /** The name or logo at the far left. */
     brand: ReactNode;
-    /** The far right of the bar — usually the account menu. */
+    /** The far right of the bar, usually the account menu. */
     right?: ReactNode;
     /** Leave out when there is no side menu for the bar to drive. */
     onToggleMenu?: () => void;

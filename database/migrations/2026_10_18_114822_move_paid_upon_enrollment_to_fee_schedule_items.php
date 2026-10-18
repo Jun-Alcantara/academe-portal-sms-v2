@@ -37,7 +37,7 @@ return new class extends Migration
 
     /**
      * Back onto the fee item, marked wherever any grade level had it
-     * marked. Lossy by nature — one tick cannot hold what several did.
+     * marked. Lossy by nature, because one tick cannot hold what several did.
      */
     public function down(): void
     {

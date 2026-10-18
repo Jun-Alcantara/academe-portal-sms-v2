@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A named group of terms a school teaches in — "Quarters" holding Q1 to Q4,
+ * A named group of terms a school teaches in, such as "Quarters" holding Q1 to Q4,
  * or "Semesters" holding 1st Sem, 2nd Sem and Summer.
  *
  * Set up once and reused every school year. It carries no dates: only a

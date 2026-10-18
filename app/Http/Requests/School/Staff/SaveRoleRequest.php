@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * A role's name and the permissions ticked on it, for creating or changing
- * one. Only the School Admin gets here — the route says so.
+ * one. Only the School Admin gets here; the route says so.
  */
 class SaveRoleRequest extends FormRequest
 {

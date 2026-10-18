@@ -22,7 +22,7 @@ interface Props extends WizardProps {
  * Step six, and the only one that can be skipped.
  *
  * A school that has not decided its sections yet should not be held out of
- * its own system over it — and it can add them later on the sections screen,
+ * its own system over it, and it can add them later on the sections screen,
  * which is the same editor as this one.
  */
 export default function Sections({ schoolYearName, gradeLevels, sections, ...wizard }: Props) {
@@ -48,7 +48,7 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
                 }}
             >
                 <Alert tone="info" title={`Sections for ${schoolYearName}`}>
-                    Advisers are not picked here — nobody has been invited to your school yet. You
+                    Advisers are not picked here because nobody has been invited to your school yet. You
                     can set them once your teachers have accounts, and you can come back and add
                     sections at any time.
                 </Alert>

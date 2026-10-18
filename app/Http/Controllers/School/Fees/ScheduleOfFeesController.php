@@ -22,19 +22,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * What each grade level pays for, and how much, in one school year — the
+ * What each grade level pays for, and how much, in one school year: the
  * schedule of fees.
  *
  * A table per grade level, and the school builds each one: it adds the
  * things that grade level actually pays for, so Nursery has no PE Uniform
  * row rather than an empty one. Then a column for every way of paying,
- * and every price typed — cash costing less than monthly is a thing
+ * and every price typed, because cash costing less than monthly is a thing
  * schools do, and nothing here works one price out from another.
  *
  * Every grade level of the year is sent at once rather than a page at a
  * time. It is some hundreds of numbers, which is a small payload, and it
  * is what lets the school move between Grade 1 and Grade 10 comparing
- * them without a round trip each way — and what lets one Save write the
+ * them without a round trip each way, and what lets one Save write the
  * lot.
  */
 class ScheduleOfFeesController extends Controller
@@ -66,7 +66,7 @@ class ScheduleOfFeesController extends Controller
 
             // Everything a grade level could be made to pay for, which
             // is what the Add button chooses from. A fee item with priced
-            // choices appears once per choice — see ScheduleRows.
+            // choices appears once per choice; see ScheduleRows.
             'addable' => $this->rows->forSchool($school),
 
             /*
@@ -113,7 +113,7 @@ class ScheduleOfFeesController extends Controller
 
             /*
              * Whether last year has prices worth copying. A school's first
-             * year has no year before it, so the offer is never made — an
+             * year has no year before it, so the offer is never made. An
              * action that cannot do anything is worse than no action.
              */
             'copyFrom' => $schoolYear === null ? null : $this->copyFrom($school, $schoolYear),
@@ -141,7 +141,7 @@ class ScheduleOfFeesController extends Controller
      *
      * Pressed, never automatic. What lands is last year's numbers, and
      * what the school charges more for this year is still the school's to
-     * type — a figure that raised itself would be a figure nobody decided.
+     * type. A figure that raised itself would be a figure nobody decided.
      */
     public function copy(Request $request): RedirectResponse
     {
@@ -263,7 +263,7 @@ class ScheduleOfFeesController extends Controller
      * Added and removed are said out loud rather than folded into the
      * prices, because changing what a grade level pays for at all is a
      * bigger thing than changing what it costs. A price cleared is said
-     * too, for the same reason — it stops a charge.
+     * too, for the same reason: it stops a charge.
      *
      * @param  array{added: int, removed: int, priced: int, cleared: int, marked: int}  $counts
      */

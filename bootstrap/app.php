@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
          *
          * Named by the contract, not by Laravel's Authenticate class: the
          * priority list is written in contracts, and a concrete class name
-         * is simply not found in it — the call then does nothing at all, and
+         * is simply not found in it. The call then does nothing at all, and
          * silently, which is a quiet way to lose an afternoon.
          */
         $middleware->prependToPriorityList(
@@ -56,7 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
          *
          * Which address the request came in on decides. ResolveSchool has
          * already run by this point on a school's address, so the current
-         * school being set is exactly the question "is this a school?" —
+         * school being set is exactly the question "is this a school?",
          * asked once, in one place, rather than re-parsed from the host here.
          *
          * Both go through named routes, and the school ones carry no domain,
@@ -79,8 +79,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         /*
          * A signed-in staff member opening a school page their roles do not
-         * allow — a refresh after their roles changed, an old link, a
-         * bookmark — is taken to the dashboard and told why, rather than
+         * allow (a refresh after their roles changed, an old link, a
+         * bookmark) is taken to the dashboard and told why, rather than
          * left on a bare error page with nowhere to go. The dashboard needs
          * no permission, so this can never loop.
          *

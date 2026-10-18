@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Keeps a school admin to the part of setup they have actually reached.
  *
- * Two things are refused here. A step further on than the one being worked on
- * — typing your way to the school year before any grade levels exist would
+ * Two things are refused here. A step further on than the one being worked on,
+ * because typing your way to the school year before any grade levels exist would
  * reach a screen with nothing to fill in and a save that could not succeed.
  * And any step at all once setup is finished: the wizard is a one-time thing,
  * and a school that is already open has no business being walked through

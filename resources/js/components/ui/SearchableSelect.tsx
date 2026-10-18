@@ -26,7 +26,7 @@ interface SearchableSelectProps {
 }
 
 /**
- * A dropdown you can type into, for lists too long to scan — sections,
+ * A dropdown you can type into, for lists too long to scan: sections,
  * students, payment methods, the address pickers.
  *
  * Written in React rather than wired to Preline's advanced select: that one

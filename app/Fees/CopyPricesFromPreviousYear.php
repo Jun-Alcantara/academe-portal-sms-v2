@@ -18,10 +18,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Pressed by the school, never happening on its own, and the prices land
  * exactly as they were. What the school charges more for this year is for
- * the school to say — a figure that raised itself would be a figure
+ * the school to say. A figure that raised itself would be a figure
  * nobody decided.
  *
- * It replaces whatever is there. Half-copying — filling only the gaps —
+ * It replaces whatever is there. Half-copying (filling only the gaps)
  * would leave a year that is part last year's and part this year's with
  * no way to tell which is which. The same rule as the due dates.
  *
@@ -35,7 +35,7 @@ class CopyPricesFromPreviousYear
 
     /**
      * The year before this one: the latest year that started before it did.
-     * Status is deliberately not consulted — a closed year is exactly the
+     * Status is deliberately not consulted, because a closed year is exactly the
      * one worth copying from.
      */
     public function previousYear(School $school, SchoolYear $schoolYear): ?SchoolYear

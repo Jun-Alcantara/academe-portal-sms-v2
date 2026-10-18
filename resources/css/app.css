@@ -1,10 +1,10 @@
 @import 'tailwindcss';
 
-/* Preline UI — component behaviour */
+/* Preline UI: component behaviour */
 @source '../../node_modules/preline/dist/*.js';
 @import '../../node_modules/preline/variants.css';
 
-/* Preline UI — colour tokens.
+/* Preline UI: colour tokens.
    theme.css holds the default palette and the dark values under `.dark`.
    Each named file below adds one scheme under [data-theme="theme-<name>"],
    with its own dark values under [data-theme="theme-<name>"].dark.
@@ -40,7 +40,7 @@
 }
 
 /* Jumping to a group from the showcase nav glides instead of snapping.
-   Skipped for anyone who has asked their system for less motion — for some
+   Skipped for anyone who has asked their system for less motion. For some
    people a sliding page is what triggers nausea. */
 @media (prefers-reduced-motion: no-preference) {
     html {

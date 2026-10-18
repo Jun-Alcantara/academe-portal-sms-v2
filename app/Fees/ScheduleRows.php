@@ -8,11 +8,11 @@ use App\Models\School;
 use Illuminate\Support\Collection;
 
 /**
- * Everything a grade level could be made to pay for — the list the Add
+ * Everything a grade level could be made to pay for: the list the Add
  * button chooses from.
  *
- * Not simply the fee items. A fee item that has priced choices — Uniform:
- * Small, Medium, Large — already costs three different amounts before a
+ * Not simply the fee items. A fee item that has priced choices (Uniform:
+ * Small, Medium, Large) already costs three different amounts before a
  * grade level is involved, and a student taking a Medium is charged the
  * Medium price. So it joins a grade level as a row per option, and each
  * row opens carrying the price the fee items screen gave it.
@@ -77,8 +77,8 @@ class ScheduleRows
     /**
      * The items worth offering: everything the school has not hidden.
      *
-     * A hidden item stays on whatever grade level lists already carry it —
-     * that is what hiding is for — but is never offered to a new one.
+     * A hidden item stays on whatever grade level lists already carry it,
+     * since that is what hiding is for, but is never offered to a new one.
      *
      * @return Collection<int, FeeItem>
      */
@@ -120,7 +120,7 @@ class ScheduleRows
             /*
              * What the fee items screen says this option costs. The row
              * opens with it already in every column, so adding a Uniform
-             * is one click rather than three numbers — and the school
+             * is one click rather than three numbers, and the school
              * edits from there.
              */
             'suggestedCentavos' => $option->price_centavos,

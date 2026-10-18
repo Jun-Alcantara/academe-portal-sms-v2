@@ -13,8 +13,8 @@ import {
  * and the schedule of when it falls due.
  *
  * Apart from the column that arranges them because they are two
- * different readings of the same prices — what you are paying for, and
- * when you are paying it — and together they made one file nobody could
+ * different readings of the same prices (what you are paying for, and
+ * when you are paying it), and together they made one file nobody could
  * hold in their head.
  */
 
@@ -35,7 +35,7 @@ export function PriceLines({
     /**
      * What makes this list's radio ids and groups unique. The same sizes
      * are offered in every plan's column, and radios sharing a name are
-     * one set — so without it, picking Large under Monthly would unpick
+     * one set, so without it, picking Large under Monthly would unpick
      * Medium under Cash rather than changing both.
      */
     scope?: string;
@@ -44,8 +44,8 @@ export function PriceLines({
     onChoose?: (groupKey: string, rowKey: string) => void;
     /**
      * Whether to total the list. Worth saying where a column is split in
-     * two — what is wanted at enrollment and what is spread are two
-     * different sums — and noise where the column is the whole of it and
+     * two, because what is wanted at enrollment and what is spread are two
+     * different sums. It is noise where the column is the whole of it and
      * the head already says the total.
      */
     withTotal?: boolean;
@@ -78,7 +78,7 @@ export function PriceLines({
                                     {row.option && choices === null && (
                                         <span className="text-muted-foreground">
                                             {' '}
-                                            — {row.option}
+                                            ({row.option})
                                         </span>
                                     )}
                                 </span>
@@ -142,7 +142,7 @@ export function PriceLines({
  *
  * The amounts are shared out to the centavo rather than divided and
  * rounded, so reading down the column adds up to exactly the total above
- * it — see splitEvenly. Where the total depends on which size is chosen,
+ * it (see splitEvenly). Where the total depends on which size is chosen,
  * each payment does too, and both ends are shown.
  *
  * A payment with no date is one nobody has filled in on the due dates

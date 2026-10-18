@@ -75,7 +75,7 @@ function TermSetSummary({
             <span className="text-foreground block truncate text-sm">
                 {row.name.trim() === '' ? 'New set of terms' : row.name}
                 {/* Errors live on the panel, which may be showing another set
-                    entirely — so the list has to say where to look. */}
+                    entirely, so the list has to say where to look. */}
                 {hasError && <span className="text-destructive ms-1">•</span>}
             </span>
             <span className="text-muted-foreground block text-xs">

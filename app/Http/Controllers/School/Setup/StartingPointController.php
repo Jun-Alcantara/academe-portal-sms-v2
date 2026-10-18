@@ -14,7 +14,7 @@ use Inertia\Response;
  *
  * Picking one copies its terms and grade levels into the school, so the two
  * steps after this arrive filled in and only need checking. What is copied
- * belongs to the school from that moment — editing it later changes nothing
+ * belongs to the school from that moment, and editing it later changes nothing
  * for the template or for any other school.
  */
 class StartingPointController extends SetupStepController
@@ -51,7 +51,7 @@ class StartingPointController extends SetupStepController
                 ]),
             /*
              * The answer already given, in the same shape the form sends
-             * back. Empty means nothing has been chosen yet — which is not
+             * back. Empty means nothing has been chosen yet, which is not
              * the same as having chosen to start from scratch.
              */
             'chosen' => match (true) {

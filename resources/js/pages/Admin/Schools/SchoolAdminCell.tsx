@@ -28,7 +28,7 @@ const inviteLabels: Record<InviteState, { tone: 'success' | 'warning' | 'error' 
 };
 
 /**
- * Who runs this school — their name once they have accepted, and until then
+ * Who runs this school: their name once they have accepted, and until then
  * the address the invite went to with how that invite stands.
  */
 export function SchoolAdminCell({ school }: { school: SchoolRow }) {
@@ -42,7 +42,7 @@ export function SchoolAdminCell({ school }: { school: SchoolRow }) {
     }
 
     if (!school.invite) {
-        return <span className="text-muted-foreground text-sm">—</span>;
+        return <span className="text-muted-foreground text-sm">Not invited yet</span>;
     }
 
     const { tone, text } = inviteLabels[school.invite.state];
@@ -67,7 +67,7 @@ export function SchoolAdminCell({ school }: { school: SchoolRow }) {
  */
 export function InviteAction({ school }: { school: SchoolRow }) {
     if (school.admin) {
-        return <span className="text-muted-foreground text-sm">—</span>;
+        return null;
     }
 
     return (

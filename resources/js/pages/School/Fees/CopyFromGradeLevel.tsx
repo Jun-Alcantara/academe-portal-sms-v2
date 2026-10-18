@@ -6,7 +6,7 @@ import type { GradeLevelProp } from './types';
 const COPY_MODAL = 'schedule-copy-from-grade-level';
 
 /**
- * Fill this grade level's list from another one's — rows, prices and
+ * Fill this grade level's list from another one's: rows, prices and
  * paid-on-enrollment ticks.
  *
  * Grade 1 to Grade 6 usually cost the same, so the school prices one of
@@ -26,7 +26,7 @@ export function CopyFromGradeLevel({
     level: GradeLevelProp;
     /** The grade levels with something on their list to copy. */
     sources: (GradeLevelProp & { rowCount: number })[];
-    /** How many rows this grade level has now — what the copy replaces. */
+    /** How many rows this grade level has now, which is what the copy replaces. */
     rowCount: number;
     onCopy: (sourceId: number) => void;
 }) {
@@ -35,8 +35,8 @@ export function CopyFromGradeLevel({
 
     /*
      * Preline only wires up an overlay it finds when it scans the page.
-     * This one appears later than the panel around it — as soon as some
-     * other grade level has a list — so it asks to be wired up itself.
+     * This one appears later than the panel around it (as soon as some
+     * other grade level has a list), so it asks to be wired up itself.
      * Without this the button opens nothing, and says nothing about it.
      */
     usePrelineInit([available, level.id]);
@@ -80,7 +80,7 @@ export function CopyFromGradeLevel({
                         placeholder="Pick a grade level"
                         options={sources.map((source) => ({
                             value: String(source.id),
-                            label: `${source.name} — pays for ${source.rowCount}`,
+                            label: `${source.name}: pays for ${source.rowCount}`,
                         }))}
                         onChange={(event) => setPicked(event.target.value)}
                     />

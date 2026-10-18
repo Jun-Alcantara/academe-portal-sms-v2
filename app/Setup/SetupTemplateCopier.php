@@ -10,7 +10,7 @@ use App\Models\TermSet;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Puts a ready-made setup into a school — by copying it, never by pointing at
+ * Puts a ready-made setup into a school by copying it, never by pointing at
  * it.
  *
  * Copying is the whole design. It is what lets a school rename, reorder and

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * "Schedule of fees" is what Philippine schools already call this, and it
  * is the wording every screen uses. There are no dates in it despite the
- * name — it is a price list.
+ * name. It is a price list.
  *
  * THREE TABLES, because there are three different facts.
  *
@@ -67,8 +67,8 @@ return new class extends Migration
          * One thing this grade level pays for.
          *
          * Either a fee item on its own, or one option of a fee item. A fee
-         * item with options already costs a different amount per option —
-         * Uniform: Small, Medium, Large — and a student taking a Medium is
+         * item with options already costs a different amount per option
+         * (Uniform: Small, Medium, Large), and a student taking a Medium is
          * charged the Medium row, so an item with options joins a grade
          * level as a row per option. An item with no options joins as one
          * row, with fee_item_option_id null.
@@ -93,7 +93,7 @@ return new class extends Migration
             /*
              * On a grade level's list once, never twice. The option is
              * null for an item priced on its own, and MySQL counts two
-             * nulls as different values — so a plain unique index over the
+             * nulls as different values, so a plain unique index over the
              * column would let the same item join twice. Folding null to 0
              * in a generated column gives the index something it can
              * compare. Nothing has id 0, so 0 cannot collide with a real
@@ -101,7 +101,7 @@ return new class extends Migration
              *
              * VIRTUAL, not stored, and the difference matters. MySQL will
              * not accept a foreign key with ON DELETE CASCADE on a column
-             * that a *stored* generated column is built from — writing
+             * that a *stored* generated column is built from. Writing
              * this one stored costs the cascade on fee_item_option_id
              * above, and removing an option would leave rows pointing at
              * nothing. A virtual column carries the unique index just as
@@ -124,7 +124,7 @@ return new class extends Migration
          * What one of those things costs on one payment plan.
          *
          * No row means this grade level is not charged for it on that plan
-         * at all — Books on the monthly plan but not for cash. The item is
+         * at all, such as Books on the monthly plan but not for cash. The item is
          * still on the grade level's list; it simply has nothing against
          * that column.
          */

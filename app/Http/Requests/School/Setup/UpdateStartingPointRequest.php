@@ -20,7 +20,7 @@ class UpdateStartingPointRequest extends FormRequest
      * One answer, and it is a string rather than a nullable id on purpose.
      *
      * "Start from scratch" is a real choice, not the absence of one, and a
-     * null id cannot tell the two apart — an admin who pressed on without
+     * null id cannot tell the two apart: an admin who pressed on without
      * choosing anything would arrive here looking exactly like an admin who
      * chose to build their own. A named value keeps them separate.
      *

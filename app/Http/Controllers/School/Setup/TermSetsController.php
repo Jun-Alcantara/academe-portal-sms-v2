@@ -13,7 +13,7 @@ use Inertia\Response;
  * Step three: name the terms the school teaches in.
  *
  * Names only. A term's dates change every year while its name does not, so
- * the dates are asked for once a school year exists — two steps further on.
+ * the dates are asked for once a school year exists, two steps further on.
  */
 class TermSetsController extends SetupStepController
 {

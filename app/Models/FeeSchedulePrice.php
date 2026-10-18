@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * whole centavos.
  *
  * There being NO ROW is meaningful and ordinary: this grade level is not
- * charged for that thing on that plan — Books monthly but not for cash.
+ * charged for that thing on that plan, such as Books monthly but not for cash.
  * It is not the same as a row holding zero, which means charged, and
  * charged nothing. Only rows that exist are added into a plan's total.
  */

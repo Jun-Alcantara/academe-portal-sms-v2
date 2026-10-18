@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Looking after staff once they are in: their roles, their details, and
- * switching their accounts off and on — within the reach the rules allow.
+ * switching their accounts off and on, within the reach the rules allow.
  */
 class StaffManagementTest extends TestCase
 {

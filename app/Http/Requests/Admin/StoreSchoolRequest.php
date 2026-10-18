@@ -34,8 +34,8 @@ class StoreSchoolRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
 
             /*
-             * Deliberately not unique. Two schools may use the same code —
-             * a student number is only ever used inside its own school.
+             * Deliberately not unique. Two schools may use the same code,
+             * because a student number is only ever used inside its own school.
              */
             'prefix' => ['required', 'string', 'alpha_num', 'max:10'],
 
@@ -45,8 +45,8 @@ class StoreSchoolRequest extends FormRequest
             ],
 
             /*
-             * Every account in the whole system has its own email — staff and
-             * guardians alike — so this is checked against all of them, not
+             * Every account in the whole system has its own email (staff and
+             * guardians alike), so this is checked against all of them, not
              * just against this school's.
              */
             'admin_email' => [

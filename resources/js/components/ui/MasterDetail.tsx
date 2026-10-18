@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /**
  * A short list beside the thing it is a list of, on one surface.
  *
- * For editing a set of groups that each hold a few items — terms inside a set
+ * For editing a set of groups that each hold a few items: terms inside a set
  * of terms, grade levels inside a group. The alternative is a card holding
  * cards, which reads as clutter and gives the eye no idea which level it is
  * meant to be working on.
@@ -64,7 +64,7 @@ export function MasterDetailPane({
 }
 
 /**
- * What the detail side shows when there is nothing selected — usually
+ * What the detail side shows when there is nothing selected, usually
  * because nothing has been added yet. No border of its own: the card around
  * it is the surface.
  */

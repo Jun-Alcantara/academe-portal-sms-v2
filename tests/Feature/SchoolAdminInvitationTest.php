@@ -131,7 +131,7 @@ class SchoolAdminInvitationTest extends TestCase
         $this->post($school->url('logout'));
 
         // The page still renders, with a plain explanation rather than an
-        // error screen — the person is holding a dead link and needs to be
+        // error screen, because the person is holding a dead link and needs to be
         // told what to do about it.
         $this->get($school->url("invite/{$token}"))
             ->assertOk()

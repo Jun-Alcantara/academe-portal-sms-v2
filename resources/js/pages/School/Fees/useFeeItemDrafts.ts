@@ -13,7 +13,7 @@ import {
  *
  * The server's answer is the list. Edits in progress are kept apart from
  * it, one entry per item touched, so clicking onto another item loses
- * nothing — and so the Save button can say exactly how much work it is
+ * nothing, and so the Save button can say exactly how much work it is
  * about to write before anyone presses it.
  *
  * What gets sent is those edits and nothing else. The list runs to tens or
@@ -30,7 +30,7 @@ export function useFeeItemDrafts(items: FeeItemProp[], saveUrl: string) {
 
     /*
      * The server answers a refused save with errors keyed by where each
-     * item sat in what was sent — items.2.name. That tells us nothing on
+     * item sat in what was sent, such as items.2.name. That tells us nothing on
      * its own, so the order sent is kept beside them to read them back.
      */
     const [errors, setErrors] = useState<Record<string, string>>({});

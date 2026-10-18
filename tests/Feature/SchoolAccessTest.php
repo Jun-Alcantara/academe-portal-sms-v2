@@ -35,7 +35,7 @@ class SchoolAccessTest extends TestCase
     /**
      * The one case the whole per-request check exists for. In production a
      * single session cookie covers every subdomain, so a signed-in staff
-     * member really can arrive at another school's address — and must not
+     * member really can arrive at another school's address, and must not
      * get in. Proven here rather than by hand, because the browser cannot be
      * made to reproduce it locally: cookies are refused on ".localhost", so
      * each address keeps its own session and the person simply arrives

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A group of grade levels that share a set of terms — Elementary, High
+ * A group of grade levels that share a set of terms: Elementary, High
  * School, College. Shown to a school admin as a "grade level group"; called a
  * category here and in the decisions document.
  *

@@ -23,7 +23,7 @@ use Spatie\Permission\Models\Role;
  *   to do yourself, and only a School Admin can give a role that includes
  *   Manage staff (or School Admin itself).
  * - You cannot deactivate or reactivate someone who can do something you
- *   cannot — so only a School Admin can deactivate a School Admin, or anyone
+ *   cannot, so only a School Admin can deactivate a School Admin, or anyone
  *   who can manage staff.
  * - The same reach decides whose roles and details you can change at all.
  *   Otherwise someone barred from deactivating a School Admin could simply
@@ -32,7 +32,7 @@ use Spatie\Permission\Models\Role;
 class StaffRules
 {
     /**
-     * Whether the actor may give — or take away — this role.
+     * Whether the actor may give (or take away) this role.
      */
     public function canGrant(User $actor, Role $role): bool
     {

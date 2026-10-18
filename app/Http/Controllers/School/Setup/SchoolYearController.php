@@ -15,7 +15,7 @@ use Inertia\Response;
  * Step five: the school year, and the dates each of its terms runs on.
  *
  * Dates are asked for once per term of every term set the grade levels
- * actually use — a term set nothing points at is one nobody teaches in, so
+ * actually use. A term set nothing points at is one nobody teaches in, so
  * the school is never asked to date it.
  *
  * The year is saved as upcoming and becomes active at the end of setup, with

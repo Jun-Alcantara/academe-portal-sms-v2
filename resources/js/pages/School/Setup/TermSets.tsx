@@ -13,7 +13,7 @@ interface Props extends WizardProps {
 }
 
 /**
- * Step three. Names only — a term's dates change every year while its name
+ * Step three. Names only, because a term's dates change every year while its name
  * does not, so the dates are asked for once a school year exists.
  *
  * The sets run down the left and the one being worked on fills the right.
@@ -69,13 +69,13 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     detail={
                         selected === null ? (
                             <MasterDetailEmpty>
-                                Add a set of terms to begin — most schools need one, called
+                                Add a set of terms to begin. Most schools need one, called
                                 something like Quarters or Semesters.
                             </MasterDetailEmpty>
                         ) : (
                             <TermSetDetail
-                                /* Keyed, so switching sets remounts the panel
-                                   — which is what lets the name field focus
+                                /* Keyed, so switching sets remounts the panel,
+                                   which is what lets the name field focus
                                    itself on a set that was just added, and
                                    only on that one. */
                                 key={selected.key}

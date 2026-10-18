@@ -16,7 +16,7 @@ use Spatie\Permission\PermissionRegistrar;
  *
  * Roles are scoped to a team and the team is the school. Spatie reads the team
  * from whatever ResolveSchool set for the request, which is nothing on the
- * Super Admin's address — where schools are created. So everything here names
+ * Super Admin's address, where schools are created. So everything here names
  * the school it is working on and sets the team for the length of the call.
  */
 class SchoolRoles
@@ -38,7 +38,7 @@ class SchoolRoles
     /**
      * Give a school its School Admin role and the ready-made roles.
      *
-     * Only creates what is missing, so running it twice is harmless — but it
+     * Only creates what is missing, so running it twice is harmless, but it
      * is only ever run when a school is created, and once for the schools that
      * existed before roles did. Run later, it would bring back a ready-made
      * role the school had deliberately removed.
