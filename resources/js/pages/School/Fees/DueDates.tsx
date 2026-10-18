@@ -147,7 +147,12 @@ export default function DueDates({
                                     previousYearName={copyFrom.name}
                                     schoolYearId={schoolYear.id}
                                     copyUrl={copyUrl}
-                                />
+                                    title={`Copy the dates from ${copyFrom.name}?`}
+                                >
+                                    Every date becomes last year&rsquo;s, moved on a year. It
+                                    replaces whatever is here now, and each one is still worth
+                                    checking.
+                                </CopyPreviousYear>
                             </div>
                         )}
 

@@ -9,11 +9,14 @@ const BACKDROP =
     'hs-overlay-backdrop fixed inset-0 bg-slate-950/40 backdrop-blur-sm transition-opacity duration-300 ease-out';
 
 /** How much room the panel is allowed. Wide is for looking at something. */
-type ModalWidth = 'default' | 'wide';
+type ModalWidth = 'default' | 'wide' | 'widest';
 
 const widths: Record<ModalWidth, string> = {
     default: 'max-w-lg',
     wide: 'max-w-4xl',
+    // For something read across rather than down — several columns set
+    // side by side so they can be compared.
+    widest: 'max-w-7xl',
 };
 
 interface ModalProps {
@@ -22,9 +25,9 @@ interface ModalProps {
     title: string;
     description?: ReactNode;
     /**
-     * Wide when the content is the point — a picture, a long table. A
-     * question still belongs in the default width, where it can be read in
-     * one go.
+     * Wide when the content is the point — a picture, a long table.
+     * Widest when it is several columns being compared. A question still
+     * belongs in the default width, where it can be read in one go.
      */
     width?: ModalWidth;
     /** Buttons for the footer. Give the cancel button `data-hs-overlay` to close. */

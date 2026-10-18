@@ -79,6 +79,7 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
+    'fees.schedule': { group: 'Fees', label: 'Schedule of fees', icon: <PriceListIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
 };
@@ -136,6 +137,12 @@ function TagIcon() {
 function CalendarIcon() {
     return (
         <MenuIcon path="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+    );
+}
+
+function PriceListIcon() {
+    return (
+        <MenuIcon path="M5 3h14a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1ZM9 8h6M9 12h6" />
     );
 }
 

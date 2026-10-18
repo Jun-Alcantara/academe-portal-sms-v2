@@ -51,9 +51,16 @@ type MoneyInputProps = Omit<
     InputHTMLAttributes<HTMLInputElement>,
     'className' | 'value' | 'onChange' | 'type'
 > & {
-    /** The amount, in whole centavos. */
-    valueCentavos: number;
+    /** The amount, in whole centavos. Null shows an empty field. */
+    valueCentavos: number | null;
     onChange: (centavos: number) => void;
+    /**
+     * What an emptied field means, where it means something other than
+     * zero. Given this, clearing the box calls it instead of reporting 0 —
+     * which is how a price list says "not charged" as against "charged
+     * nothing". Left off, an empty field is zero.
+     */
+    onBlank?: () => void;
     hasError?: boolean;
 };
 
@@ -64,9 +71,15 @@ type MoneyInputProps = Omit<
  * "500." is not rewritten under the cursor. It is tidied to two decimal
  * places on the way out, which is the moment the person has finished.
  */
-export function MoneyInput({ valueCentavos, onChange, hasError, ...rest }: MoneyInputProps) {
+export function MoneyInput({
+    valueCentavos,
+    onChange,
+    onBlank,
+    hasError,
+    ...rest
+}: MoneyInputProps) {
     const [typed, setTyped] = useState<string | null>(null);
-    const shown = typed ?? centavosToPesos(valueCentavos);
+    const shown = typed ?? (valueCentavos === null ? '' : centavosToPesos(valueCentavos));
 
     return (
         <div className="relative">
@@ -107,10 +120,11 @@ export function MoneyInput({ valueCentavos, onChange, hasError, ...rest }: Money
                 onBlur={(event) => {
                     setTyped(null);
 
-                    // An empty field means nothing, not nothing-yet: a price
-                    // left blank is zero rather than a save that fails.
+                    // An empty field means something rather than nothing-yet
+                    // — zero by default, or whatever onBlank says where a
+                    // blank is its own answer. Either way the save stands.
                     if (pesosToCentavos(event.target.value) === null) {
-                        onChange(0);
+                        onBlank ? onBlank() : onChange(0);
                     }
                 }}
             />

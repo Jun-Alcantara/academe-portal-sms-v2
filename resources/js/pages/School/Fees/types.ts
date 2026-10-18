@@ -241,3 +241,179 @@ export function toDueDatesPayload(plans: DueDatePlanRow[]): Record<number, strin
 
     return dates;
 }
+
+// --------------------------------------------------------- schedule of fees
+
+export interface GradeLevelProp {
+    id: number;
+    name: string;
+}
+
+/** One payment of a plan, and the day it falls due in the year on screen. */
+export interface PlanPaymentProp {
+    id: number;
+    name: string;
+    /** Null until somebody fills it in on the due dates screen. */
+    dueOn: string | null;
+}
+
+export interface PlanProp {
+    id: number;
+    name: string;
+    /** How many payments it splits into. One means paid in full. */
+    paymentCount: number;
+    payments: PlanPaymentProp[];
+}
+
+/** A fee group, as this screen needs it: a name to label a row with. */
+export interface FeeGroupProp {
+    id: number;
+    name: string;
+}
+
+/**
+ * One thing a grade level could be made to pay for.
+ *
+ * A fee item with no options is one of these. A fee item with options is
+ * one per option, because the options already cost different amounts
+ * before a grade level is involved.
+ */
+export interface AddableRow {
+    /** Matches ScheduleRows::key on the server: "{item}:{option}". */
+    key: string;
+    feeItemId: number;
+    feeItemOptionId: number | null;
+    name: string;
+    /** The choice this row is for — "Medium" — or null for a plain item. */
+    optionName: string | null;
+    categoryId: number | null;
+    paidUponEnrollment: boolean;
+    /** What the fee items screen says this option costs, if it is one. */
+    suggestedCentavos: number | null;
+}
+
+/**
+ * What every grade level pays for and what it costs: the grade level,
+ * then the row, then the plan, in whole centavos.
+ *
+ * A row present with no plans under it is ordinary — something added to
+ * the list that nobody has priced yet. A plan missing from a row means
+ * that grade level is not charged for it on that plan.
+ *
+ * Keyed rather than listed because the grid asks for one cell at a time,
+ * hundreds of times, on every keystroke.
+ */
+export type Schedules = Record<string, Record<string, Record<string, number>>>;
+
+/** The row key the server and the screen both use. */
+export function scheduleRowKey(feeItemId: number, feeItemOptionId: number | null): string {
+    return `${feeItemId}:${feeItemOptionId ?? ''}`;
+}
+
+/** That key read back out, in the shape the server takes it. */
+export function parseScheduleRowKey(key: string): {
+    fee_item_id: number;
+    fee_item_option_id: number | null;
+} {
+    const [feeItemId, optionId] = key.split(':');
+
+    return {
+        fee_item_id: Number(feeItemId),
+        fee_item_option_id: optionId === '' ? null : Number(optionId),
+    };
+}
+
+/**
+ * The small line under a row's name. Not the option — that has a column
+ * of its own, so repeating it here would say it twice.
+ */
+export function describeScheduleRow(
+    row: AddableRow,
+    categoryName: (id: number | null) => string,
+): string {
+    return [categoryName(row.categoryId), row.paidUponEnrollment ? 'Paid on enrollment' : null]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+/** One fee item and every row of it, as the Add box offers them. */
+export interface AddableItem {
+    feeItemId: number;
+    name: string;
+    categoryId: number | null;
+    /** One row for a plain item; one per choice for an item with choices. */
+    rows: AddableRow[];
+}
+
+/**
+ * The addable rows gathered back into the fee items they came from.
+ *
+ * A school adds Uniform, not Uniform — Small and then Uniform — Medium
+ * and then Uniform — Large. Picking the item puts every size on the
+ * list at once, which is also how it is priced: a row each.
+ */
+export function groupAddableByItem(rows: AddableRow[]): AddableItem[] {
+    const items: AddableItem[] = [];
+
+    for (const row of rows) {
+        const existing = items.find((item) => item.feeItemId === row.feeItemId);
+
+        if (existing) {
+            existing.rows.push(row);
+
+            continue;
+        }
+
+        items.push({
+            feeItemId: row.feeItemId,
+            name: row.name,
+            categoryId: row.categoryId,
+            rows: [row],
+        });
+    }
+
+    return items;
+}
+
+/** How many choices an item is offering — "3 sizes", or nothing at all. */
+export function describeAddableItem(
+    item: AddableItem,
+    categoryName: (id: number | null) => string,
+): string {
+    const group = categoryName(item.categoryId);
+
+    if (item.rows.length === 1 && item.rows[0].optionName === null) {
+        return group;
+    }
+
+    return `${group} · ${item.rows.length} ${item.rows.length === 1 ? 'option' : 'options'}`;
+}
+
+/**
+ * How the Save button reads on this screen.
+ *
+ * Adding and removing are said apart from pricing, because changing what
+ * a grade level pays for at all is a bigger thing than changing what it
+ * costs — and most of it is off screen when the button is pressed.
+ */
+export function describeScheduleChanges(
+    added: number,
+    removed: number,
+    priced: number,
+): string {
+    const parts: string[] = [];
+
+    if (added > 0) {
+        parts.push(`${added} added`);
+    }
+
+    if (removed > 0) {
+        parts.push(`${removed} removed`);
+    }
+
+    if (priced > 0) {
+        parts.push(`${priced} ${priced === 1 ? 'price' : 'prices'}`);
+    }
+
+    return parts.length === 0 ? 'Save' : `Save ${parts.join(', ')}`;
+}
