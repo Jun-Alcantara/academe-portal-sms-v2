@@ -1,7 +1,7 @@
 import { Button, Field, Input, MasterDetailPane, Select } from '@/components/ui';
-import { TrashIcon } from './icons';
-import { NameRows } from './NameRows';
-import type { Row } from './rows';
+import { TrashIcon } from '../icons';
+import { NameRows } from '../NameRows';
+import type { Row } from '../rows';
 
 export interface CategoryRow extends Row {
     /** Empty until the admin says which terms the group follows. */

@@ -1,12 +1,12 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { MasterDetail, MasterDetailEmpty } from '@/components/ui';
-import { newRow, replaceRow, toPayload, toRows } from './rows';
+import { newRow, replaceRow, toPayload, toRows } from '../rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 import { TermSetDetail, type TermSetRow } from './TermSetDetail';
 import { TermSetList } from './TermSetList';
-import { useRowSelection } from './useRowSelection';
+import { useRowSelection } from '../useRowSelection';
 
 interface Props extends WizardProps {
     termSets: { id: number; name: string; terms: { id: number; name: string }[] }[];

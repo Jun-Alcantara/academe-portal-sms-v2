@@ -3,6 +3,8 @@ export interface StaffRow {
     id: number;
     name: string;
     email: string;
+    /** Their profile picture, or null when they have none and show initials. */
+    avatarUrl: string | null;
     status: 'invited' | 'active' | 'deactivated';
     /** Invited, but every link they were sent has run out or been replaced. */
     inviteExpired: boolean;

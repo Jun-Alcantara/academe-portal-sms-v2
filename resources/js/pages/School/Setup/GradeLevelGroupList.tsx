@@ -1,6 +1,6 @@
 import { Button, MasterDetailPane, ReorderableList } from '@/components/ui';
 import type { CategoryRow } from './GradeLevelGroupDetail';
-import { PlusIcon } from './icons';
+import { PlusIcon } from '../icons';
 
 /**
  * The left-hand half of the Grade levels step: every group, in the order

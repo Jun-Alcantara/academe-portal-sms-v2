@@ -1,7 +1,7 @@
 /**
- * The two glyphs the setup lists use, in one place so adding a row looks the
- * same on every step and removing one looks the same as removing anything
- * else.
+ * The two glyphs every editable list uses, in one place so adding a row
+ * looks the same on every screen and removing one looks the same as
+ * removing anything else.
  */
 export function PlusIcon() {
     return (

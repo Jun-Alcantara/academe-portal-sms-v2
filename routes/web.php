@@ -6,6 +6,10 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
+use App\Http\Controllers\School\Fees\DueDateController;
+use App\Http\Controllers\School\Fees\FeeCategoryController;
+use App\Http\Controllers\School\Fees\FeeItemController;
+use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SectionController;
 use App\Http\Controllers\School\Setup\FinishController;
@@ -18,6 +22,7 @@ use App\Http\Controllers\School\Setup\StartingPointController;
 use App\Http\Controllers\School\Setup\TermSetsController;
 use App\Http\Controllers\School\Staff\RoleController;
 use App\Http\Controllers\School\Staff\StaffAccessController;
+use App\Http\Controllers\School\Staff\StaffAvatarController;
 use App\Http\Controllers\School\Staff\StaffController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
@@ -208,11 +213,54 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 Route::post('/', [StaffController::class, 'store'])->name('.store');
                 Route::get('{staff}', [StaffController::class, 'show'])->name('.show');
                 Route::post('{staff}', [StaffController::class, 'update'])->name('.update');
+                Route::post('{staff}/avatar', [StaffAvatarController::class, 'update'])->name('.avatar');
+                Route::post('{staff}/avatar/remove', [StaffAvatarController::class, 'destroy'])->name('.avatar.remove');
                 Route::post('{staff}/roles', [StaffAccessController::class, 'roles'])->name('.roles');
                 Route::post('{staff}/resend', [StaffAccessController::class, 'resend'])->name('.resend');
                 Route::post('{staff}/deactivate', [StaffAccessController::class, 'deactivate'])->name('.deactivate');
                 Route::post('{staff}/reactivate', [StaffAccessController::class, 'reactivate'])->name('.reactivate');
             });
+
+            /*
+             * Fee setup: what the school charges for, and the ways those
+             * charges can be paid. One permission covers both, because a
+             * price list is meaningless without the items it prices.
+             *
+             * Removing is its own address rather than part of the save.
+             * What a school no longer wants and what a price list still
+             * relies on are different questions, and only the server may
+             * answer the second one — see FeeItemController::destroy.
+             */
+            Route::middleware('can:'.Permission::ManageFeeSetup->value)
+                ->prefix('fees')
+                ->name('fees.')
+                ->group(function () {
+                    Route::get('items', [FeeItemController::class, 'index'])->name('items');
+                    Route::post('items', [FeeItemController::class, 'save'])->name('items.save');
+                    Route::post('items/{item}/remove', [FeeItemController::class, 'destroy'])->name('items.destroy');
+
+                    // How the items are grouped. A short list, saved whole.
+                    Route::post('categories', [FeeCategoryController::class, 'update'])->name('categories.update');
+
+                    Route::get('plans', [PaymentPlanController::class, 'index'])->name('plans');
+                    Route::post('plans', [PaymentPlanController::class, 'save'])->name('plans.save');
+                    Route::post('plans/{plan}/remove', [PaymentPlanController::class, 'destroy'])->name('plans.destroy');
+
+                    /*
+                     * Due dates get a screen of their own. They belong to a
+                     * school year rather than to the plan, and are the only
+                     * part of a plan rewritten every June — asking for them
+                     * beside the names meant one screen doing two jobs.
+                     *
+                     * Kept under plans/ so the side menu still lights up
+                     * Payment plans while you are on it: the menu matches
+                     * on a page being beneath an entry, and a screen that
+                     * highlights nothing reads as a screen you got lost on.
+                     */
+                    Route::get('plans/due-dates', [DueDateController::class, 'index'])->name('due_dates');
+                    Route::post('plans/due-dates', [DueDateController::class, 'update'])->name('due_dates.save');
+                    Route::post('plans/due-dates/copy', [DueDateController::class, 'copy'])->name('due_dates.copy');
+                });
 
             /*
              * Roles are the School Admin's alone, because changing one changes

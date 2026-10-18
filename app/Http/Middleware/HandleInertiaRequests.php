@@ -102,6 +102,8 @@ class HandleInertiaRequests extends Middleware
         $items = [
             'dashboard' => true,
             'sections' => $user->can(Permission::ManageGradeLevelsAndSections->value),
+            'fees.items' => $user->can(Permission::ManageFeeSetup->value),
+            'fees.plans' => $user->can(Permission::ManageFeeSetup->value),
             'staff' => $user->can(Permission::ManageStaff->value),
             'roles' => $user->can('manage-roles'),
         ];

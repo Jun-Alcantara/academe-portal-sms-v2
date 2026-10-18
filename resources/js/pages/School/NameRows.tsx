@@ -3,7 +3,8 @@ import { PlusIcon, TrashIcon } from './icons';
 import { newRow, removeRow, replaceRow, type Row } from './rows';
 
 /**
- * A reorderable list of things that are only a name — terms, grade levels.
+ * A reorderable list of things that are only a name — terms, grade levels,
+ * the payments a plan splits into.
  *
  * Flat rows on purpose. These always sit inside a card, and giving each one
  * its own ring around an input that already has a ring stacks three surfaces
@@ -16,6 +17,7 @@ export function NameRows({
     placeholder,
     addLabel,
     error,
+    errorFor,
 }: {
     rows: Row[];
     onChange: (rows: Row[]) => void;
@@ -25,6 +27,11 @@ export function NameRows({
     addLabel: string;
     /** Shown when the list as a whole is the problem, e.g. it is empty. */
     error?: string;
+    /**
+     * Whatever the server said about one row. Without this a refused
+     * save can land on a name in here and show nothing at all.
+     */
+    errorFor?: (index: number) => string | undefined;
 }) {
     return (
         <div>
@@ -35,12 +42,14 @@ export function NameRows({
                 label={label}
                 tone="flat"
             >
-                {(row) => (
-                    <div className="flex grow items-center gap-1">
+                {(row, index) => (
+                    <div className="grow">
+                        <div className="flex items-center gap-1">
                         <Input
                             value={row.name}
                             placeholder={placeholder}
                             aria-label={`${label} name`}
+                            hasError={Boolean(errorFor?.(index))}
                             onChange={(event) =>
                                 onChange(replaceRow(rows, { ...row, name: event.target.value }))
                             }
@@ -59,6 +68,11 @@ export function NameRows({
                                 <TrashIcon />
                             </Button>
                         </span>
+                        </div>
+
+                        {errorFor?.(index) && (
+                            <p className="text-destructive mt-1 text-xs">{errorFor(index)}</p>
+                        )}
                     </div>
                 )}
             </ReorderableList>

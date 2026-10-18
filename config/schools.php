@@ -65,4 +65,13 @@ return [
      * The largest logo a school may upload, in kilobytes.
      */
     'max_logo_kilobytes' => 3072,
+
+    /*
+     * The largest profile picture a staff member may be given, in kilobytes.
+     *
+     * Smaller than a logo on purpose. A logo is uploaded once by one person;
+     * profile pictures come straight off phones, one per member of staff, and
+     * are only ever drawn at thumbnail size.
+     */
+    'max_avatar_kilobytes' => 2048,
 ];

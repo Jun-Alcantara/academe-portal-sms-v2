@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui';
-import { NameRows } from './Setup/NameRows';
-import { newRow, toRows, type Row } from './Setup/rows';
+import { NameRows } from './NameRows';
+import { newRow, toRows, type Row } from './rows';
 
 export interface GradeLevel {
     id: number;

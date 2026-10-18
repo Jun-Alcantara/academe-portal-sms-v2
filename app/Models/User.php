@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'is_super_admin', 'school_id', 'deactivated_at'])]
+#[Fillable(['name', 'email', 'avatar_path', 'password', 'is_super_admin', 'school_id', 'deactivated_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -33,6 +34,20 @@ class User extends Authenticatable
             'is_super_admin' => 'boolean',
             'deactivated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * A link the browser can show this person's profile picture from, or null
+     * when they have not uploaded one.
+     *
+     * Null is the ordinary case, not a failure: a screen that gets null draws
+     * the person's initials instead, which is always right and always there.
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path === null
+            ? null
+            : Storage::disk('public')->url($this->avatar_path);
     }
 
     /**

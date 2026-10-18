@@ -1,5 +1,6 @@
 /**
- * Editable rows for the setup steps that build a list.
+ * Editable rows for any school screen that builds a list — the setup
+ * steps, fee items, payment plans.
  *
  * Every row carries a `key` that never changes while the screen is open. The
  * array index will not do: these lists are dragged, so an index names a

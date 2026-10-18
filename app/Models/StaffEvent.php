@@ -58,6 +58,7 @@ class StaffEvent extends Model
             StaffAction::Invited => "Sent to {$details['email']}, as {$list($details['roles'] ?? [])}.",
             StaffAction::InviteResent => "Sent to {$details['email']}.",
             StaffAction::RolesChanged => trim("From {$list($details['from'] ?? [])} to {$list($details['to'] ?? [])}. ".($details['reason'] ?? '')),
+            StaffAction::AvatarChanged => ($details['removed'] ?? false) ? 'Back to their initials.' : null,
             StaffAction::DetailsChanged => collect($details['changes'] ?? [])
                 ->map(fn (array $change, string $field) => ucfirst($field).": {$change['from']} → {$change['to']}")
                 ->implode('. ').'.',

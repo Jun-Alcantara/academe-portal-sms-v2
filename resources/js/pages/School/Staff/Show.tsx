@@ -3,8 +3,8 @@ import { ActivityList, Alert, Breadcrumb, Card } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { StaffAccessCard } from './StaffAccessCard';
 import { StaffDetailsCard } from './StaffDetailsCard';
+import { StaffProfileHeader } from './StaffProfileHeader';
 import { StaffRolesCard } from './StaffRolesCard';
-import { StaffStatusBadge } from './StaffStatusBadge';
 import type { HistoryEntry, RoleChoice, StaffRow } from './types';
 
 interface ShowProps {
@@ -13,6 +13,8 @@ interface ShowProps {
     history: HistoryEntry[];
     can: { manage: boolean; deactivate: boolean; reactivate: boolean; resend: boolean };
     updateUrl: string;
+    avatarUrl: string;
+    avatarRemoveUrl: string;
     rolesUrl: string;
     resendUrl: string;
     deactivateUrl: string;
@@ -35,11 +37,12 @@ export default function Show(props: ShowProps) {
 
             <Breadcrumb crumbs={[{ label: 'Staff', href: backUrl }, { label: staff.name }]} />
 
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-                <h1 className="text-foreground text-xl font-semibold">{staff.name}</h1>
-                <StaffStatusBadge staff={staff} />
-            </div>
-            <p className="text-muted-foreground mt-1 text-sm">{staff.email}</p>
+            <StaffProfileHeader
+                staff={staff}
+                editable={can.manage}
+                submitUrl={props.avatarUrl}
+                removeUrl={props.avatarRemoveUrl}
+            />
 
             {status && (
                 <div className="mt-4">

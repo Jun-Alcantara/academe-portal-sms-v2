@@ -5,6 +5,17 @@ declare global {
         HSStaticMethods: {
             autoInit: (collection?: string | string[]) => void;
         };
+        /**
+         * Every overlay Preline has wired up. There is no `HSOverlay`
+         * helper on window in Preline 4 — this collection is the only way
+         * to reach an open or close from code, which is needed for the one
+         * case a trigger button cannot cover: closing a box only once the
+         * server has accepted what was in it.
+         */
+        $hsOverlayCollection?: {
+            id: string;
+            element: { el: HTMLElement; close: () => void; open: () => void };
+        }[];
     }
 }
 

@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
 import { GradeLevelGroupList } from './GradeLevelGroupList';
-import { newRow, replaceRow, toPayload, toRows } from './rows';
+import { newRow, replaceRow, toPayload, toRows } from '../rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
-import { useRowSelection } from './useRowSelection';
+import { useRowSelection } from '../useRowSelection';
 
 interface Props extends WizardProps {
     categories: {

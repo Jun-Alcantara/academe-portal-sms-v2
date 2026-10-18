@@ -89,6 +89,8 @@ class FinishSchoolSetupTest extends TestCase
                 ->where('school.menu', [
                     ['key' => 'dashboard', 'href' => $school->url()],
                     ['key' => 'sections', 'href' => $school->url('sections')],
+                    ['key' => 'fees.items', 'href' => $school->url('fees/items')],
+                    ['key' => 'fees.plans', 'href' => $school->url('fees/plans')],
                     ['key' => 'staff', 'href' => $school->url('staff')],
                     ['key' => 'roles', 'href' => $school->url('roles')],
                 ]));

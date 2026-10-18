@@ -11,6 +11,7 @@ enum StaffAction: string
     case InviteResent = 'invite_resent';
     case Joined = 'joined';
     case DetailsChanged = 'details_changed';
+    case AvatarChanged = 'avatar_changed';
     case RolesChanged = 'roles_changed';
     case Deactivated = 'deactivated';
     case Reactivated = 'reactivated';
@@ -25,6 +26,7 @@ enum StaffAction: string
             self::InviteResent => 'Resent the invite',
             self::Joined => 'Accepted the invite',
             self::DetailsChanged => 'Changed details',
+            self::AvatarChanged => 'Changed the profile picture',
             self::RolesChanged => 'Changed roles',
             self::Deactivated => 'Deactivated',
             self::Reactivated => 'Reactivated',
