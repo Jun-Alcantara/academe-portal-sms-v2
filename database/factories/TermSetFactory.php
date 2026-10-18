@@ -27,7 +27,7 @@ class TermSetFactory extends Factory
 
     /**
      * A term set with its terms already named, which is how every real one
-     * arrives — a term set with no terms cannot be moved past in setup.
+     * arrives. A term set with no terms cannot be moved past in setup.
      *
      * @param  list<string>  $names
      */

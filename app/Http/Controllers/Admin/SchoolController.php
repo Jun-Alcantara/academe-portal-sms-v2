@@ -41,8 +41,8 @@ class SchoolController extends Controller
                 'createdAt' => $school->created_at?->toDayDateTimeString(),
                 /*
                  * Who is running the school, once somebody is. The Super
-                 * Admin never typed a name — the person types their own when
-                 * they accept — so until then there is nobody here to name
+                 * Admin never typed a name (the person types their own when
+                 * they accept), so until then there is nobody here to name
                  * and the row falls back to the invite below.
                  */
                 'admin' => $school->admin === null ? null : [
@@ -112,7 +112,7 @@ class SchoolController extends Controller
         /*
          * The logo is stored before the transaction so a failed upload never
          * leaves a half-made school behind. A file with no school is harmless
-         * by comparison — nothing points at it.
+         * by comparison, because nothing points at it.
          */
         $logoPath = $request->file('logo')->store('school-logos', 'public');
 

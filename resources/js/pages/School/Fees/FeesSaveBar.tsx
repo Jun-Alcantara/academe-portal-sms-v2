@@ -4,7 +4,7 @@ import { describeChanges } from './types';
 /**
  * The one Save for the whole screen, and what it is about to write.
  *
- * It counts the work out — "Save 2 new, 3 changes" — because the list below
+ * It counts the work out ("Save 2 new, 3 changes") because the list below
  * is searchable, and on a screen that searches, most of what a Save touches
  * is off the screen at the time. A button that said only "Save" would be
  * writing things out of sight without ever having mentioned them.

@@ -80,7 +80,7 @@ class SchoolAddressTest extends TestCase
     public function test_the_admin_address_is_not_treated_as_a_school(): void
     {
         // A school may not book "admin", so this address can never resolve to
-        // one — the Super Admin's own screens answer here instead.
+        // one. The Super Admin's own screens answer here instead.
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Admin/Login'));

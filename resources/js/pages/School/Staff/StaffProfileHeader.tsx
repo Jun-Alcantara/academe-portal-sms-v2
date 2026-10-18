@@ -16,7 +16,7 @@ interface StaffProfileHeaderProps {
  * their account stands.
  *
  * The picture is its own small form rather than part of Details, because it
- * is chosen by clicking the picture itself — there is nothing to type, and
+ * is chosen by clicking the picture itself: there is nothing to type, and
  * nothing to read back. Choosing one shows it straight away and offers to
  * save it; nothing reaches the server until that is pressed.
  */
@@ -84,7 +84,7 @@ export function StaffProfileHeader({
 
 /**
  * What to do when no new picture has been chosen: take the current one away,
- * or — when there is none — a word on how to add one, since a circle of
+ * or, when there is none, a word on how to add one, since a circle of
  * initials does not look like something you can click.
  */
 function PictureHint({ staff, removeUrl }: { staff: StaffRow; removeUrl: string }) {

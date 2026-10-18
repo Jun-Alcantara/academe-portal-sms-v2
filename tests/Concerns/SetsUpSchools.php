@@ -68,7 +68,7 @@ trait SetsUpSchools
      *
      * School-owned models are filtered to whichever school the last request
      * resolved, so after driving two schools in one test, reading the first
-     * one's rows without saying so gets the second one's answer — or none.
+     * one's rows without saying so gets the second one's answer, or none.
      * Tests that touch two schools go through here.
      */
     private function within(School $school, callable $callback): mixed

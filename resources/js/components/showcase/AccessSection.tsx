@@ -84,7 +84,7 @@ export function AccessSection() {
             title="People and access"
             description="Who can do what, and the record of who changed it."
         >
-            <Specimen name="Avatar" note="no picture uploaded — their initials, on a colour of their own">
+            <Specimen name="Avatar" note="no picture uploaded, so it shows their initials on a colour of their own">
                 <Row>
                     {DEMO_PEOPLE.map((name) => (
                         <Avatar key={name} name={name} />
@@ -129,7 +129,7 @@ export function AccessSection() {
                 </Row>
             </Specimen>
 
-            <Specimen name="AvatarPicker" note="read-only — beyond this person's reach to change">
+            <Specimen name="AvatarPicker" note="read-only, beyond this person's reach to change">
                 <AvatarPicker
                     name="Maria Clara Santos Vicente"
                     currentUrl={null}
@@ -157,7 +157,7 @@ export function AccessSection() {
                 />
             </Specimen>
 
-            <Specimen name="PermissionChecklist" note="disabled — shown, but cannot be changed">
+            <Specimen name="PermissionChecklist" note="disabled: shown, but cannot be changed">
                 <PermissionChecklist
                     id="demo-perms-locked"
                     groups={DEMO_GROUPS}

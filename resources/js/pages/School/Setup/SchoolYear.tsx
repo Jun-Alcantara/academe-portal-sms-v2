@@ -18,7 +18,7 @@ interface Props extends WizardProps {
 
 /**
  * Step five. The school year's own dates, then the dates each of its terms
- * runs on — asked once per set of terms the grade levels actually use, so a
+ * runs on, asked once per set of terms the grade levels actually use, so a
  * school is never made to date terms nobody teaches in.
  */
 export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
@@ -132,7 +132,7 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
  * One term's span.
  *
  * Held to the school year's own dates, so a term cannot be drawn outside the
- * year it belongs to — the server refuses that, and being unable to draw it
+ * year it belongs to. The server refuses that, and being unable to draw it
  * is a kinder way to find out than being told after saving.
  */
 function TermDates({

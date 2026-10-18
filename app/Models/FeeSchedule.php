@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One grade level's price list for one school year — what Philippine
+ * One grade level's price list for one school year, which is what Philippine
  * schools call the schedule of fees, and what every screen here calls it.
  *
  * It holds nothing of its own. Which grade level, which year, and then the
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * every writer remembering it.
  *
  * No total lives here. A plan's total is the sum of its prices, worked out
- * every time it is shown — a stored total goes wrong the moment a price
+ * every time it is shown, because a stored total goes wrong the moment a price
  * under it changes, and nothing tells you it has.
  */
 #[Fillable(['school_id', 'school_year_id', 'grade_level_id'])]
@@ -44,7 +44,7 @@ class FeeSchedule extends Model
     }
 
     /**
-     * What this grade level pays for — the rows of the table.
+     * What this grade level pays for: the rows of the table.
      *
      * @return HasMany<FeeScheduleItem, $this>
      */

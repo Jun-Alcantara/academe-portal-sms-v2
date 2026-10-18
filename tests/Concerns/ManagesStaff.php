@@ -8,7 +8,7 @@ use App\Staff\SchoolRoles;
 use Spatie\Permission\Models\Role;
 
 /**
- * An open school with people in it, for the staff and roles screens — which
+ * An open school with people in it, for the staff and roles screens, which
  * only exist once setup is finished.
  */
 trait ManagesStaff

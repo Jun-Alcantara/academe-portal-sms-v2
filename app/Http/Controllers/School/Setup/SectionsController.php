@@ -17,7 +17,7 @@ use Inertia\Response;
  * exist, so there is nobody to pick; advisers are set later, on the sections
  * screen. The column is there and stays empty.
  *
- * This is the one step that can be skipped — a school that has not decided
+ * This is the one step that can be skipped, because a school that has not decided
  * its sections yet should not be held out of its own system over it.
  */
 class SectionsController extends SetupStepController

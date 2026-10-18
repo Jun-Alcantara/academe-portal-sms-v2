@@ -28,7 +28,7 @@ interface Props {
  * price list needs these to be about, and a charge put on one student
  * names one of them.
  *
- * The list is long — tens or hundreds of items — so it is grouped and
+ * The list is long (tens or hundreds of items), so it is grouped and
  * searchable, and the one Save counts out loud what it is about to write.
  * Those go together: once a search can hide most of the list, a Save that
  * said nothing would be writing rows the person cannot see.
@@ -60,7 +60,7 @@ export default function Items({
                 <h1 className="text-foreground text-xl font-semibold">Fee items</h1>
                 <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
                     Everything your school charges for, grouped however your school groups it.
-                    Written down once and used every school year — only the prices change, and
+                    Written down once and used every school year. Only the prices change, and
                     those are set on the schedule of fees.
                 </p>
             </div>
@@ -116,13 +116,13 @@ export default function Items({
                     detail={
                         selected === null ? (
                             <MasterDetailEmpty>
-                                Pick a fee item to work on, or add what your school charges for —
+                                Pick a fee item to work on, or add what your school charges for, such as
                                 Tuition, Library, Uniform.
                             </MasterDetailEmpty>
                         ) : (
                             <FeeItemDetail
                                 /* Keyed, so switching items remounts the
-                                   panel — which is what lets the name field
+                                   panel, which is what lets the name field
                                    focus itself on an item just added, and
                                    only on that one. */
                                 key={selected.key}

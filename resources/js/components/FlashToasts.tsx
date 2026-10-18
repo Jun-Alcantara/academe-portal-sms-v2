@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ToastStack, type ToastMessage } from '@/components/ui';
 
 /**
- * What the server said about the last thing done — "Saved", "2 items
- * added" — as a toast in the corner rather than a banner on the page.
+ * What the server said about the last thing done ("Saved", "2 items
+ * added") as a toast in the corner rather than a banner on the page.
  *
  * Mounted once by each shell, so no page has to remember to show it.
  *

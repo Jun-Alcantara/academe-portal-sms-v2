@@ -15,13 +15,13 @@ export interface Grouping {
  * charges for, grouped, with a box to search it.
  *
  * Grouped and searchable because the list is long. A school's fee items
- * run to tens or hundreds — tuition, a dozen miscellaneous fees, then
- * everything optional — and a flat list of that length is not something
+ * run to tens or hundreds (tuition, a dozen miscellaneous fees, then
+ * everything optional), and a flat list of that length is not something
  * anyone reads, they scroll it hoping. Within a group they are simply A
  * to Z; at that length a hand-picked order helps nobody.
  *
  * Only the list scrolls. The search box stays above it, and the buttons
- * that add to the list live above the card entirely — a hundred items
+ * that add to the list live above the card entirely. A hundred items
  * would otherwise push "Add a fee item" off the bottom of the screen, and
  * an action you have to go looking for is one most people decide they did
  * not want.

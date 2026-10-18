@@ -3,7 +3,7 @@ import { Button } from './Button';
 import { Modal } from './Modal';
 
 interface ImagePickerProps {
-    /** Unique on the page — the full-size view is addressed by it. */
+    /** Unique on the page, because the full-size view is addressed by it. */
     id: string;
     /** The image already saved, shown until a new one is picked. */
     currentUrl: string;
@@ -40,7 +40,7 @@ export function ImagePicker({
 
     /*
      * A blob URL holds the file in memory until it is let go, so each one is
-     * released as soon as it stops being the one on screen — including when
+     * released as soon as it stops being the one on screen, including when
      * the page is left part-way through choosing.
      */
     useEffect(() => {
@@ -68,7 +68,7 @@ export function ImagePicker({
             <button
                 type="button"
                 data-hs-overlay={`#${id}-full`}
-                aria-label={`${label} — see it full size`}
+                aria-label={`${label}: see it full size`}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                     event.preventDefault();
@@ -129,7 +129,7 @@ export function ImagePicker({
                 <p className="text-muted-foreground mt-2 truncate text-xs">
                     {picked === null
                         ? 'Click the picture to see it full size, or drop a new one on it.'
-                        : `${picked.name} — not saved until you continue.`}
+                        : `${picked.name} is not saved until you continue.`}
                 </p>
             </div>
 

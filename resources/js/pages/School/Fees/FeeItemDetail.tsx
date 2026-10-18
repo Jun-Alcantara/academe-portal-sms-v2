@@ -60,7 +60,7 @@ export function FeeItemDetail({
                         htmlFor={`fee-item-${row.key}`}
                         required
                         error={errors.name}
-                        help="What your school calls this charge — Tuition, Library, Uniform."
+                        help="What your school calls this charge, such as Tuition, Library, Uniform."
                     >
                         <Input
                             id={`fee-item-${row.key}`}

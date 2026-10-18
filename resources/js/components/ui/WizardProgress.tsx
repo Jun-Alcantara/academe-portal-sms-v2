@@ -7,7 +7,7 @@ export interface WizardStep {
     /** Finished, so it can be gone back to. */
     done: boolean;
     current: boolean;
-    /** Null for a step that is not reachable yet — it renders as plain text. */
+    /** Null for a step that is not reachable yet, which renders as plain text. */
     url: string | null;
 }
 

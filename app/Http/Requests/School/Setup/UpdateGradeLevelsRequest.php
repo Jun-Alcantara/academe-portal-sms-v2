@@ -13,7 +13,7 @@ class UpdateGradeLevelsRequest extends FormRequest
 
     /**
      * The whole step arrives as one picture, and the order it arrives in is
-     * the teaching order — groups lowest to highest, levels lowest to highest
+     * the teaching order: groups lowest to highest, levels lowest to highest
      * inside each.
      *
      * Every group must name a term set and hold at least one grade level. A

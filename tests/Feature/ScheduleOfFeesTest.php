@@ -161,7 +161,7 @@ class ScheduleOfFeesTest extends TestCase
 
         /*
          * The table is not every fee item with the ones that do not apply
-         * left blank. Nursery has no PE Uniform row at all — the school
+         * left blank. Nursery has no PE Uniform row at all, because the school
          * puts on it only what that level actually pays for.
          */
         $this->actingAs($admin)
@@ -222,7 +222,7 @@ class ScheduleOfFeesTest extends TestCase
 
         /*
          * What a grade level pays for is a list the school wrote, not
-         * something implied by a price existing — so an item added before
+         * something implied by a price existing, so an item added before
          * anybody has typed a number is still there afterwards.
          */
         $this->save($school, $admin, $year, [[
@@ -286,7 +286,7 @@ class ScheduleOfFeesTest extends TestCase
         /*
          * An option already costs a particular amount before a grade level
          * is involved, and a student taking a Medium is charged the Medium
-         * row — so each size is added and priced on its own, carrying what
+         * row, so each size is added and priced on its own, carrying what
          * the fee items screen gave it.
          */
         $this->actingAs($admin)
@@ -331,7 +331,7 @@ class ScheduleOfFeesTest extends TestCase
             ->get($school->url('fees/schedule'))
             ->assertInertia(fn ($page) => $page->count('addable', 0)->etc());
 
-        // The list already carrying it is untouched — that is what hiding
+        // The list already carrying it is untouched. That is what hiding
         // is for.
         $this->assertSame(1, $this->within($school, fn () => $school->feeScheduleItems()->count()));
     }
@@ -491,7 +491,7 @@ class ScheduleOfFeesTest extends TestCase
 
         /*
          * Nothing at all on cash, not a zero. Books is still on Grade 1's
-         * list and still charged monthly — "we do not charge this here"
+         * list and still charged monthly. "We do not charge this here"
          * and "we charge nothing for this" are different sentences, and
          * only a missing price can say the first one.
          */

@@ -32,7 +32,7 @@ class SchoolInvite extends Model
 
     /**
      * Issue the school admin's invite, returning the invite and the one and
-     * only copy of its plain token — the caller must put that in the email,
+     * only copy of its plain token. The caller must put that in the email,
      * because only its hash is stored and it can never be recovered afterwards.
      *
      * Any school admin invite the school already had is revoked first, so

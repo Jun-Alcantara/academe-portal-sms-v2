@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Avatar } from './Avatar';
 
 interface AvatarPickerProps {
-    /** Whose picture this is — the initials shown until one is chosen. */
+    /** Whose picture this is: the initials shown until one is chosen. */
     name: string;
     /** The picture already saved, or null when they have none. */
     currentUrl: string | null;
@@ -18,7 +18,7 @@ interface AvatarPickerProps {
  *
  * The circle is the control: hover or focus it and it offers to change, and a
  * file can be dropped straight onto it. What is drawn is always what will be
- * saved — the moment a file is chosen the circle shows it, so the only
+ * saved. The moment a file is chosen the circle shows it, so the only
  * question that matters ("does this look right?") is answered before saving,
  * not after.
  *
@@ -31,7 +31,7 @@ export function AvatarPicker({ name, currentUrl, file, onChange, readOnly = fals
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
     /* A blob URL holds the file in memory until it is let go, so each one is
-       released as soon as it stops being the one on screen — including when
+       released as soon as it stops being the one on screen, including when
        the page is left part-way through choosing. */
     useEffect(() => {
         if (file === null) {
@@ -76,7 +76,7 @@ export function AvatarPicker({ name, currentUrl, file, onChange, readOnly = fals
             <button
                 type="button"
                 onClick={() => input.current?.click()}
-                aria-label={`${name} — choose a profile picture`}
+                aria-label={`${name}: choose a profile picture`}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                     event.preventDefault();
@@ -98,7 +98,7 @@ export function AvatarPicker({ name, currentUrl, file, onChange, readOnly = fals
  * The invitation to change the picture, lying over it.
  *
  * Hidden until the circle is hovered or focused, so the picture is seen
- * unobstructed the rest of the time — but always reachable from the keyboard,
+ * unobstructed the rest of the time, but always reachable from the keyboard,
  * since focus brings it up exactly as hovering does.
  */
 function ChangeOverlay() {

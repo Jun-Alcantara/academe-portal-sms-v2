@@ -21,8 +21,8 @@ return new class extends Migration
 
             /*
              * Only a hash of the link's token is kept, the same way a password
-             * is. Anyone reading this table — a backup, a support query, a
-             * leaked dump — still cannot use the invites in it.
+             * is. Anyone reading this table (a backup, a support query, a
+             * leaked dump) still cannot use the invites in it.
              */
             $table->string('token_hash');
 

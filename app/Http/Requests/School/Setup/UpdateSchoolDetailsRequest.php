@@ -16,7 +16,7 @@ class UpdateSchoolDetailsRequest extends FormRequest
      *
      * The code is editable here and nowhere else. It goes inside every student
      * number the school ever gives out, so changing it once numbers exist
-     * would leave two shapes of number in one school — but during setup there
+     * would leave two shapes of number in one school, but during setup there
      * are no students, no numbers and nothing printed, so this is the one
      * moment it costs nothing to correct a code the Super Admin typed wrong.
      * The route itself is what limits it: setup is unreachable once the school

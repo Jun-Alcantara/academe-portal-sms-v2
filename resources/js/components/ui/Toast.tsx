@@ -25,7 +25,7 @@ function shownFor(text: string): number {
 
 /**
  * A short message that appears in the corner and fades on its own.
- * Nothing is stored — it exists for as long as it is on screen.
+ * Nothing is stored. It exists for as long as it is on screen.
  */
 export function ToastStack({
     messages,

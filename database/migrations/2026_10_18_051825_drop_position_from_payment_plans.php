@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /*
  * Payment plans are no longer arranged by hand, the same as fee items.
  *
- * They read A to Z instead. The payments INSIDE a plan keep their order —
+ * They read A to Z instead. The payments INSIDE a plan keep their order:
  * "Upon enrollment, Q1, Q2, Q3" is a sequence, and shuffling it would
  * change what the plan means.
  */

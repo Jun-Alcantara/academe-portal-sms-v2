@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * Writes the payment plans the screen has changed, in one go.
  *
- * Only the changed ones, and all of them or none — the same bargain the
+ * Only the changed ones, and all of them or none. It is the same bargain the
  * fee items screen makes, so the two screens behave alike and the Save
  * button on each can say what it is about to write.
  *
  * Names only. A payment's due date changes every year while its name does
  * not, so dates are filled in per school year and saved on their own
- * screen — see SaveDueDates.
+ * screen (see SaveDueDates).
  *
  * Nothing here deletes a payment plan: a plan a student is on must never
  * disappear because a screen stopped mentioning it. Removing one is its
@@ -64,7 +64,7 @@ class SavePaymentPlans
      * The plan's payments, in the order they were written.
      *
      * Matching on id rather than rebuilding the lot is what keeps a
-     * payment's identity — and so the due dates recorded against it —
+     * payment's identity, and so the due dates recorded against it,
      * alive through a rename or a move up the list.
      *
      * @param  list<array{id: int|null, name: string}>  $payments

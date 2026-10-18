@@ -67,7 +67,7 @@ class SetupTemplateSeeder extends Seeder
     {
         foreach (self::TEMPLATES as $position => $definition) {
             if (SetupTemplate::where('name', $definition['name'])->exists()) {
-                $this->command?->info("The setup template \"{$definition['name']}\" already exists — left untouched.");
+                $this->command?->info("The setup template \"{$definition['name']}\" already exists, so it was left untouched.");
 
                 continue;
             }

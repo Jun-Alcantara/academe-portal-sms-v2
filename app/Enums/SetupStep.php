@@ -92,7 +92,7 @@ enum SetupStep: string
      * The step to show, given the furthest one completed.
      *
      * A school that has completed the last step has finished setup and should
-     * not be in the wizard at all, so this never returns null — the caller
+     * not be in the wizard at all, so this never returns null. The caller
      * would already have sent them to the dashboard.
      */
     public static function after(?self $completed): self

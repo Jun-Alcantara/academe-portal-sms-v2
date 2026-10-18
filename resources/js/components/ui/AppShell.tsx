@@ -9,7 +9,7 @@ interface AppShellProps {
     current?: string;
     /** Left out, the menu items behave as ordinary links. */
     onSelect?: (href: string) => void;
-    /** The far right of the top bar — usually the account menu. */
+    /** The far right of the top bar, usually the account menu. */
     account?: ReactNode;
     brand?: ReactNode;
     children: ReactNode;
@@ -22,7 +22,7 @@ interface AppShellProps {
  * The menu narrows to a rail of icons and remembers that choice. On a screen
  * too narrow to hold both it is hidden instead, and opens over the page.
  *
- * With no groups there is no menu at all — no column, and no button in the
+ * With no groups there is no menu at all: no column, and no button in the
  * bar to open one. An empty rail is dead space, and a button that opens
  * nothing is worse than no button. It is also what the setup wizard wants: a
  * school being set up has nowhere else to go, and should not be shown a frame

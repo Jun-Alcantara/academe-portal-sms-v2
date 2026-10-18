@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * that appeared by itself looks checked when nobody has checked it, and
  * nobody re-reads a field that is already filled in.
  *
- * It replaces whatever is there. Half-copying — filling only the blanks —
+ * It replaces whatever is there. Half-copying (filling only the blanks)
  * would leave a year that is part last year's dates and part this year's
  * with no way to tell which is which.
  */
@@ -24,7 +24,7 @@ class CopyDueDatesFromPreviousYear
 {
     /**
      * The year before this one: the latest year that started before it did.
-     * Status is deliberately not consulted — a closed year is exactly the
+     * Status is deliberately not consulted, because a closed year is exactly the
      * one worth copying from.
      */
     public function previousYear(School $school, SchoolYear $schoolYear): ?SchoolYear

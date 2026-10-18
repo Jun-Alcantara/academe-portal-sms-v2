@@ -103,7 +103,7 @@ function SideMenuLink({
                         className="flex size-5 shrink-0 items-center justify-center"
                         aria-hidden="true"
                     >
-                        {/* No icon given, so the first letter stands in — it is
+                        {/* No icon given, so the first letter stands in. It is
                             still something to aim at and recognise. */}
                         {item.icon ?? (
                             <span className="text-xs font-semibold">{item.label.charAt(0)}</span>

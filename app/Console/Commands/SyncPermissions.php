@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
  * Writes any permission that is in the list but not yet in the database.
  *
  * Run on deploy whenever a feature has added permissions. It only adds, and
- * it never ticks anything onto a role a school already has — the decisions
+ * it never ticks anything onto a role a school already has. The decisions
  * document says a new permission starts off in existing roles, and each
  * school turns it on if it wants it.
  */

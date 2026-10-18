@@ -25,7 +25,7 @@ interface PermissionChecklistProps {
  *
  * Each group says how many of its boxes are ticked and can tick or clear them
  * all at once, because "everything in Fees" is how people think about a
- * cashier — not seven separate decisions.
+ * cashier, not seven separate decisions.
  */
 export function PermissionChecklist({
     id,

@@ -196,7 +196,7 @@ class StaffInvitationTest extends TestCase
             ])->assertSessionHasErrors('roles');
         }
 
-        // The School Admin can give both — a second School Admin included.
+        // The School Admin can give both, a second School Admin included.
         $this->invite(roles: [School::ADMIN_ROLE]);
         $this->invite('ben@example.com', ['HR']);
     }

@@ -18,7 +18,7 @@ use Tests\TestCase;
  * A staff member's profile picture: giving them one, replacing it, taking it
  * away, and who is allowed to do any of that.
  *
- * Nobody has to have one. What the screens fall back to — their initials — is
+ * Nobody has to have one. What the screens fall back to (their initials) is
  * worked out where they are drawn, so there is nothing here about it.
  */
 class StaffAvatarTest extends TestCase

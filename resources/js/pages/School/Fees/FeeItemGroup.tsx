@@ -6,7 +6,7 @@ import type { FeeItemRow } from './types';
  * One group's fee items, A to Z.
  *
  * Not arranged by hand. A hand-picked order is worth having in a list of
- * three and worthless in a list of two hundred — nobody can hold it, and
+ * three and worthless in a list of two hundred: nobody can hold it, and
  * nobody else can tell it was chosen. Being able to find one is what
  * matters at that length, which is the group headings and the search box.
  */

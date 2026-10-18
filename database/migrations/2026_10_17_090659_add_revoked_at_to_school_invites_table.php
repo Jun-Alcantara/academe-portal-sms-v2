@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * Resending an invite closed the previous one by stamping accepted_at on it,
  * the same column a real acceptance sets. The two then read identically, so
  * nothing downstream could tell "someone used this link" from "we replaced
- * it" — which is why the school list could never say whether a school admin
+ * it", which is why the school list could never say whether a school admin
  * had actually signed up. Superseded invites now carry revoked_at instead,
  * and accepted_at means one thing only: a person used the link.
  */

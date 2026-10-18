@@ -91,7 +91,7 @@ class SuperAdminLoginTest extends TestCase
             'password' => 'correct-horse',
         ])->assertSessionHasErrors(['credentials' => __('auth.failed')]);
 
-        // Never signed in and signed out again — no session is opened at all.
+        // Never signed in and signed out again, so no session is opened at all.
         $this->assertGuest();
     }
 

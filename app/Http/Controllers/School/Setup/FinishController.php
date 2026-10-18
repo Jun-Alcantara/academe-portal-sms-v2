@@ -16,8 +16,8 @@ use Inertia\Response;
 /**
  * Step seven: look over what was set up, then open the school.
  *
- * Finishing flips two things — the school to active and its first school
- * year to active — and they go together. The middleware that holds everyone
+ * Finishing flips two things (the school to active and its first school
+ * year to active), and they go together. The middleware that holds everyone
  * on the wizard reads the school's status, so a school flipped on its own
  * would be open for business with no year running.
  */

@@ -19,7 +19,7 @@ class SchoolSetupStepsTest extends TestCase
 {
     use RefreshDatabase, SetsUpSchools;
 
-    // Step one — school details
+    // Step one: school details
 
     public function test_the_first_step_shows_the_name_logo_and_code(): void
     {
@@ -139,7 +139,7 @@ class SchoolSetupStepsTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
-    // Step three — term sets
+    // Step three: term sets
 
     public function test_terms_can_be_renamed_reordered_and_removed(): void
     {
@@ -182,7 +182,7 @@ class SchoolSetupStepsTest extends TestCase
         ])->assertSessionHasErrors('term_sets.0.terms');
     }
 
-    // Step four — grade levels
+    // Step four: grade levels
 
     public function test_a_group_without_a_set_of_terms_is_refused(): void
     {
@@ -222,7 +222,7 @@ class SchoolSetupStepsTest extends TestCase
             ->assertSessionHasErrors('categories');
     }
 
-    // Step five — the school year
+    // Step five: the school year
 
     public function test_dates_are_asked_for_once_per_term_of_every_set_in_use(): void
     {

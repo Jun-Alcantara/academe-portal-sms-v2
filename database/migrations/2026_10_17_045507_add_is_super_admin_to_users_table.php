@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /*
  * Super Admin is not a per-school role, so it does not live in the Spatie
  * tables. Those are scoped by team (one team = one school), and the pivot's
- * team key is part of its primary key and cannot be null — an account that
+ * team key is part of its primary key and cannot be null, and an account that
  * belongs to no school has no team id to store. A flag on the account itself
  * says what the decisions document says: this person sits above every school.
  *

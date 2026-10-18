@@ -10,7 +10,7 @@ use Spatie\Permission\Models\Role;
  * Staff and roles in the shape the staff screens draw them.
  *
  * Only what a screen shows goes out. A password, or whether one is set, never
- * does — "invited" is the most any screen says about it.
+ * does. "Invited" is the most any screen says about it.
  */
 class StaffPresenter
 {
@@ -53,7 +53,7 @@ class StaffPresenter
 
     /**
      * Every role in the school, each saying whether this actor may give it
-     * and, when not, why — so the screen can show the box greyed out with a
+     * and, when not, why, so the screen can show the box greyed out with a
      * reason rather than leave someone wondering why it will not tick.
      *
      * @return list<array{id: int, name: string, grantable: bool, reason: string|null}>

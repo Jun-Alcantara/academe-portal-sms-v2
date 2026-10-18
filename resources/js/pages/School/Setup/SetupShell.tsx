@@ -26,7 +26,7 @@ export function SetupShell({
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
-            <Head title={`${step.label} — setting up ${school?.name ?? 'your school'}`} />
+            <Head title={`${step.label} · setting up ${school?.name ?? 'your school'}`} />
 
             {/* The progress bar spans the whole page while the step itself
                 stays in a readable column. It is the one thing on the screen

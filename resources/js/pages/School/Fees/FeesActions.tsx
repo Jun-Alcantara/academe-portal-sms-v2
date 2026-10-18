@@ -7,18 +7,18 @@ import type { ReactNode } from 'react';
  * rather than to the heading above.
  *
  * Two sides, and the split is what each kind of button is for. On the
- * left, the ones that add to the list — reached for constantly, and found
+ * left, the ones that add to the list, reached for constantly, and found
  * in the same place whatever else is on screen. On the right, the ones
  * that finish or leave: Save, Discard, and whatever navigates away.
  *
- * Order on the right matters. Anything always on screen — Manage due
- * dates, Back — goes LAST, so it keeps its spot whether or not Save and
+ * Order on the right matters. Anything always on screen (Manage due
+ * dates, Back) goes LAST, so it keeps its spot whether or not Save and
  * Discard are showing. A button that moves every time something else
  * appears is a button you have to look for twice.
  *
  * Every button in here is the same size on purpose. A small Discard
  * beside a full-size Save makes the row grow the moment Save appears,
- * and the whole card below it jumps down — which is exactly when
+ * and the whole card below it jumps down, which is exactly when
  * somebody is reading it.
  *
  * The row keeps its spacing when one side is empty, so nothing below it

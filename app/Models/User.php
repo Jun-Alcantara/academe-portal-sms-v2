@@ -99,7 +99,7 @@ class User extends Authenticatable
         /*
          * Cast rather than returned as-is. The column has a default, so a
          * record created without naming it is false in the database but
-         * absent from the instance that created it — and absent is not false
+         * absent from the instance that created it, and absent is not false
          * until something makes it so. Anything other than an explicit true
          * is not a Super Admin.
          */
@@ -125,7 +125,7 @@ class User extends Authenticatable
      *
      * Asked on every request, not once at sign-in. In production one session
      * cookie covers every subdomain, so being signed in says nothing about
-     * which school the person belongs to — only this does.
+     * which school the person belongs to. Only this does.
      */
     public function belongsToSchool(School $school): bool
     {

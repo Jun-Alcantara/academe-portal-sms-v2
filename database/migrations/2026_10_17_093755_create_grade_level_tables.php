@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * POSITION IS LOAD-BEARING. The order of categories, and of grade levels
  * within each category, is the only thing that decides a student's next grade
- * level — including across categories, so the level after the last Elementary
+ * level, including across categories, so the level after the last Elementary
  * one is the first High School one, and the last in the whole order is where
  * students graduate. There is no separate "next level" column and there must
  * never be one.

@@ -47,7 +47,7 @@ export default function Invitation({
 
     return (
         <div className="flex min-h-screen items-center justify-center p-6">
-            <Head title={`Set up your account — ${schoolName}`} />
+            <Head title={`Set up your account · ${schoolName}`} />
 
             <div className="w-full max-w-sm">
                 <SchoolMasthead

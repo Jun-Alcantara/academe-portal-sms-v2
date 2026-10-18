@@ -1,4 +1,4 @@
-# SMS v2 — workspace notes
+# SMS v2 · workspace notes
 
 SMS v2 is a rebuild of Academe Portal, a multi-school school management system for Philippine schools. The base application now exists and runs; feature work is just starting.
 
@@ -8,12 +8,12 @@ This project runs the **Laravel Boost MCP server** (`laravel-boost`, registered 
 
 | Instead of | Use |
 | ---------- | --- |
-| Guessing a Laravel-ecosystem API, or reading docs for the wrong version | `search-docs` — it reads the docs for the versions actually installed here |
+| Guessing a Laravel-ecosystem API, or reading docs for the wrong version | `search-docs`, which reads the docs for the versions actually installed here |
 | Raw SQL in tinker, or opening migration files to work out a table | `database-schema`, `database-query` |
 | Typing a URL by hand | `get-absolute-url` |
 | Guessing why a page misbehaves | `browser-logs` |
 
-The generated Boost rules sit at the bottom of this file, below the `===` line. **Do not hand-edit them** — run `php artisan boost:update` instead. Everything above that line is ours.
+The generated Boost rules sit at the bottom of this file, below the `===` line. **Do not hand-edit them.** Run `php artisan boost:update` instead. Everything above that line is ours.
 
 If the `laravel-boost` tools are missing from your session, say so rather than quietly working around them. The server is registered per project and only appears after the session is restarted and the server approved.
 
@@ -23,11 +23,11 @@ All planning lives in **AI Joe** (project "SMS v2", already linked to this folde
 
 | Document | What it holds |
 | -------- | ------------- |
-| SMS v2 — Tech Stack & Architecture Decisions | Every decided rule, field and flow. The source of truth. |
-| SMS v2 — Planning Tracker | Which topics are settled and which are still open |
-| SMS v2 — Planning Handoff (for the next agent) | How the user likes to work, and where to resume |
+| Tech Stack & Architecture Decisions | Every decided rule, field and flow. The source of truth. |
+| Planning Tracker | Which topics are settled and which are still open |
+| Planning Handoff (for the next agent) | How the user likes to work, and where to resume |
 
-**Read the decisions document before building any feature.** When a screen or rule turns out to be unclear or contradictory, raise it with the user and update that document — never invent the answer and move on.
+**Read the decisions document before building any feature.** When a screen or rule turns out to be unclear or contradictory, raise it with the user and update that document. Never invent the answer and move on.
 
 Those documents are written to stand alone: they explain every design in full, with no references to v1.
 
@@ -36,14 +36,14 @@ Those documents are written to stand alone: they explain every design in full, w
 Work lives on the AI Joe kanban board **"SMS v2"**, flowing `To Do → In Progress → For Testing → Done`.
 
 - Every piece of work gets a ticket before it gets code.
-- A ticket has three separate bodies, kept apart: `description` (plain language, no framework vocabulary — it is for whoever decides this gets built), `technicalNotes` (for whoever builds it; paths relative to the project root), `acceptanceCriteria` (a checklist of outcomes a reviewer can see without reading code).
+- A ticket has three separate bodies, kept apart: `description` (plain language, no framework vocabulary, because it is for whoever decides this gets built), `technicalNotes` (for whoever builds it; paths relative to the project root), `acceptanceCriteria` (a checklist of outcomes a reviewer can see without reading code).
 - Report back on the card: what you built, what you actually checked, and what you could not check.
 
 ## The stack
 
 Laravel 13 · Inertia 3 · React 19 with TypeScript · Tailwind 4 · Preline UI 4 · MySQL · spatie/laravel-permission with its teams feature on, `school_id` as the team key.
 
-Served by `php artisan serve` on **port 8000** — not Herd, and `sms-v2.test` does not resolve. Repository: `Jun-Alcantara/academe-portal-sms-v2`, private.
+Served by `php artisan serve` on **port 8000**, not Herd, and `sms-v2.test` does not resolve. Repository: `Jun-Alcantara/academe-portal-sms-v2`, private.
 
 ### Every address hangs off one base domain
 
@@ -58,9 +58,9 @@ Served by `php artisan serve` on **port 8000** — not Herd, and `sms-v2.test` d
 Browsers resolve `*.localhost` themselves, so a school created a moment ago is reachable with nothing to install. Two consequences worth knowing before debugging anything:
 
 - **The first visit to a new subdomain is slow** while the name is looked up, then instant. Not the app.
-- **Each address keeps its own session locally** — browsers refuse a cookie scoped to `.localhost`. Production shares one session across every subdomain, which is why school membership is re-checked on every request in `EnsureUserBelongsToSchool`. That production behaviour can only be exercised in a test, not by hand; see `tests/Feature/SchoolAccessTest.php` and README → Web addresses.
+- **Each address keeps its own session locally**, because browsers refuse a cookie scoped to `.localhost`. Production shares one session across every subdomain, which is why school membership is re-checked on every request in `EnsureUserBelongsToSchool`. That production behaviour can only be exercised in a test, not by hand; see `tests/Feature/SchoolAccessTest.php` and README → Web addresses.
 
-`ResolveSchool` must keep running before `auth` — it is prepended to the middleware priority list in `bootstrap/app.php`, against the **contract** `AuthenticatesRequests`, not Laravel's concrete `Authenticate` class. Naming the class there fails silently.
+`ResolveSchool` must keep running before `auth`. It is prepended to the middleware priority list in `bootstrap/app.php`, against the **contract** `AuthenticatesRequests`, not Laravel's concrete `Authenticate` class. Naming the class there fails silently.
 
 ### Preline needs re-initialising after every page change
 
@@ -80,17 +80,17 @@ Preline's dropdowns, modals and the rest are plain JavaScript, not React. Inerti
 - **SMS v2 is set to the Ocean scheme.** It is set on the `<html>` element in
   `resources/views/app.blade.php`, and the Inertia loading bar in `resources/js/app.tsx`
   is set to Ocean's primary to match. Those two places are what a scheme change touches.
-- The light/dark and scheme switches on that page are for trying a look. The choice lasts for that visit only — changing how SMS v2 actually looks is a code change.
+- The light/dark and scheme switches on that page are for trying a look. The choice lasts for that visit only. Changing how SMS v2 actually looks is a code change.
 - The route is registered only outside production, so the page 404s on a live site.
 
 ### Keep every component small
 
-One component does one job. The showcase only works because each piece can be shown on its own, in every state, without dragging half a screen along with it — so a component that has grown into two stops being showable.
+One component does one job. The showcase only works because each piece can be shown on its own, in every state, without dragging half a screen along with it, so a component that has grown into two stops being showable.
 
 - **Aim for under 150 lines.** Most of the set sits between 16 and 139. Past that, look for the second component hiding inside.
 - **More than about six props is usually two components.** The same goes for a prop that only matters when another prop is set.
 - **Deeply nested JSX is the tell.** Three levels into one `return` and still going means the inner part wants its own name.
-- **Variants belong in a lookup**, not a chain of ternaries in the markup — see the `variants` and `sizes` maps in `Button.tsx`.
+- **Variants belong in a lookup**, not a chain of ternaries in the markup. See the `variants` and `sizes` maps in `Button.tsx`.
 - **Share a file only while the pieces are private to it.** `Card` and `Divider` sit together because nothing else pairs them. The moment something imports one on its own, it gets its own file.
 
 `resources/js/components/ui/SearchableSelect.tsx` is the one that already breaks this, at 272 lines: the filtering, the keyboard handling and the panel markup are three jobs in one file. Split it when it next needs changing.

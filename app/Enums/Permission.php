@@ -3,12 +3,12 @@
 namespace App\Enums;
 
 /**
- * Everything a school's roles can be allowed to do — the one list of them.
+ * Everything a school's roles can be allowed to do: the one list of them.
  *
  * Schools tick these onto roles; they cannot invent their own. The list grows
  * with the system: every new feature adds the permissions it checks, here, as
  * part of being built, and decides in StarterRole which ready-made roles get
- * them. Roles a school already has get nothing new ticked — the school opts in.
+ * them. Roles a school already has get nothing new ticked, because the school opts in.
  *
  * Some of these have no screen yet. They are listed now so the ready-made
  * roles are right from the start; ticking one simply has no effect until its

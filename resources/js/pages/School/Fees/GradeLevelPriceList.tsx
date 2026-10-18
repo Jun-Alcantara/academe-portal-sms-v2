@@ -114,8 +114,8 @@ function LevelSummary({
 /**
  * The one line under the name.
  *
- * A short list is not a wrong one — a grade level that pays for three
- * things pays for three things — so the only state called out is having
+ * A short list is not a wrong one (a grade level that pays for three
+ * things pays for three things), so the only state called out is having
  * no price anywhere, which is far more likely to have been forgotten than
  * decided. A list of rows with every box blank is just as unpriced as an
  * empty one. Blanks beside a typed price are never called out: a blank

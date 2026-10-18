@@ -28,12 +28,12 @@ const PREVIEW_MODAL = 'schedule-of-fees-preview';
  * costs on each way of paying.
  *
  * The table is the screen, because this is reached to fill something in
- * far more often than to read it back. Reading it back is a modal —
- * "See what it looks like" — laid out the way a family will be shown it
+ * far more often than to read it back. Reading it back is a modal,
+ * "See what it looks like", laid out the way a family will be shown it
  * on the admission form, which is a different job and a different shape.
  *
  * The school builds the list. Nursery pays no PE Uniform, so Nursery has
- * no PE Uniform row — not an empty one. Adding a fee item that comes in
+ * no PE Uniform row, not an empty one. Adding a fee item that comes in
  * sizes adds a row per size, each already carrying the price the fee
  * items screen gave it.
  *
@@ -80,7 +80,7 @@ export function PricesForGradeLevel({
 
     /*
      * Cleared the moment something is picked, so the box reads "Add what
-     * this level pays for" again rather than holding the last answer —
+     * this level pays for" again rather than holding the last answer,
      * which looks like a filter, not an action.
      */
     const [picked, setPicked] = useState('');
@@ -100,7 +100,7 @@ export function PricesForGradeLevel({
 
     /*
      * Both layouts are handed the same rows and the same prices, so what
-     * is previewed is exactly what is being edited — drafts and all.
+     * is previewed is exactly what is being edited, drafts and all.
      */
     const shown: PriceGridRow[] = rows.map((row) => ({
         key: row.key,
@@ -111,7 +111,7 @@ export function PricesForGradeLevel({
         groupKey: String(row.feeItemId),
         note: describeScheduleRow(row, nameOf),
         /* Paid in full at enrollment, so it is part of the total and no
-           part of a monthly payment. Set per grade level — see the note
+           part of a monthly payment. Set per grade level; see the note
            on FeeScheduleItem. */
         splitAcrossPayments: ! isUpfront(row.key),
     }));
@@ -159,7 +159,7 @@ export function PricesForGradeLevel({
                             emptyMessage={
                                 addable.length === 0 && rows.length > 0
                                     ? 'Everything you charge for is already on this list.'
-                                    : 'Nothing to add — write down your fee items first.'
+                                    : 'Nothing to add. Write down your fee items first.'
                             }
                             onChange={(key) => {
                                 const item = addable.find(
@@ -229,7 +229,7 @@ function Editing({
     if (rows.length === 0) {
         return (
             <p className="text-muted-foreground py-2 text-sm">
-                {level.name} pays for nothing yet. Add what it does pay for, above — only the
+                {level.name} pays for nothing yet. Add what it does pay for, above. Only the
                 things you add will be charged.
             </p>
         );

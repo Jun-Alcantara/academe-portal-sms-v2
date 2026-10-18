@@ -20,7 +20,7 @@ interface DropdownProps {
  * own. Callers pass a <Button>, which is already a <button>, and a button
  * inside a button is invalid HTML: React warns about it and the browser
  * un-nests the markup, which breaks hydration. Preline does not need the
- * wrapper — when it finds no `.hs-dropdown-toggle` it falls back to the first
+ * wrapper: when it finds no `.hs-dropdown-toggle` it falls back to the first
  * child of `.hs-dropdown`, which is the trigger. The aria attributes are added
  * here so every caller gets them; Preline flips `aria-expanded` as the menu
  * opens and closes, but only on an element that already carries it.

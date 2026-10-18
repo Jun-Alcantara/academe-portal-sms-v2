@@ -15,7 +15,7 @@ class SavePaymentPlansRequest extends FormRequest
     }
 
     /**
-     * The payment plans the screen has changed — not the whole list.
+     * The payment plans the screen has changed, not the whole list.
      *
      * Every plan needs at least one payment, and every payment needs a
      * name: a way to pay that splits into nothing is not a way to pay,
@@ -38,7 +38,7 @@ class SavePaymentPlansRequest extends FormRequest
 
     /**
      * Two payment plans at one school cannot share a name, and neither can
-     * two payments inside one plan — "Q1" twice is two due dates nobody
+     * two payments inside one plan. "Q1" twice is two due dates nobody
      * can tell apart.
      *
      * Checked against the other plans in this same save and against the

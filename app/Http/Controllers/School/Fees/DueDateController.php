@@ -69,7 +69,7 @@ class DueDateController extends Controller
             /*
              * Whether last year has anything worth copying. A school's
              * first year has no year before it, so the button is never
-             * offered — an action that cannot do anything is worse than
+             * offered. An action that cannot do anything is worse than
              * no action.
              */
             'copyFrom' => $schoolYear === null ? null : $this->copyFrom($school, $schoolYear),
@@ -95,7 +95,7 @@ class DueDateController extends Controller
      * Fill this year's dates from the year before, each moved on a year.
      *
      * Pressed, never automatic. The school then reads every date and
-     * adjusts it — which is the point: a date that filled itself in looks
+     * adjusts it, which is the point: a date that filled itself in looks
      * checked when nobody has checked it.
      */
     public function copy(Request $request): RedirectResponse

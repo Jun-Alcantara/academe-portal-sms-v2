@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * A row the school put there on purpose, not one implied by a price
  * existing. Nursery has no PE Uniform row at all; it does not have an
- * empty one. That is the whole reason this is a table — an item added
+ * empty one. That is the whole reason this is a table: an item added
  * before anybody has priced it has to survive being saved.
  *
  * What it points at is either a fee item on its own, or one option of a
@@ -70,7 +70,7 @@ class FeeScheduleItem extends Model
 
     /**
      * What it costs on each payment plan. A plan with no row here is one
-     * this grade level is not charged on — which is ordinary, not missing.
+     * this grade level is not charged on, which is ordinary, not missing.
      *
      * @return HasMany<FeeSchedulePrice, $this>
      */

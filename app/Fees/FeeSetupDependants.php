@@ -17,8 +17,8 @@ use App\Models\PaymentPlan;
  * everything already pointing at it is left exactly as it was.
  *
  * A class of its own rather than a count inlined in the controller, because
- * the list of things that can rely on a fee item only grows — the schedule
- * of fees first, a student's charges and installments after that — and every
+ * the list of things that can rely on a fee item only grows (the schedule
+ * of fees first, a student's charges and installments after that), and every
  * one of them has to be counted in the same breath as the others, or a
  * removal warns about half of what it is about to disturb.
  *
@@ -29,7 +29,7 @@ use App\Models\PaymentPlan;
 class FeeSetupDependants
 {
     /**
-     * What relies on this fee item, as a label to a count — ready to be read
+     * What relies on this fee item, as a label to a count, ready to be read
      * out as "3 grade level price lists".
      *
      * @return array<string, int>
@@ -54,7 +54,7 @@ class FeeSetupDependants
     {
         /*
          * Through the prices, because a plan is relied on by having a
-         * price against it — a grade level's list says what it pays for,
+         * price against it. A grade level's list says what it pays for,
          * not how. Students on this plan go here, once there are students.
          */
         return $this->labelled(
@@ -67,7 +67,7 @@ class FeeSetupDependants
     }
 
     /**
-     * Whether removing it would disturb anything — which is what decides
+     * Whether removing it would disturb anything, which is what decides
      * between hiding it and deleting it.
      *
      * @param  array<string, int>  $dependants

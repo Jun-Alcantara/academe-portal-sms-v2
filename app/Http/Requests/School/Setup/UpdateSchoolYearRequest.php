@@ -49,7 +49,7 @@ class UpdateSchoolYearRequest extends FormRequest
      * else may be sent.
      *
      * Checked here rather than with a rule because the set of terms that need
-     * answering is not a fixed list — it is whatever the grade levels step
+     * answering is not a fixed list. It is whatever the grade levels step
      * left behind, which is different for every school.
      */
     public function after(): array

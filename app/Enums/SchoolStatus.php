@@ -7,7 +7,7 @@ namespace App\Enums;
  *
  * A school is created as PendingSetup and stays there until its school year,
  * grade levels and sections are filled in. Nothing in the onboarding work
- * makes a school Active — only the setup work can, which is why there is no
+ * makes a school Active. Only the setup work can, which is why there is no
  * method here that moves it.
  */
 enum SchoolStatus: string

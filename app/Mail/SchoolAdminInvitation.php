@@ -14,8 +14,8 @@ use Illuminate\Queue\SerializesModels;
  *
  * Carries the one and only plain copy of the invite token: only its hash is
  * stored, so once this message is sent the link cannot be recovered or shown
- * again anywhere. No password is set here and none is ever sent by email —
- * the person chooses their own on the page the link opens.
+ * again anywhere. No password is set here and none is ever sent by email.
+ * The person chooses their own on the page the link opens.
  */
 class SchoolAdminInvitation extends Mailable
 {

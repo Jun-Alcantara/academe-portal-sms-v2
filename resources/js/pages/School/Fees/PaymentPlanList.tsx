@@ -6,7 +6,7 @@ import type { PaymentPlanRow } from './types';
  * pay.
  *
  * No search box, unlike fee items. A school has three or four ways to pay
- * and they all fit on screen — a search over four rows is furniture. Add
+ * and they all fit on screen. A search over four rows is furniture. Add
  * a payment plan lives above the card, beside Save, so both screens are
  * worked the same way.
  *

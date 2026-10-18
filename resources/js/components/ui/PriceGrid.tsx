@@ -23,7 +23,7 @@ function Total({ total, each }: { total: PriceTotal; each: PriceTotal | null }) 
             <Figures total={total} />
 
             {/* What one payment of the whole column comes to. Only what
-                is actually spread counts towards it — see
+                is actually spread counts towards it. See
                 perPaymentTotal. */}
             {each && (
                 <span className="text-muted-foreground mt-0.5 block text-xs font-normal">
@@ -93,8 +93,8 @@ function groupAt(rows: PriceGridRow[], index: number): PriceGridRow[] {
  * A price for every row against every column, with a total under each
  * column.
  *
- * Built for a schedule of fees — what a grade level charges for, against
- * each way of paying — where the same thing honestly costs different
+ * Built for a schedule of fees (what a grade level charges for, against
+ * each way of paying), where the same thing honestly costs different
  * amounts depending on how it is paid. Nothing here works one price out
  * from another: every number is typed.
  *
@@ -109,7 +109,7 @@ function groupAt(rows: PriceGridRow[], index: number): PriceGridRow[] {
  *
  * The rows are given to it, not worked out. Which things a grade level
  * pays for is a list its school builds, so a grade level that does not
- * pay for PE Uniform has no PE Uniform row — not an empty one.
+ * pay for PE Uniform has no PE Uniform row, not an empty one.
  *
  * It scrolls inside itself. Six payment plans is a genuinely wide table,
  * and a page that slides sideways loses its own navigation. The names stay

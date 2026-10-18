@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 
 /**
  * How big the control is drawn. Small is for a choice offered inside
- * something else — a size picked within a price list — where the full
+ * something else (a size picked within a price list), where the full
  * size would shout over what it belongs to.
  */
 type ChoiceSize = 'md' | 'sm';
@@ -22,7 +22,7 @@ type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'ty
 
 /*
  * These stay native controls, so the browser draws the box, the tick and the
- * dot itself — `accent-primary` just tells it which colour to use, and it
+ * dot itself. `accent-primary` just tells it which colour to use, and it
  * follows whichever scheme is picked.
  *
  * Do not add a `ring` here. A ring is a box-shadow, and on a native control it

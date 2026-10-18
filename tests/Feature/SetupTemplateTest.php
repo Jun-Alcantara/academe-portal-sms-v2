@@ -46,7 +46,7 @@ class SetupTemplateTest extends TestCase
         );
 
         // Senior High runs on semesters while everything below it runs on
-        // quarters — the reason terms are set per group at all.
+        // quarters, which is the reason terms are set per group at all.
         $senior = $school->levelCategories()->where('name', 'Senior High School')->sole();
         $this->assertSame('Semesters', $senior->termSet->name);
         $this->assertSame(['Grade 11', 'Grade 12'], $senior->gradeLevels->pluck('name')->all());
@@ -154,7 +154,7 @@ class SetupTemplateTest extends TestCase
         $this->actingAs($admin)->post($school->url('setup/terms'), ['term_sets' => $payload]);
 
         // Back to step two, same answer. An edit made by hand since must
-        // survive — only a change of mind replaces anything.
+        // survive. Only a change of mind replaces anything.
         $this->actingAs($admin)->post($school->url('setup/starting-point'), [
             'starting_point' => (string) $this->template()->id,
         ]);

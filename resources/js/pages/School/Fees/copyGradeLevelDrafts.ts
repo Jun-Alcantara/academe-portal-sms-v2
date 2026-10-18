@@ -30,7 +30,7 @@ export interface ScheduleReader {
  * leaves blank is cleared. What lands is the source exactly.
  *
  * Only drafts, nothing written. The school reads the result and presses
- * Save like any other change — and a draft that happens to match what is
+ * Save like any other change, and a draft that happens to match what is
  * already saved is dropped, so the Save count stays true.
  */
 export function copyGradeLevel(

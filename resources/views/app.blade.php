@@ -17,7 +17,7 @@
 
     {{-- React Fast Refresh needs its runtime on the page before app.tsx runs.
          Without this the plugin throws "can't detect preamble" in the browser
-         and nothing renders — a blank page with the HTML otherwise intact. --}}
+         and nothing renders, leaving a blank page with the HTML otherwise intact. --}}
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     @inertiaHead

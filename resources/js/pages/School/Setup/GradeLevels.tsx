@@ -20,7 +20,7 @@ interface Props extends WizardProps {
 
 /**
  * Step four. The order set here is the only thing in the system that knows
- * how grades follow one another — across groups as well as inside them — so
+ * how grades follow one another (across groups as well as inside them), so
  * the list being in the right order is the point of the screen.
  *
  * Groups down the left, the one being worked on beside it. Each row of the
@@ -66,7 +66,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
             >
                 <Alert tone="info" title="Lowest at the top">
                     The order of the groups, and of the levels inside them, is how the system
-                    works out a student&rsquo;s next grade level — across groups as well as
+                    works out a student&rsquo;s next grade level, across groups as well as
                     within one. The very last level is where they graduate.
                 </Alert>
 
@@ -91,13 +91,13 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                         detail={
                             selected === null ? (
                                 <MasterDetailEmpty>
-                                    Add a group to begin — Elementary, Junior High School, and so
+                                    Add a group to begin: Elementary, Junior High School, and so
                                     on. The grade levels go inside it.
                                 </MasterDetailEmpty>
                             ) : (
                                 <GradeLevelGroupDetail
                                     /* Keyed, so switching groups remounts the
-                                       panel — which is what lets the name
+                                       panel, which is what lets the name
                                        field focus itself on a group that was
                                        just added, and only on that one. */
                                     key={selected.key}

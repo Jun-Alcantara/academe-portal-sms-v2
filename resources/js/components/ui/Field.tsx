@@ -13,7 +13,7 @@ export interface FieldProps {
 
 /**
  * The label, help text and error message that wrap every form control.
- * Controls are not used bare — they go inside a Field so spacing and the
+ * Controls are not used bare. They go inside a Field so spacing and the
  * error state stay the same everywhere.
  */
 export function Field({ label, htmlFor, help, error, required, children }: FieldProps) {
@@ -43,7 +43,7 @@ export function Field({ label, htmlFor, help, error, required, children }: Field
  * Single-line controls share one fixed height so they line up with each other
  * in a grid. Padding alone will not do it: a file input is taller than a text
  * input because of the button the browser draws inside it, and a select is
- * sized by its own arrow. Textarea is the exception — it keeps growing by rows.
+ * sized by its own arrow. Textarea is the exception, because it keeps growing by rows.
  */
 export const singleLineClasses = (hasError = false) => `${controlClasses(hasError)} h-9`;
 

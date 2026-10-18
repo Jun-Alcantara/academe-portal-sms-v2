@@ -2,7 +2,7 @@ import { newRow, toRows, type Row } from '../rows';
 
 /**
  * The page Inertia hands back after a save or a removal. Only its props
- * are read — the fresh list, to replace what the screen is holding.
+ * are read: the fresh list, to replace what the screen is holding.
  */
 export interface PageAnswer {
     props: Record<string, unknown>;
@@ -24,7 +24,7 @@ export interface FeeItemRow extends Row {
     categoryId: number | null;
     options: OptionRow[];
     dependants: Dependant[];
-    /** Null until it has been saved once — there is nothing to remove yet. */
+    /** Null until it has been saved once, because there is nothing to remove yet. */
     removeUrl: string | null;
 }
 
@@ -84,7 +84,7 @@ export function newOptionRow(): OptionRow {
 }
 
 /**
- * The shape the server takes back — the changed items only, never the whole
+ * The shape the server takes back: the changed items only, never the whole
  * list. Prices stay centavos the whole way.
  */
 export function toFeeItemsPayload(rows: FeeItemRow[]) {
@@ -121,7 +121,7 @@ export function describeChanges(added: number, updated: number): string {
 /**
  * Whether a fee item answers what was typed into the search box.
  *
- * Matches the name, the group it sits under, and its options' names — a
+ * Matches the name, the group it sits under, and its options' names. A
  * school looking for "medium" is looking for the uniform that comes in one,
  * and a school typing a group name wants everything under it.
  */
@@ -151,7 +151,7 @@ export type PaymentRow = Row;
 export interface PaymentPlanRow extends Row {
     payments: PaymentRow[];
     dependants: Dependant[];
-    /** Null until it has been saved once — there is nothing to remove yet. */
+    /** Null until it has been saved once, because there is nothing to remove yet. */
     removeUrl: string | null;
 }
 
@@ -178,7 +178,7 @@ export function newPaymentPlanRow(): PaymentPlanRow {
 }
 
 /**
- * The shape the server takes back — the changed plans only. Names and
+ * The shape the server takes back: the changed plans only. Names and
  * order; due dates belong to a school year and are written elsewhere.
  */
 export function toPaymentPlansPayload(rows: PaymentPlanRow[]) {
@@ -193,7 +193,7 @@ export function toPaymentPlansPayload(rows: PaymentPlanRow[]) {
 
 /** One payment with the day it falls due in the year being shown. */
 export interface DueDateRow extends Row {
-    /** Null until somebody fills it in — which is what unfinished means. */
+    /** Null until somebody fills it in, which is what unfinished means. */
     dueOn: string | null;
 }
 
@@ -279,7 +279,7 @@ export interface AddableRow {
     feeItemId: number;
     feeItemOptionId: number | null;
     name: string;
-    /** The choice this row is for — "Medium" — or null for a plain item. */
+    /** The choice this row is for (such as "Medium"), or null for a plain item. */
     optionName: string | null;
     categoryId: number | null;
     /** What the fee items screen says this option costs, if it is one. */
@@ -290,7 +290,7 @@ export interface AddableRow {
  * What every grade level pays for and what it costs: the grade level,
  * then the row, then the plan, in whole centavos.
  *
- * A row present with no plans under it is ordinary — something added to
+ * A row present with no plans under it is ordinary: something added to
  * the list that nobody has priced yet. A plan missing from a row means
  * that grade level is not charged for it on that plan.
  *
@@ -326,9 +326,9 @@ export function parseScheduleRowKey(key: string): {
 }
 
 /**
- * The small line under a row's name. Not the option — that has a column
+ * The small line under a row's name. Not the option, since that has a column
  * of its own, so repeating it here would say it twice. Nor how it is
- * paid — the tick under it says that.
+ * paid, since the tick under it says that.
  */
 export function describeScheduleRow(
     row: AddableRow,
@@ -349,8 +349,8 @@ export interface AddableItem {
 /**
  * The addable rows gathered back into the fee items they came from.
  *
- * A school adds Uniform, not Uniform — Small and then Uniform — Medium
- * and then Uniform — Large. Picking the item puts every size on the
+ * A school adds Uniform, not Uniform (Small) and then Uniform (Medium)
+ * and then Uniform (Large). Picking the item puts every size on the
  * list at once, which is also how it is priced: a row each.
  */
 export function groupAddableByItem(rows: AddableRow[]): AddableItem[] {
@@ -376,7 +376,7 @@ export function groupAddableByItem(rows: AddableRow[]): AddableItem[] {
     return items;
 }
 
-/** How many choices an item is offering — "3 sizes", or nothing at all. */
+/** How many choices an item is offering: "3 sizes", or nothing at all. */
 export function describeAddableItem(
     item: AddableItem,
     categoryName: (id: number | null) => string,
@@ -395,7 +395,7 @@ export function describeAddableItem(
  *
  * Adding and removing are said apart from pricing, because changing what
  * a grade level pays for at all is a bigger thing than changing what it
- * costs — and most of it is off screen when the button is pressed.
+ * costs, and most of it is off screen when the button is pressed.
  */
 export function describeScheduleChanges(
     added: number,

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Writes a school year's sections, as one picture rather than a row at a
  * time.
  *
- * Used by the Sections step of setup and by the sections screen afterwards —
+ * Used by the Sections step of setup and by the sections screen afterwards:
  * the same job in two places, because a school that skipped the step has to
  * be able to do it later.
  *

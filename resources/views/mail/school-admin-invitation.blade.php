@@ -3,7 +3,7 @@
 
 You have been named as the school admin for **{{ $schoolName }}** on Academe Portal.
 
-Use the button below to choose your name and password. Nobody else will ever know your password — not even the person who invited you.
+Use the button below to choose your name and password. Nobody else will ever know your password, not even the person who invited you.
 
 <x-mail::button :url="$acceptUrl">
 Set up my account

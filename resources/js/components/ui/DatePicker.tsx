@@ -17,7 +17,7 @@ const forCalendar = (dates: IsoDate[]) => dates as FormatDateString[];
  * One date, as a person would write it: "June 01, 2026".
  *
  * Built from the parts rather than parsed from the string, because
- * `new Date('2026-06-01')` is midnight UTC — which, anywhere behind UTC,
+ * `new Date('2026-06-01')` is midnight UTC, which, anywhere behind UTC,
  * is the day before the one that was picked.
  */
 function asReadable(iso: IsoDate): string {
@@ -33,7 +33,7 @@ function asReadable(iso: IsoDate): string {
 /**
  * What the field reads once something is picked.
  *
- * The calendar keeps its selection but never writes it anywhere — it has no
+ * The calendar keeps its selection but never writes it anywhere. It has no
  * opinion about the input it is attached to, which is why reopening it shows
  * the right days while the field beside it stayed empty. Putting the text in
  * is the caller's job, so it is done here.
@@ -72,7 +72,7 @@ interface SharedProps {
  * The browser's own date control looks different in every browser and cannot
  * be styled, which is why this exists. It is driven straight from
  * vanilla-calendar rather than through Preline's wrapper: that wrapper ships
- * as a bundle with no exports, which a bundler is free to drop — and does,
+ * as a bundle with no exports, which a bundler is free to drop (and does),
  * leaving the field dead in production while working fine in dev.
  */
 export function DatePicker({
@@ -97,7 +97,7 @@ export function DatePicker({
  * The same calendar, picking a span rather than a day.
  *
  * For the things that genuinely are one: a school year, a term. Two separate
- * fields let someone save an end that falls before its start — a span drawn
+ * fields let someone save an end that falls before its start, but a span drawn
  * on a calendar cannot run backwards.
  */
 export function DateRangePicker({
@@ -119,7 +119,7 @@ export function DateRangePicker({
              * A range is reported only once both ends exist. The callback
              * fires on the first click too, and calling that a span from a
              * day to itself would have the server answer "it has to end
-             * after it starts" — which is true, and no help at all when the
+             * after it starts", which is true, and no help at all when the
              * person is simply mid-way through drawing it.
              */
             onPick={(dates) =>
@@ -188,7 +188,7 @@ function CalendarInput({
                 latestOnPick.current(dates);
 
                 /*
-                 * Shut once the answer is complete — one day for a single
+                 * Shut once the answer is complete: one day for a single
                  * picker, both ends for a range. Staying open afterwards
                  * leaves the person to work out that they are finished and
                  * close it themselves.

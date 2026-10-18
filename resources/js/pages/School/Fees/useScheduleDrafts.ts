@@ -139,7 +139,7 @@ export function useScheduleDrafts({
             [...touched].some((key) => key.startsWith(`${gradeLevelId}|`)),
 
         /**
-         * Put a fee item on a grade level's list — every choice of it at
+         * Put a fee item on a grade level's list, every choice of it at
          * once. A school adds Uniform, not each size in turn.
          *
          * A choice with a price of its own arrives with that price
@@ -190,7 +190,7 @@ export function useScheduleDrafts({
 
         /**
          * Make one grade level's list a copy of another's, as drafts.
-         * Replaces what the target had — see copyGradeLevel.
+         * Replaces what the target had (see copyGradeLevel).
          */
         copyFrom(sourceId: number, targetId: number) {
             const next = copyGradeLevel(
