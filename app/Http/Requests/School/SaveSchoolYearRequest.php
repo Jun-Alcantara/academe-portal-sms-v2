@@ -12,7 +12,7 @@ use Illuminate\Validation\Validator;
  * Adding a school year, or correcting one that has not closed.
  *
  * The shape of a school year is the same here as in the setup wizard, and
- * the rules are deliberately worded the same way — see
+ * the rules are deliberately worded the same way. See
  * App\Http\Requests\School\Setup\UpdateSchoolYearRequest. What is extra here
  * is that a school may only plan one year ahead.
  */
@@ -103,7 +103,7 @@ class SaveSchoolYearRequest extends FormRequest
      * else may be sent.
      *
      * Checked here rather than with a rule because the set of terms that need
-     * answering is not a fixed list — it is whatever the grade levels leave
+     * answering is not a fixed list. It is whatever the grade levels leave
      * behind, which is different for every school.
      */
     private function everyTermInUseIsDated(Validator $validator): void

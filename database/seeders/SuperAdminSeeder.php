@@ -43,7 +43,7 @@ class SuperAdminSeeder extends Seeder
         $this->command?->info(
             $user->wasRecentlyCreated
                 ? "Created the Super Admin: {$email}"
-                : "The Super Admin already exists: {$email} — left untouched."
+                : "The Super Admin already exists ({$email}), so it was left untouched."
         );
     }
 }

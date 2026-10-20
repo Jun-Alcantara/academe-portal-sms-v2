@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Looking after staff once they are in: their roles, their details, and
- * switching their accounts off and on — within the reach the rules allow.
+ * switching their accounts off and on, within the reach the rules allow.
  */
 class StaffManagementTest extends TestCase
 {
@@ -359,7 +359,11 @@ class StaffManagementTest extends TestCase
         )->pluck('key')->all();
 
         $this->assertSame(
-            ['dashboard', 'school_years', 'sections', 'fees.items', 'fees.plans', 'staff', 'roles'],
+            [
+                'dashboard', 'school_years', 'sections',
+                'fees.items', 'fees.plans', 'fees.schedule',
+                'staff', 'roles',
+            ],
             $keys($this->admin),
         );
         $this->assertSame(['dashboard'], $keys($this->person($this->school, ['Cashier'])));

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Writes how a school groups what it charges for.
  *
  * The whole list at once, unlike fee items. A school has a handful of
- * groups, they are all on screen together, and they are dragged as a set —
+ * groups, they are all on screen together, and they are dragged as a set,
  * so the screen is the thing that says what the list is.
  *
  * A group the screen no longer carries is deleted. Nothing outside the fee

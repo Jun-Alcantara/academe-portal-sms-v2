@@ -21,7 +21,7 @@ class AcceptInvitationRequest extends FormRequest
             /*
              * The person types their own name here. The Super Admin only ever
              * entered an email, so this is the first and only time the name
-             * that goes on records and history is spelt — by the person it
+             * that goes on records and history is spelt, by the person it
              * belongs to.
              */
             'name' => ['required', 'string', 'max:255'],

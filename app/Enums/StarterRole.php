@@ -10,8 +10,8 @@ namespace App\Enums;
  * reaches back into them. Adding a permission to one of these only changes
  * what schools created afterwards start with.
  *
- * Teacher starts with nothing ticked. What a teacher does — their own classes,
- * grades and attendance — arrives with those features, and so do its
+ * Teacher starts with nothing ticked. What a teacher does (their own classes,
+ * grades and attendance) arrives with those features, and so do its
  * permissions.
  */
 enum StarterRole: string

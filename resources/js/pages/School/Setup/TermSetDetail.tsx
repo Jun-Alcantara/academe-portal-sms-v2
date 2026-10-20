@@ -48,10 +48,10 @@ export function TermSetDetail({
                     htmlFor={`term-set-${row.key}`}
                     required
                     error={field('name')}
-                    help="What your school calls this way of splitting the year — Quarters, Semesters, Trimesters."
+                    help="What your school calls this way of splitting the year, such as Quarters, Semesters or Trimesters."
                 >
                     {/* No placeholder. An example name sitting in an empty
-                        box reads as a name already entered — and the one
+                        box reads as a name already entered, and the one
                         moment this field is empty is the one moment that
                         matters. The help text below carries the example. */}
                     <Input
@@ -66,7 +66,7 @@ export function TermSetDetail({
                 <div>
                     <p className="text-foreground text-sm font-medium">Terms</p>
                     <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they run. No dates yet — those belong to a school year, and
+                        In the order they run. No dates yet. Those belong to a school year, and
                         you set them two steps from now.
                     </p>
                     <NameRows

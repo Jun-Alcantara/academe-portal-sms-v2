@@ -7,7 +7,7 @@ import { useEffect } from 'react';
  * Two different ways out, so two listeners. Closing the tab or typing an
  * address is the browser's own warning, which cannot be worded. Clicking a
  * link inside the app never reaches that, so Inertia's `before` event is
- * asked as well — and only for page visits, or saving would be stopped by
+ * asked as well, and only for page visits, or saving would be stopped by
  * the very guard that is protecting the save.
  */
 export function useUnsavedChangesGuard(unsaved: number, what: string): void {

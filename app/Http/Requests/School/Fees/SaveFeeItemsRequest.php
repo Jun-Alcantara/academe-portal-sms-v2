@@ -15,7 +15,7 @@ class SaveFeeItemsRequest extends FormRequest
     }
 
     /**
-     * The fee items the screen has changed — not the whole list.
+     * The fee items the screen has changed, not the whole list.
      *
      * Prices are whole centavos, which is why they are integers here and
      * not decimals. The screen does the one conversion.
@@ -30,7 +30,6 @@ class SaveFeeItemsRequest extends FormRequest
             'items.*.name' => ['required', 'string', 'max:255'],
             // Null is ordinary: grouping a fee item is optional.
             'items.*.fee_category_id' => ['present', 'nullable', 'integer'],
-            'items.*.paid_upon_enrollment' => ['required', 'boolean'],
             'items.*.options' => ['present', 'array'],
             'items.*.options.*.id' => ['present', 'nullable', 'integer'],
             'items.*.options.*.name' => ['required', 'string', 'max:255'],
@@ -48,7 +47,7 @@ class SaveFeeItemsRequest extends FormRequest
      *
      * Checked against two things: the other items in this same save, and
      * the ones already stored that this save does not touch. Hidden items
-     * are left out of it — one is kept only so what already relies on it
+     * are left out of it. One is kept only so what already relies on it
      * still reads, and it must not hold its name against a school that
      * wants to use it again.
      */
@@ -102,7 +101,7 @@ class SaveFeeItemsRequest extends FormRequest
             'items.*.options.*.name.required' => 'Give every option a name.',
             'items.*.options.*.price_centavos.required' => 'Give every option a price.',
             'items.*.options.*.price_centavos.min' => 'A price cannot be less than nothing.',
-            'items.*.options.*.price_centavos.max' => 'That price looks wrong — check where the decimal point is.',
+            'items.*.options.*.price_centavos.max' => 'That price looks wrong. Check where the decimal point is.',
         ];
     }
 

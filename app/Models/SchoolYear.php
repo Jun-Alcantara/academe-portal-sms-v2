@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * A school has only one active year at a time. That is kept by a unique index
  * in the database rather than by everything that writes here remembering to
- * check — see the school_years migration.
+ * check. See the school_years migration.
  */
 #[Fillable(['school_id', 'name', 'starts_on', 'ends_on', 'status'])]
 class SchoolYear extends Model
@@ -62,6 +62,20 @@ class SchoolYear extends Model
     public function planPayments(): HasMany
     {
         return $this->hasMany(SchoolYearPlanPayment::class);
+    }
+
+    /**
+     * The price list for each grade level in this year.
+     *
+     * A grade level with no row here has not been priced yet. That is a
+     * plain fact about an unfinished year, not an error. Enrollment is
+     * where it will start to matter.
+     *
+     * @return HasMany<FeeSchedule, $this>
+     */
+    public function feeSchedules(): HasMany
+    {
+        return $this->hasMany(FeeSchedule::class);
     }
 
     /**

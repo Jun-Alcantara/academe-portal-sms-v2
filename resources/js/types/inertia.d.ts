@@ -26,7 +26,7 @@ export interface CurrentSchool {
 
 /** One menu entry. The address is built from a named route on the server. */
 export interface SchoolMenuItem {
-    key: 'dashboard' | 'school_years' | 'sections' | 'fees.items' | 'fees.plans' | 'staff' | 'roles';
+    key: 'dashboard' | 'school_years' | 'sections' | 'fees.items' | 'fees.plans' | 'fees.schedule' | 'staff' | 'roles';
     href: string;
 }
 
@@ -39,6 +39,8 @@ declare module '@inertiajs/core' {
         flash: {
             status: string | null;
             warning: string | null;
+            /** New for every message, so a repeat still shows. */
+            id: string | null;
         };
     }
 }

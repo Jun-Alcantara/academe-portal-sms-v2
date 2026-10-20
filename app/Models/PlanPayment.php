@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One payment inside a payment plan, e.g. "Q1". A name and a place in the
- * order, nothing else — when it falls due belongs to the school year.
+ * order, nothing else. When it falls due belongs to the school year.
  *
  * The first payment is not special. "Upon enrollment" is only the name
  * schools tend to give it.

@@ -41,7 +41,7 @@ class FeeItemController extends Controller
         return Inertia::render('School/Fees/Items', [
             /*
              * Every item, not a page of them. They are names and a handful
-             * of prices — a few hundred of those is a small payload, and
+             * of prices. A few hundred of those is a small payload, and
              * sending the lot is what lets searching and grouping happen
              * the instant someone types instead of after a round trip.
              */
@@ -51,7 +51,6 @@ class FeeItemController extends Controller
                     'id' => $item->id,
                     'name' => $item->name,
                     'categoryId' => $item->fee_category_id,
-                    'paidUponEnrollment' => $item->paid_upon_enrollment,
                     'options' => $item->options
                         ->map(fn (FeeItemOption $option) => [
                             'id' => $option->id,
@@ -96,7 +95,7 @@ class FeeItemController extends Controller
      * Remove a fee item, hiding it if anything relies on it.
      *
      * The screen has already said what relies on it and how many. Nothing
-     * does, so it goes for good; something does, so it is hidden instead —
+     * does, so it goes for good; something does, so it is hidden instead:
      * it stops being offered anywhere new and every price list and student
      * already pointing at it is left exactly as it was.
      *
@@ -145,7 +144,7 @@ class FeeItemController extends Controller
     }
 
     /**
-     * Counts as the screen reads them out — "2 grade level price lists".
+     * Counts as the screen reads them out: "2 grade level price lists".
      *
      * @param  array<string, int>  $dependants
      * @return list<array{label: string, count: int}>

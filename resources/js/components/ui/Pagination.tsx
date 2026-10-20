@@ -17,7 +17,7 @@ export function Pagination({ page, pageCount, total, onPageChange }: PaginationP
         >
             {total !== undefined && (
                 <p className="text-muted-foreground text-xs">
-                    Page {page} of {pageCount} — {total} in total
+                    Page {page} of {pageCount}, {total} in total
                 </p>
             )}
 

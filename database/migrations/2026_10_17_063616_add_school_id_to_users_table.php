@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Which school a staff account belongs to.
  *
  * Nullable, and deliberately so: two kinds of account belong to no school.
- * The Super Admin sits above every school, and a guardian is global — one
+ * The Super Admin sits above every school, and a guardian is global: one
  * login that reaches their children wherever they study. Both are expected
  * to be null here, so this column can never be made required.
  *

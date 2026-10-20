@@ -20,7 +20,7 @@ class CloseSchoolYear
     /**
      * The year waiting to take over, or null if there is none.
      *
-     * A school plans one year ahead at a time, so there is at most one — but
+     * A school plans one year ahead at a time, so there is at most one. It is
      * ordered anyway, so this answers the same way even if an older school
      * somehow carries two.
      */

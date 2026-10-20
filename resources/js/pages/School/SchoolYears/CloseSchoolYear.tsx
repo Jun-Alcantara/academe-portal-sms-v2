@@ -4,8 +4,8 @@ import { Button, Modal, usePrelineInit } from '@/components/ui';
 /**
  * Closing the running school year, behind a warning that says what it means.
  *
- * Closing hands the school over in the same step — there is no separate
- * "start next year" — so the message names the year that is about to begin.
+ * Closing hands the school over in the same step, with no separate
+ * "start next year", so the message names the year that is about to begin.
  * With nothing waiting there is nothing to hand over to, and the school
  * would be left with no running year, so closing is refused and the message
  * says what to do instead.

@@ -228,7 +228,7 @@ class SchoolYearManagementTest extends TestCase
         /*
          * Sent to the dashboard with a note rather than shown a bare error
          * page, which is what this codebase does with a page someone's roles
-         * do not allow — see the exception handler in bootstrap/app.php. A
+         * do not allow. See the exception handler in bootstrap/app.php. A
          * write is refused outright.
          */
         $this->actingAs($teacher)->get($school->url('school-years'))->assertRedirect($school->url());

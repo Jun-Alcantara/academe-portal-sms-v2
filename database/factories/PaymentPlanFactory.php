@@ -32,7 +32,7 @@ class PaymentPlanFactory extends Factory
 
     /**
      * A plan with its payments already named, which is how every real one
-     * arrives — a plan with no payments is not a way to pay.
+     * arrives. A plan with no payments is not a way to pay.
      *
      * @param  list<string>  $names
      */

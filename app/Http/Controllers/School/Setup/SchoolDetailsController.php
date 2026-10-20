@@ -12,7 +12,7 @@ use Inertia\Response;
  * Step one: check the school's name and logo.
  *
  * The Super Admin typed these when the school was created, which means they
- * may well be wrong — a name spelt from an email, a logo someone sent in a
+ * may well be wrong: a name spelt from an email, a logo someone sent in a
  * hurry. This is the school's first chance to correct them.
  */
 class SchoolDetailsController extends SetupStepController
@@ -33,7 +33,7 @@ class SchoolDetailsController extends SetupStepController
                 /*
                  * Editable here and nowhere else. The code goes inside every
                  * student number the school gives out, and during setup there
-                 * are none yet — so this is the last moment correcting it
+                 * are none yet, so this is the last moment correcting it
                  * costs nothing.
                  */
                 'prefix' => $school->prefix,

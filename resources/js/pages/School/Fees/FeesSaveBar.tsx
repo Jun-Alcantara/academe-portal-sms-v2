@@ -4,7 +4,7 @@ import { describeChanges } from './types';
 /**
  * The one Save for the whole screen, and what it is about to write.
  *
- * It counts the work out — "Save 2 new, 3 changes" — because the list below
+ * It counts the work out ("Save 2 new, 3 changes") because the list below
  * is searchable, and on a screen that searches, most of what a Save touches
  * is off the screen at the time. A button that said only "Save" would be
  * writing things out of sight without ever having mentioned them.
@@ -15,12 +15,19 @@ import { describeChanges } from './types';
 export function FeesSaveBar({
     added,
     updated,
+    label,
     processing,
     onSave,
     onDiscard,
 }: {
     added: number;
     updated: number;
+    /**
+     * What the button says, where "new" and "changes" are the wrong words
+     * for it. The schedule of fees counts prices and clearings, which
+     * neither of those describes. Left off, it counts the usual way.
+     */
+    label?: string;
     processing: boolean;
     onSave: () => void;
     onDiscard: () => void;
@@ -38,7 +45,7 @@ export function FeesSaveBar({
             </Button>
 
             <Button onClick={onSave} disabled={processing}>
-                {processing ? 'Saving…' : describeChanges(added, updated)}
+                {processing ? 'Saving…' : (label ?? describeChanges(added, updated))}
             </Button>
         </div>
     );

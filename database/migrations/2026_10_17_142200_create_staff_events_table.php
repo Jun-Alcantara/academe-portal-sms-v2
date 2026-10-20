@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * deactivated or reactivated them, and when.
  *
  * Rows are only ever added. The actor is null when nobody inside the school
- * did it — a staff member accepting their own invite is the person and the
+ * did it. A staff member accepting their own invite is the person and the
  * subject at once, and the system itself removing a role from everyone who
  * held it is recorded against whoever removed the role.
  *

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /*
  * A school's term sets and the terms inside them.
  *
- * A term set is a named group of terms — "Quarters" holding Q1 to Q4, or
+ * A term set is a named group of terms, such as "Quarters" holding Q1 to Q4, or
  * "Semesters" holding 1st Sem, 2nd Sem and Summer. It is set up once and
  * reused every school year.
  *

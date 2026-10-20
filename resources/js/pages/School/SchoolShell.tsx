@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { FlashToasts } from '@/components/FlashToasts';
 import { AppShell, Dropdown, usePrelineInit, type SideMenuGroup } from '@/components/ui';
 import type { SchoolMenuItem } from '@/types/inertia';
 
@@ -9,7 +10,7 @@ import type { SchoolMenuItem } from '@/types/inertia';
  * the school is set up.
  *
  * The school comes from the props shared with every page, so no screen has
- * to be told which one it is on. The menu's addresses come from there too —
+ * to be told which one it is on. The menu's addresses come from there too,
  * built by the server, the same as every other link here, because nothing in
  * this codebase writes an address itself. While setup is unfinished the
  * server sends no menu, and AppShell draws no sidebar at all.
@@ -60,13 +61,14 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
             }
         >
             {children}
+            <FlashToasts />
         </AppShell>
     );
 }
 
 /**
  * Whether a page belongs to a menu entry: the entry's own page, or anything
- * beneath it — one staff member's page still lights up Staff. The dashboard
+ * beneath it, so one staff member's page still lights up Staff. The dashboard
  * sits at the root, so it only ever matches itself.
  */
 function isUnder(path: string, entry: string): boolean {
@@ -80,6 +82,7 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
+    'fees.schedule': { group: 'Fees', label: 'Schedule of fees', icon: <PriceListIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
 };
@@ -141,6 +144,12 @@ function TagIcon() {
 function CalendarIcon() {
     return (
         <MenuIcon path="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+    );
+}
+
+function PriceListIcon() {
+    return (
+        <MenuIcon path="M5 3h14a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1ZM9 8h6M9 12h6" />
     );
 }
 

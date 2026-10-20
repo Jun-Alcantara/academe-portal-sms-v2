@@ -15,7 +15,7 @@ class UpdateFeeCategoriesRequest extends FormRequest
     }
 
     /**
-     * How the school groups its fee items — the whole short list, in the
+     * How the school groups its fee items: the whole short list, in the
      * order it is shown.
      *
      * An empty list is allowed: a school that decides it does not want

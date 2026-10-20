@@ -10,7 +10,7 @@ return [
      * this is the single place local, staging and production differ.
      *
      * Locally this is "localhost" and the application is served by
-     * `php artisan serve` on port 8000 — so the base carries its port, because
+     * `php artisan serve` on port 8000, so the base carries its port, because
      * a generated link without it is dead. Browsers resolve anything ending in
      * ".localhost" to this machine by themselves, so a school created a moment
      * ago is reachable with no DNS, no hosts file and nothing to install.
@@ -20,7 +20,7 @@ return [
      * session across every subdomain (see SESSION_DOMAIN), which is what makes
      * the per-request school check in EnsureUserBelongsToSchool necessary.
      * To exercise that shared-session behaviour by hand, point this at
-     * "127.0.0.1.nip.io:8000" and SESSION_DOMAIN at ".127.0.0.1.nip.io" —
+     * "127.0.0.1.nip.io:8000" and SESSION_DOMAIN at ".127.0.0.1.nip.io",
      * a real multi-label domain that cookies behave normally on. It needs an
      * internet connection, which is why it is not the default.
      */

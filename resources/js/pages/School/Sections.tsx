@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { SchoolShell } from './SchoolShell';
@@ -33,7 +33,6 @@ export default function Sections({
     submitUrl,
     logoutUrl,
 }: Props) {
-    const status = usePage().props.flash.status;
     const [rows, setRows] = useState<SectionsByLevel>(() => groupByLevel(gradeLevels, sections));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -49,12 +48,6 @@ export default function Sections({
                         ? `The sections running in ${schoolYearName}.`
                         : 'The sections of your current school year.'}
                 </p>
-
-                {status && (
-                    <div className="mt-4">
-                        <Alert tone="success" title={status} />
-                    </div>
-                )}
 
                 <form
                     className="mt-6"

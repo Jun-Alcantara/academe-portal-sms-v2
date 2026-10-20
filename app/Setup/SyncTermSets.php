@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Rows that arrive with an id are updated, rows without one are created, and
  * anything the screen no longer carries is removed. Matching on id rather
- * than rebuilding the lot is what keeps a term's identity — and so the dates
- * recorded against it on a school year — alive through a rename or a
+ * than rebuilding the lot is what keeps a term's identity (and so the dates
+ * recorded against it on a school year) alive through a rename or a
  * reordering.
  *
  * Order is the order the rows arrive in. The screen is the thing being
@@ -43,8 +43,8 @@ class SyncTermSets
              * Both deletions wait until every row has been written.
              * Clearing a term set's leftovers as it is processed would
              * destroy a term dragged into a term set that comes later in the
-             * list, taking its identity — and the school-year dates recorded
-             * against it — with it.
+             * list, taking its identity, and the school-year dates recorded
+             * against it, with it.
              *
              * An empty kept list removes everything, which is what an
              * emptied screen means.

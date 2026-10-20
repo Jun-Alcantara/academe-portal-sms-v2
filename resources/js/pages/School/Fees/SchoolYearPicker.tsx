@@ -11,7 +11,7 @@ export interface SchoolYearOption {
  *
  * The year is carried in the address rather than in the page's own state,
  * so a refreshed or bookmarked screen comes back to the year that was being
- * worked on — and so the server, which is the one that knows whether there
+ * worked on, and so the server, which is the one that knows whether there
  * is a year behind it to copy from, is asked afresh each time.
  */
 export function SchoolYearPicker({

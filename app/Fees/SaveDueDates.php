@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Writes when each payment of each plan falls due in one school year.
  *
- * A payment with no date is not an error — it is one nobody has filled in
+ * A payment with no date is not an error. It is one nobody has filled in
  * yet, and the screen says the year is unfinished rather than pretending
  * otherwise. So a date arriving empty removes the row rather than refusing
  * the save: clearing a date the school typed by mistake has to be possible.

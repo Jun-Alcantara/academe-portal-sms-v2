@@ -8,8 +8,8 @@ import type { CategoryRow } from './types';
 export const FEE_CATEGORIES_MODAL = 'fee-categories';
 
 /**
- * How the school groups what it charges for — Tuition, Miscellaneous,
- * Other fees, in its own words and its own order.
+ * How the school groups what it charges for (Tuition, Miscellaneous,
+ * Other fees), in its own words and its own order.
  *
  * A box rather than a screen of its own. It is a short list that exists
  * only to organise the one behind it, and a menu entry for it would read
@@ -33,8 +33,8 @@ export function FeeCategoriesModal({
 
     /*
      * The box stays mounted whether it is open or not, so what it holds
-     * has to be put back in step once the server has a new answer —
-     * otherwise reopening it shows the list as it was before the last save.
+     * has to be put back in step once the server has a new answer.
+     * Otherwise reopening it shows the list as it was before the last save.
      */
     useEffect(() => setRows(categories), [categories]);
 

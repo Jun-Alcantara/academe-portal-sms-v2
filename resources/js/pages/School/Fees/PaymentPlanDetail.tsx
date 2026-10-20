@@ -54,7 +54,7 @@ export function PaymentPlanDetail({
                     htmlFor={`payment-plan-${row.key}`}
                     required
                     error={errors.name}
-                    help="What your school calls this way of paying — Cash, Quarterly, Monthly."
+                    help="What your school calls this way of paying, such as Cash, Quarterly or Monthly."
                 >
                     <Input
                         id={`payment-plan-${row.key}`}
@@ -68,7 +68,7 @@ export function PaymentPlanDetail({
                 <div>
                     <p className="text-foreground text-sm font-medium">Payments</p>
                     <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they are collected. No dates here — those belong to a school
+                        In the order they are collected. No dates here: those belong to a school
                         year, and you set them on Manage due dates.
                     </p>
                     <NameRows
@@ -79,9 +79,9 @@ export function PaymentPlanDetail({
                         addLabel="Add a payment"
                         error={errors.payments}
                         /* Without this a payment left blank is refused by
-                           the server and the screen says nothing at all —
-                           the complaint arrives against the payment, not
-                           against the plan. */
+                           the server and the screen says nothing at all,
+                           because the complaint arrives against the payment,
+                           not against the plan. */
                         errorFor={(index) => errors[`payments.${index}.name`]}
                     />
                 </div>

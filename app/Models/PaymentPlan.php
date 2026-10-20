@@ -10,18 +10,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A way a family can pay — Cash, Quarterly, Monthly — and the payments it
+ * A way a family can pay (Cash, Quarterly, Monthly) and the payments it
  * splits into.
  *
  * Named once and reused every school year. It carries no dates: only a
  * payment's due date changes from year to year, and those live on
  * SchoolYearPlanPayment.
  *
- * Plans are not arranged by hand — they read A to Z. The payments inside
+ * Plans are not arranged by hand. They read A to Z. The payments inside
  * one are a sequence and do keep the order they were written in.
  *
  * Hidden rather than deleted when something relies on it, the same as
- * FeeItem — see the note there.
+ * FeeItem. See the note there.
  */
 #[Fillable(['school_id', 'name', 'hidden_at'])]
 class PaymentPlan extends Model
@@ -45,7 +45,7 @@ class PaymentPlan extends Model
     }
 
     /**
-     * The plans a school can still choose — everything not hidden.
+     * The plans a school can still choose: everything not hidden.
      *
      * @param  Builder<self>  $query
      */

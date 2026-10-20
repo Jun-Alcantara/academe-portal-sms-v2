@@ -10,7 +10,7 @@ export function Input({ hasError, ...rest }: InputProps) {
     return <input className={singleLineClasses(hasError)} {...rest} />;
 }
 
-/** A date. Uses the browser's own date picker — no extra library. */
+/** A date. Uses the browser's own date picker, so no extra library is needed. */
 export function DateInput({ hasError, ...rest }: InputProps) {
     return <input type="date" className={singleLineClasses(hasError)} {...rest} />;
 }

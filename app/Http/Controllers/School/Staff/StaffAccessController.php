@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * What a staff member can get into: their roles, their invite, and whether
  * their account is switched on at all.
  *
- * Staff are never deleted — there is no action here that does it. Their name
+ * Staff are never deleted. There is no action here that does it. Their name
  * stays on everything they did, and a deactivated account can come back.
  */
 class StaffAccessController extends Controller

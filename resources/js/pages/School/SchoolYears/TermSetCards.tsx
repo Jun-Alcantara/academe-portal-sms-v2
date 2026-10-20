@@ -6,7 +6,7 @@ import type { TermSet } from './SchoolYearForm';
  * The dates every term of a school year runs on, one card per set of terms.
  *
  * Asked once per set the grade levels actually use, so a school is never
- * made to date terms nobody teaches in — the server sends only those sets.
+ * made to date terms nobody teaches in. The server sends only those sets.
  */
 export function TermSetCards({
     termSets,

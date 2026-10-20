@@ -12,7 +12,7 @@ class UpdateSectionsRequest extends FormRequest
     }
 
     /**
-     * Sections may be empty — this is the one step of setup that can be
+     * Sections may be empty. This is the one step of setup that can be
      * skipped, because a school that has not decided its sections yet should
      * not be held out of its own system over it.
      *
@@ -32,7 +32,7 @@ class UpdateSectionsRequest extends FormRequest
     }
 
     /**
-     * Two sections of the same grade level cannot share a name — the pair is
+     * Two sections of the same grade level cannot share a name, because the pair is
      * how staff tell one from the other on a list.
      */
     public function after(): array

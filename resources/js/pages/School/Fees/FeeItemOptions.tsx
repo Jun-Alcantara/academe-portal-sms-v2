@@ -4,7 +4,7 @@ import { removeRow, replaceRow } from '../rows';
 import { newOptionRow, type OptionRow } from './types';
 
 /**
- * The priced choices inside one fee item — Uniform: Small, Medium, Large.
+ * The priced choices inside one fee item, such as Uniform: Small, Medium, Large.
  *
  * Most fee items have none at all. A Tuition with one price does not need a
  * list of one, so this stays empty until the school says otherwise.

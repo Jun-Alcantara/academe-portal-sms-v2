@@ -39,7 +39,7 @@ class GradeLevel extends Model
      *
      * Categories in their order, then the levels inside each in theirs. This
      * single sequence is the whole of what the system knows about how grades
-     * follow one another — there is no "next level" column, by design, so
+     * follow one another. There is no "next level" column, by design, so
      * that reordering the lists is the only thing anyone has to keep right.
      *
      * @param  Builder<self>  $query
@@ -54,7 +54,7 @@ class GradeLevel extends Model
 
     /**
      * The grade level a student moves up to after this one, or null if this
-     * is the last one — where students graduate.
+     * is the last one, where students graduate.
      *
      * Crosses categories: the level after the last Elementary one is the
      * first High School one.

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * How a school groups what it charges for — Tuition, Miscellaneous, Other
+ * How a school groups what it charges for: Tuition, Miscellaneous, Other
  * fees, or whatever it actually says.
  *
  * A school's fee items run to tens or hundreds, and a flat list of that
@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  * but no two schools word it the same way, so this is a list they write.
  *
  * A category is NOT hidden the way a fee item is. Nothing outside this
- * screen points at one — a price list names fee items, not groups — so
+ * screen points at one (a price list names fee items, not groups), so
  * removing a category takes nothing with it. Its items simply become
  * ungrouped, and the school is told how many before it happens.
  */

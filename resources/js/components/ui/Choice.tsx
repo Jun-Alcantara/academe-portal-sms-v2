@@ -1,14 +1,28 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
-type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'type'> & {
+/**
+ * How big the control is drawn. Small is for a choice offered inside
+ * something else (a size picked within a price list), where the full
+ * size would shout over what it belongs to.
+ */
+type ChoiceSize = 'md' | 'sm';
+
+/*
+ * `size` is dropped from the input's own attributes before ours is
+ * added: a native input already has one, meaning its width in
+ * characters, and leaving both in place leaves a type nothing can
+ * satisfy.
+ */
+type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'type' | 'size'> & {
     label: ReactNode;
     /** Smaller text under the label. */
     help?: ReactNode;
+    size?: ChoiceSize;
 };
 
 /*
  * These stay native controls, so the browser draws the box, the tick and the
- * dot itself — `accent-primary` just tells it which colour to use, and it
+ * dot itself. `accent-primary` just tells it which colour to use, and it
  * follows whichever scheme is picked.
  *
  * Do not add a `ring` here. A ring is a box-shadow, and on a native control it
@@ -16,27 +30,49 @@ type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'ty
  * outline that sticks around after a click.
  */
 const boxClasses =
-    'accent-primary mt-0.5 size-4 shrink-0 cursor-pointer focus-visible:outline-primary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+    'accent-primary shrink-0 cursor-pointer focus-visible:outline-primary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+
+const boxes: Record<ChoiceSize, string> = {
+    md: 'size-4 mt-0.5',
+    sm: 'size-3.5 mt-px',
+};
+
+const rows: Record<ChoiceSize, string> = {
+    md: 'gap-x-2.5',
+    sm: 'gap-x-2',
+};
+
+const labels: Record<ChoiceSize, string> = {
+    md: 'text-sm',
+    sm: 'text-xs',
+};
 
 /** A tick box. Several can be ticked at once. */
-export function Checkbox({ label, help, id, ...rest }: ChoiceProps) {
-    return (
-        <div className="flex gap-x-2.5">
-            <input id={id} type="checkbox" className={boxClasses} {...rest} />
-            <label htmlFor={id} className="cursor-pointer text-sm">
-                <span className="text-foreground block">{label}</span>
-                {help && <span className="text-muted-foreground block text-xs">{help}</span>}
-            </label>
-        </div>
-    );
+export function Checkbox(props: ChoiceProps) {
+    return <Choice type="checkbox" {...props} />;
 }
 
 /** One of several either-or choices. Only one in a group can be picked. */
-export function Radio({ label, help, id, ...rest }: ChoiceProps) {
+export function Radio(props: ChoiceProps) {
+    return <Choice type="radio" {...props} />;
+}
+
+/**
+ * What both are: a native control the browser draws, and a label you
+ * can click. They differ only in the type, so they are written once.
+ */
+function Choice({
+    label,
+    help,
+    id,
+    size = 'md',
+    type,
+    ...rest
+}: ChoiceProps & { type: 'checkbox' | 'radio' }) {
     return (
-        <div className="flex gap-x-2.5">
-            <input id={id} type="radio" className={boxClasses} {...rest} />
-            <label htmlFor={id} className="cursor-pointer text-sm">
+        <div className={`flex ${rows[size]}`}>
+            <input id={id} type={type} className={`${boxClasses} ${boxes[size]}`} {...rest} />
+            <label htmlFor={id} className={`cursor-pointer ${labels[size]}`}>
                 <span className="text-foreground block">{label}</span>
                 {help && <span className="text-muted-foreground block text-xs">{help}</span>}
             </label>
@@ -45,7 +81,7 @@ export function Radio({ label, help, id, ...rest }: ChoiceProps) {
 }
 
 /** An on/off switch, for a setting that takes effect immediately. */
-export function Switch({ label, help, id, ...rest }: ChoiceProps) {
+export function Switch({ label, help, id, ...rest }: Omit<ChoiceProps, 'size'>) {
     return (
         <div className="flex gap-x-3">
             <input

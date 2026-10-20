@@ -10,7 +10,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'SMS v2';
 const pages = import.meta.glob('./pages/**/*.tsx');
 
 createInertiaApp({
-    title: (title) => (title ? `${title} — ${appName}` : appName),
+    title: (title) => (title ? `${title} · ${appName}` : appName),
     resolve: async (name) => {
         const page = pages[`./pages/${name}.tsx`];
 
@@ -30,7 +30,7 @@ createInertiaApp({
         createRoot(el).render(<App {...props} />);
     },
     progress: {
-        // Ocean's primary — cyan 600. The bar is drawn outside React, so it
+        // Ocean's primary, cyan 600. The bar is drawn outside React, so it
         // cannot read the scheme's own token and has to be told the colour.
         color: '#0891b2',
     },

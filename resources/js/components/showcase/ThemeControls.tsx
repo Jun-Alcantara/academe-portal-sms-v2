@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * What SMS v2 actually looks like. It is set on the page itself, in
- * resources/views/app.blade.php — changing the application's colours means
+ * resources/views/app.blade.php, so changing the application's colours means
  * changing it there, not here.
  */
 const APP_SCHEME = 'theme-ocean';
@@ -23,7 +23,7 @@ export const SCHEMES = [
 /**
  * Light/dark and colour-scheme pickers for the showcase.
  *
- * Deliberately **not** saved anywhere — no browser storage, no server. A choice
+ * Deliberately **not** saved anywhere: no browser storage, no server. A choice
  * lasts for this visit only, so the page always opens on the agreed default and
  * nobody can quietly leave it on a scheme that was only being tried out.
  * Preline's own theme-switch plugin stores its choice, which is why it is not

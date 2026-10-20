@@ -6,7 +6,7 @@ import type { FeeItemRow } from './types';
  * One group's fee items, A to Z.
  *
  * Not arranged by hand. A hand-picked order is worth having in a list of
- * three and worthless in a list of two hundred — nobody can hold it, and
+ * three and worthless in a list of two hundred: nobody can hold it, and
  * nobody else can tell it was chosen. Being able to find one is what
  * matters at that length, which is the group headings and the search box.
  */
@@ -104,10 +104,6 @@ function FeeItemSummary({
 /** The one line under the name: what is worth knowing without opening it. */
 function summarise(row: FeeItemRow): string {
     const parts: string[] = [];
-
-    if (row.paidUponEnrollment) {
-        parts.push('Paid on enrollment');
-    }
 
     if (row.options.length > 0) {
         const prices = row.options.map((option) => option.priceCentavos);

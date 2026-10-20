@@ -37,7 +37,7 @@ return new class extends Migration
              * later asks "what year are we in" expecting one answer. MySQL
              * has no partial index, so the rule is kept by a generated column
              * that is the school id while the year is active and null
-             * otherwise — null rows do not collide in a unique index, so
+             * otherwise. Null rows do not collide in a unique index, so
              * closed and upcoming years are free to pile up.
              */
             $table->unsignedBigInteger('active_for_school_id')

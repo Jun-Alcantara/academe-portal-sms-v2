@@ -13,7 +13,7 @@ interface LoginProps {
  * Where a school's own staff sign in, on that school's address.
  *
  * No sign-up link: every account in SMS v2 comes from an invite. No
- * forgot-password link yet either — that is its own piece of work, and it
+ * forgot-password link yet either. That is its own piece of work, and it
  * has to serve guardians as well as staff.
  */
 export default function Login({ schoolName, logoUrl, submitUrl }: LoginProps) {
@@ -25,7 +25,7 @@ export default function Login({ schoolName, logoUrl, submitUrl }: LoginProps) {
 
     /*
      * A wrong email, a wrong password, and an account belonging to another
-     * school all come back as one message under `credentials` — none of them
+     * school all come back as one message under `credentials`, so none of them
      * can be used to find out which accounts exist or where.
      */
     const refusal = usePage().props.errors.credentials;
@@ -40,7 +40,7 @@ export default function Login({ schoolName, logoUrl, submitUrl }: LoginProps) {
 
     return (
         <div className="flex min-h-screen items-center justify-center p-6">
-            <Head title={`Sign in — ${schoolName}`} />
+            <Head title={`Sign in · ${schoolName}`} />
 
             <div className="w-full max-w-sm">
                 <SchoolMasthead

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * A profile picture for an account.
  *
  * Nullable, and nullable for good: most people never upload one, and the
- * screens draw their initials instead. Only the path is kept — the file
+ * screens draw their initials instead. Only the path is kept; the file
  * itself lives on the public disk, the same as a school's logo.
  */
 return new class extends Migration

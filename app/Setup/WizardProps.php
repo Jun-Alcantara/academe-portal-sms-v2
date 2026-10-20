@@ -22,7 +22,7 @@ class WizardProps
         /*
          * No 'school' key here on purpose. HandleInertiaRequests already
          * shares one with every page, and a page prop of the same name would
-         * quietly replace it — dropping the status the type says is there.
+         * quietly replace it, dropping the status the type says is there.
          */
         return [
             'step' => [
@@ -34,7 +34,7 @@ class WizardProps
             ],
             /*
              * Every step, so the bar can show what is behind and what is
-             * ahead. A step that is not open carries no link — the server
+             * ahead. A step that is not open carries no link. The server
              * refuses it anyway, and offering a dead link is worse than
              * offering none.
              */

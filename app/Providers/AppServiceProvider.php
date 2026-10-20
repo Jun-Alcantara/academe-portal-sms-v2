@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         /*
          * School Admin holds every permission inside its own school, and that
-         * can never be edited away — a school must not be able to lock itself
+         * can never be edited away, because a school must not be able to lock itself
          * out of its own system.
          *
          * Done as a bypass rather than by ticking every permission on the

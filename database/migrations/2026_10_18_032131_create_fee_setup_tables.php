@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * NO DATES on a payment plan. A plan is named once and reused every year
  * while only its due dates change, so the dates live on
- * school_year_plan_payments — the same reason term dates live on
+ * school_year_plan_payments, for the same reason term dates live on
  * school_year_terms rather than on a term.
  *
  * MONEY IS WHOLE CENTAVOS, in an unsigned integer column. PHP 500.50 is
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
  * later table follows: no decimal column, no float, anywhere.
  *
  * NOTHING IS DELETED out from under a price list or a student. A fee item or
- * plan something relies on is hidden instead — hidden_at is set, it stops
+ * plan something relies on is hidden instead: hidden_at is set, it stops
  * being offered when setting up anything new, and whatever already points at
  * it is untouched.
  */
@@ -48,7 +48,7 @@ return new class extends Migration
             $table->timestamps();
 
             /*
-             * Two fee items at one school cannot share a name — but a hidden
+             * Two fee items at one school cannot share a name, but a hidden
              * one must not hold its name hostage, or a school that hides
              * "Books" can never have Books again. MySQL has no partial
              * index, so the rule is kept by a generated column that is the
@@ -66,7 +66,7 @@ return new class extends Migration
         });
 
         /*
-         * The priced choices within one fee item — Uniform: Small 50000,
+         * The priced choices within one fee item, such as Uniform: Small 50000,
          * Medium 55000, Large 60000.
          *
          * A table rather than a JSON column on the fee item: charging one
@@ -109,7 +109,7 @@ return new class extends Migration
 
         /*
          * One named payment inside a plan, e.g. "Q1". A name and a place in
-         * the order, nothing else — when it falls due belongs to a school
+         * the order, nothing else. When it falls due belongs to a school
          * year.
          *
          * Nothing here is special. "Upon enrollment" is simply the name

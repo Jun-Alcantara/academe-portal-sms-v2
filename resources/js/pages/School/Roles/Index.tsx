@@ -1,5 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Badge, Button, Table, type Column } from '@/components/ui';
+import { Head, router } from '@inertiajs/react';
+import { Badge, Button, Table, type Column } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 
 interface RoleRow {
@@ -25,7 +25,6 @@ interface IndexProps {
  * everything, which is what keeps a school from locking itself out.
  */
 export default function Index({ roles, permissionTotal, createUrl, logoutUrl }: IndexProps) {
-    const status = usePage().props.flash.status;
 
     const columns: Column<RoleRow>[] = [
         {
@@ -81,12 +80,6 @@ export default function Index({ roles, permissionTotal, createUrl, logoutUrl }: 
 
                 <Button onClick={() => router.visit(createUrl)}>New role</Button>
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <div className="mt-6">
                 <Table columns={columns} rows={roles} rowKey={(role) => String(role.id)} />

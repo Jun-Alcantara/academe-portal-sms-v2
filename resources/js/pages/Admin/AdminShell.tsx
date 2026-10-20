@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { router, usePage } from '@inertiajs/react';
+import { FlashToasts } from '@/components/FlashToasts';
 import { AppShell, Dropdown, usePrelineInit } from '@/components/ui';
 
 interface AdminShellProps {
@@ -52,6 +53,7 @@ export function AdminShell({ dashboardUrl, logoutUrl, children }: AdminShellProp
             }
         >
             {children}
+            <FlashToasts />
         </AppShell>
     );
 }

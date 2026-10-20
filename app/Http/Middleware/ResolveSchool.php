@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Runs on every request to a school address. Two things are set here, from
  * the one school this resolves to: the current school the global scope reads,
  * and Spatie's team id that every permission check reads. They are set
- * together deliberately — if they could drift apart they eventually would,
+ * together deliberately, because if they could drift apart they eventually would,
  * and the result would be someone holding a role at one school while reading
  * another's records.
  *

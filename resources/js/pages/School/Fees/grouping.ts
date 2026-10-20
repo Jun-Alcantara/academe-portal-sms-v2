@@ -5,7 +5,7 @@ import type { CategoryRow, FeeItemRow } from './types';
  * The list as it is drawn: one heading per group the school set up, in the
  * school's order, then everything ungrouped.
  *
- * A group with nothing in it is left out — while a search is running that
+ * A group with nothing in it is left out. While a search is running, that
  * is most of them, and a column of empty headings is not a search result.
  * Ungrouped items come last because that is where unfinished work belongs,
  * not in front of the things the school has already sorted out.
@@ -36,7 +36,7 @@ export function groupRows(rows: FeeItemRow[], categories: CategoryRow[]): Groupi
 
 /**
  * A to Z, the way a person reads a list rather than the way a computer
- * sorts one — so "ID card" and "Identification" land where they are
+ * sorts one, so "ID card" and "Identification" land where they are
  * looked for, and an item with no name yet goes to the end.
  */
 function byName(a: FeeItemRow, b: FeeItemRow): number {

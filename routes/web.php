@@ -10,6 +10,7 @@ use App\Http\Controllers\School\Fees\DueDateController;
 use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
+use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
@@ -38,7 +39,7 @@ use Inertia\Inertia;
  * Every address in SMS v2 hangs off one base domain, and this is the only
  * file that knows how. Route::domain() matches on the host name alone and
  * never sees a port, so the port the base domain carries locally is stripped
- * here — but kept for link generation, which does need it.
+ * here, but kept for link generation, which does need it.
  */
 $baseDomain = (string) preg_replace('/:\d+$/', '', (string) config('schools.base_domain'));
 $adminDomain = config('schools.admin_subdomain').'.'.$baseDomain;
@@ -90,7 +91,7 @@ Route::domain($adminDomain)->name('admin.')->group(function () {
 /*
  * The component showcase is the design reference every SMS v2 screen is built
  * from: a workbench, not a feature. There is no authentication for it to sit
- * behind, so the environment decides — the routes are simply not registered
+ * behind, so the environment decides: the routes are simply not registered
  * outside development, which makes them an ordinary 404 on a live site rather
  * than a page behind a guard that might be got around.
  *
@@ -113,7 +114,7 @@ if (! app()->isProduction()) {
  * as "{subdomain}.{$baseDomain}" would hand the subdomain to every controller
  * in the group as its first argument, quietly displacing the arguments those
  * methods actually declare. Instead ResolveSchool reads the host itself and
- * 404s anything that is not a school — which also catches the Super Admin's
+ * 404s anything that is not a school, which also catches the Super Admin's
  * address and the bare root, since neither belongs to a school. Registered
  * last so the two groups above win on the addresses that are theirs.
  */
@@ -140,7 +141,7 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
          * itself forever.
          *
          * Every step names the step it is, and EnsureSetupStepIsOpen refuses
-         * anything further on than the admin has reached — and refuses the
+         * anything further on than the admin has reached, and refuses the
          * lot once the school is open. Declaring that next to the route is
          * what keeps the guard from drifting away from the screen it guards.
          *
@@ -210,7 +211,7 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
              *
              * Closing and removing are their own addresses rather than part
              * of the save. Whether a year may close at all depends on next
-             * year existing, and only the server may answer that — see
+             * year existing, and only the server may answer that. See
              * SchoolYearController::close.
              */
             Route::middleware('can:'.Permission::ManageSchoolYears->value)
@@ -226,8 +227,8 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
 
             /*
              * Staff. Manage staff gets someone in; what they may then do to
-             * whom — which roles they can give, whose account they can switch
-             * off — is StaffRules' to decide, on every action.
+             * whom (which roles they can give, whose account they can switch
+             * off) is StaffRules' to decide, on every action.
              */
             Route::middleware('can:'.Permission::ManageStaff->value)->prefix('staff')->name('staff')->group(function () {
                 Route::get('/', [StaffController::class, 'index']);
@@ -251,7 +252,7 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
              * Removing is its own address rather than part of the save.
              * What a school no longer wants and what a price list still
              * relies on are different questions, and only the server may
-             * answer the second one — see FeeItemController::destroy.
+             * answer the second one. See FeeItemController::destroy.
              */
             Route::middleware('can:'.Permission::ManageFeeSetup->value)
                 ->prefix('fees')
@@ -264,6 +265,16 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     // How the items are grouped. A short list, saved whole.
                     Route::post('categories', [FeeCategoryController::class, 'update'])->name('categories.update');
 
+                    /*
+                     * The schedule of fees: what each grade level costs,
+                     * for one school year. Last of the three, because it
+                     * needs both lists above it before it has a table to
+                     * draw: rows are the fee items, columns the plans.
+                     */
+                    Route::get('schedule', [ScheduleOfFeesController::class, 'index'])->name('schedule');
+                    Route::post('schedule', [ScheduleOfFeesController::class, 'save'])->name('schedule.save');
+                    Route::post('schedule/copy', [ScheduleOfFeesController::class, 'copy'])->name('schedule.copy');
+
                     Route::get('plans', [PaymentPlanController::class, 'index'])->name('plans');
                     Route::post('plans', [PaymentPlanController::class, 'save'])->name('plans.save');
                     Route::post('plans/{plan}/remove', [PaymentPlanController::class, 'destroy'])->name('plans.destroy');
@@ -271,7 +282,7 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     /*
                      * Due dates get a screen of their own. They belong to a
                      * school year rather than to the plan, and are the only
-                     * part of a plan rewritten every June — asking for them
+                     * part of a plan rewritten every June. Asking for them
                      * beside the names meant one screen doing two jobs.
                      *
                      * Kept under plans/ so the side menu still lights up

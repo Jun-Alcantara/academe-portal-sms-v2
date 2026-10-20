@@ -92,6 +92,7 @@ class FinishSchoolSetupTest extends TestCase
                     ['key' => 'sections', 'href' => $school->url('sections')],
                     ['key' => 'fees.items', 'href' => $school->url('fees/items')],
                     ['key' => 'fees.plans', 'href' => $school->url('fees/plans')],
+                    ['key' => 'fees.schedule', 'href' => $school->url('fees/schedule')],
                     ['key' => 'staff', 'href' => $school->url('staff')],
                     ['key' => 'roles', 'href' => $school->url('roles')],
                 ]));
@@ -128,7 +129,7 @@ class FinishSchoolSetupTest extends TestCase
 
         $this->expectException(QueryException::class);
 
-        // Not guarded by everything that writes remembering to check — the
+        // Not guarded by everything that writes remembering to check. The
         // database itself will not hold a second one.
         $this->within($school, fn () => SchoolYear::factory()->active()->create([
             'school_id' => $school->id,

@@ -14,7 +14,7 @@ interface InviteProps {
 
 /**
  * Bringing someone into the school: who they are and what they can do. They
- * get an email and choose their own password — nobody here ever types one.
+ * get an email and choose their own password, so nobody here ever types one.
  */
 export default function Invite({ roles, submitUrl, backUrl, logoutUrl }: InviteProps) {
     const form = useForm({ name: '', email: '', roles: [] as number[] });

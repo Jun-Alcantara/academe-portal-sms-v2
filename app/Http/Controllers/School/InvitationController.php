@@ -19,7 +19,7 @@ use Inertia\Response;
 
 /**
  * Accepting an invite: the screen the emailed link opens, and what accepting
- * it does — make the school admin's account, or finish a staff member's.
+ * it does: make the school admin's account, or finish a staff member's.
  *
  * Both halves look the invite up the same way, through SchoolInvite, which
  * only ever returns one that is outstanding and in date. A used or expired
@@ -100,7 +100,7 @@ class InvitationController extends Controller
         /*
          * Any other school admin link still out is revoked with it. The
          * account exists on that email now, so a second link could only lead
-         * to a page that cannot create anything — and the person following it
+         * to a page that cannot create anything, and the person following it
          * would be the one to find that out. Staff invites are not touched.
          */
         $school->invites()->forSchoolAdmin()->outstanding()->update(['revoked_at' => now()]);
@@ -110,7 +110,7 @@ class InvitationController extends Controller
 
     /**
      * A staff invite is for an account that already exists, roles and all.
-     * Accepting it is the person choosing their password — and, if whoever
+     * Accepting it is the person choosing their password and, if whoever
      * invited them spelt it wrong, correcting their own name.
      */
     private function acceptStaffInvite(AcceptInvitationRequest $request, SchoolInvite $invite): User

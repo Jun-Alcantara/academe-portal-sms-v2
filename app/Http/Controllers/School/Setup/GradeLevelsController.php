@@ -14,7 +14,7 @@ use Inertia\Response;
  * Step four: the grade levels the school teaches, lowest to highest.
  *
  * The order set here is the only thing in the system that knows how grades
- * follow one another — including across groups, so the level after the last
+ * follow one another, including across groups, so the level after the last
  * Elementary one is the first High School one, and the last in the whole
  * order is where students graduate.
  */

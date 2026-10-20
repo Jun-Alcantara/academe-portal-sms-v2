@@ -19,7 +19,7 @@ use Inertia\Response;
  * skipped it would have no way to ever add one. It is the same job as the
  * setup step and shares its writing, so the two cannot drift apart.
  *
- * Advisers are not set here yet — that waits for staff accounts.
+ * Advisers are not set here yet. That waits for staff accounts.
  */
 class SectionController extends Controller
 {

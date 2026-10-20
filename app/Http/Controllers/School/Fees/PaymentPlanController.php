@@ -17,8 +17,8 @@ use Inertia\Response;
  * The ways a family can pay, and the payments each one splits into.
  *
  * Names only. When each payment falls due belongs to a school year and
- * changes every year, so it has a screen of its own — see
- * DueDateController. Keeping them apart is what stops this screen from
+ * changes every year, so it has a screen of its own (see
+ * DueDateController). Keeping them apart is what stops this screen from
  * asking the same question twice: a plan is written once, its dates are
  * written again every June.
  *
@@ -74,7 +74,7 @@ class PaymentPlanController extends Controller
 
     /**
      * Remove a payment plan, hiding it if anything relies on it. Same rule
-     * and same reasoning as removing a fee item — see FeeItemController.
+     * and same reasoning as removing a fee item. See FeeItemController.
      */
     public function destroy(PaymentPlan $plan): RedirectResponse
     {

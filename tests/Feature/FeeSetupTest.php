@@ -21,7 +21,7 @@ use Tests\TestCase;
  * paid.
  *
  * The two lists everything else about fees is built on, so most of what is
- * checked here is about them holding still — order surviving a reload, a
+ * checked here is about them holding still: order surviving a reload, a
  * payment keeping its identity through a rename, and nothing disappearing
  * out from under whatever relies on it.
  */
@@ -54,7 +54,6 @@ class FeeSetupTest extends TestCase
             'id' => null,
             'name' => 'Tuition',
             'fee_category_id' => null,
-            'paid_upon_enrollment' => false,
             'options' => [],
             ...$attributes,
         ];
@@ -189,7 +188,7 @@ class FeeSetupTest extends TestCase
         [$school, $admin] = $this->openSchool();
         $tuition = $this->addItem($school, $admin, ['name' => 'Tuition']);
 
-        // The second item has no name, so neither is written — a half-saved
+        // The second item has no name, so neither is written. A half-saved
         // screen is worse than a refused one.
         $this->actingAs($admin)->post($school->url('fees/items'), $this->itemsPayload([
             ['id' => $tuition->id, 'name' => 'Tuition and misc'],
@@ -200,18 +199,6 @@ class FeeSetupTest extends TestCase
             ['Tuition'],
             $this->within($school, fn () => $school->feeItems()->pluck('name')->all()),
         );
-    }
-
-    public function test_a_fee_item_can_be_marked_paid_upon_enrollment(): void
-    {
-        [$school, $admin] = $this->openSchool();
-        $this->addItem($school, $admin, ['name' => 'Books', 'paid_upon_enrollment' => true]);
-        $this->addItem($school, $admin, ['name' => 'Tuition']);
-
-        $items = $this->within($school, fn () => $school->feeItems()->pluck('paid_upon_enrollment', 'name')->all());
-
-        $this->assertTrue((bool) $items['Books']);
-        $this->assertFalse((bool) $items['Tuition']);
     }
 
     public function test_an_options_price_comes_back_to_the_centavo(): void
@@ -796,7 +783,7 @@ class FeeSetupTest extends TestCase
         /*
          * Sent to the dashboard with a note rather than shown a bare error
          * page, which is what this codebase does with a page someone's
-         * roles do not allow — see the exception handler in bootstrap/app.php.
+         * roles do not allow. See the exception handler in bootstrap/app.php.
          */
         $this->actingAs($teacher)->get($school->url('fees/items'))->assertRedirect($school->url());
         $this->actingAs($teacher)->get($school->url('fees/plans'))->assertRedirect($school->url());
@@ -916,7 +903,7 @@ class FeeSetupTest extends TestCase
 
         /*
          * An id from another school is looked up through this one, finds
-         * nothing, and becomes a new row here — never an edit of theirs.
+         * nothing, and becomes a new row here, never an edit of theirs.
          */
         $this->actingAs($secondAdmin)
             ->post($second->url('fees/items'), $this->itemsPayload([

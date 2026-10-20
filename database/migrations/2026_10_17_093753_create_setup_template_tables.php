@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * These belong to no school. They are the Super Admin's, offered to every
  * school during setup, and their contents are COPIED into a school that picks
- * one — never referenced. That is what lets a school rename and rearrange
+ * one, never referenced. That is what lets a school rename and rearrange
  * everything afterwards, and what stops an edit to a template disturbing a
  * school that already used it. Nothing here may use the BelongsToSchool
  * trait: its scope would hide every row from every school.

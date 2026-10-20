@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Writes the Grade levels step: the school's grade level groups, the term set
  * each follows, and the grade levels inside them.
  *
- * The order rows arrive in IS the teaching order — groups lowest to highest,
+ * The order rows arrive in IS the teaching order: groups lowest to highest,
  * and levels lowest to highest inside each. Nothing else in the system
  * records how grades follow one another, so this is where that gets decided.
  *
@@ -97,7 +97,7 @@ class SyncLevelCategories
             /*
              * Found across the school rather than within the group, so
              * dragging a grade level from one group to another moves the same
-             * record — and the sections under it — instead of quietly
+             * record, and the sections under it, instead of quietly
              * replacing it with a new one of the same name.
              */
             $level = $input['id'] === null ? null : $school->gradeLevels()->find($input['id']);

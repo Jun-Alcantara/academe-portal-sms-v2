@@ -43,7 +43,7 @@ const tones = [
  * glance and nothing ever shows an empty grey circle or a broken image.
  */
 export function Avatar({ name, src = null, size = 'md' }: AvatarProps) {
-    /* A path that 404s — a file deleted behind the record's back — falls back
+    /* A path that 404s (a file deleted behind the record's back) falls back
        to the initials rather than leaving the browser's broken-image icon. */
     const [failed, setFailed] = useState(false);
 
@@ -95,7 +95,7 @@ export function initialsOf(name: string): string {
 
 /**
  * The same name always lands on the same colour, so someone's circle does not
- * change between the staff list and their own page — or between visits.
+ * change between the staff list and their own page, or between visits.
  */
 function toneFor(name: string): string {
     let sum = 0;

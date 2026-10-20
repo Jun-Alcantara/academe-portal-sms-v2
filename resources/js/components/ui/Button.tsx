@@ -23,7 +23,7 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
 /*
  * Weight lives here rather than in the shared classes, so a variant can be
  * heavier than the rest. Two utilities for the same property in one string
- * resolve by stylesheet order, not by the order they are written — which is
+ * resolve by stylesheet order, not by the order they are written, which is
  * a quiet way to have a button ignore you.
  */
 const variants: Record<Variant, string> = {
@@ -102,7 +102,7 @@ export function ButtonGroup({ children }: { children: ReactNode }) {
         /*
          * The seams are drawn with `border-current`, which takes each button's
          * own text colour. On a dark button that gives a light hairline, on a
-         * light one a dark hairline — so the divider stays visible whatever
+         * light one a dark hairline, so the divider stays visible whatever
          * the variant and whichever theme is on. A fixed colour here vanished
          * against the button it sat on.
          */

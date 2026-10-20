@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
  * than a field at a time.
  *
  * Used by the school year step of setup and by the School years screen
- * afterwards — the same job in two places, so what a school year is cannot
- * drift apart between them.
+ * afterwards. It is the same job in two places, so what a school year is
+ * cannot drift apart between them.
  */
 class SaveSchoolYear
 {
@@ -34,8 +34,8 @@ class SaveSchoolYear
 
             /*
              * A year being added is always upcoming. Only closing the running
-             * year makes one active, and that is CloseSchoolYear's to do —
-             * writing a status here would be a second way to become active.
+             * year makes one active, and that is CloseSchoolYear's to do.
+             * Writing a status here would be a second way to become active.
              */
             if (! $schoolYear->exists) {
                 $schoolYear->status = SchoolYearStatus::Upcoming;

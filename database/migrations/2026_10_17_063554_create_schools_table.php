@@ -26,7 +26,7 @@ return new class extends Migration
 
             /*
              * A short code the school picks, e.g. "SJ", used in student
-             * numbers. Deliberately NOT unique — two schools may use the same
+             * numbers. Deliberately NOT unique. Two schools may use the same
              * code, because a student number is only ever used inside its own
              * school. Do not add a unique index here.
              */

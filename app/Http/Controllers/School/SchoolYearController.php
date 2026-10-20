@@ -52,8 +52,8 @@ class SchoolYearController extends Controller
             'termSets' => $this->termSets($school, $termsInUse),
 
             /*
-             * The menu hides what cannot be done, but the server decides —
-             * see SaveSchoolYearRequest.
+             * The menu hides what cannot be done, but the server is what
+             * decides. See SaveSchoolYearRequest.
              */
             'canAddSchoolYear' => ! $school->schoolYears()
                 ->where('status', SchoolYearStatus::Upcoming)
@@ -115,7 +115,7 @@ class SchoolYearController extends Controller
     /**
      * Remove an upcoming year added by mistake.
      *
-     * Whatever hangs off it goes with it — the screen has already said what
+     * Whatever hangs off it goes with it, and the screen has already said what
      * that is and how many. Only an upcoming year can go: an active one is
      * what the school is running on, and a closed one is settled for good.
      */
@@ -155,7 +155,7 @@ class SchoolYearController extends Controller
 
             /*
              * A year whose terms are not all dated yet is unfinished rather
-             * than wrong — it was saved, it just cannot be taught from.
+             * than wrong. It was saved, it just cannot be taught from.
              */
             'isUnfinished' => $schoolYear->terms->count() < $termsInUse,
 

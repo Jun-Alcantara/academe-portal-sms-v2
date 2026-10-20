@@ -17,12 +17,12 @@ use Illuminate\Support\Facades\DB;
  * longer carries is removed.
  *
  * Nothing here sets a place in the list. Fee items read A to Z inside
- * their group — see the migration that dropped the column.
+ * their group; see the migration that dropped the column.
  */
 class SaveFeeItem
 {
     /**
-     * @param  array{name: string, fee_category_id: int|null, paid_upon_enrollment: bool, options: list<array{id: int|null, name: string, price_centavos: int}>}  $input
+     * @param  array{name: string, fee_category_id: int|null, options: list<array{id: int|null, name: string, price_centavos: int}>}  $input
      */
     public function save(School $school, ?FeeItem $item, array $input): FeeItem
     {
@@ -30,7 +30,6 @@ class SaveFeeItem
             $fields = [
                 'fee_category_id' => $this->categoryOf($school, $input['fee_category_id']),
                 'name' => $input['name'],
-                'paid_upon_enrollment' => $input['paid_upon_enrollment'],
             ];
 
             $item = $item === null

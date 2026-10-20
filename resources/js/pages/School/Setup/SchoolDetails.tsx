@@ -10,7 +10,7 @@ interface Props extends WizardProps {
 
 /**
  * Step one. The Super Admin typed this school's name and code and picked its
- * logo, which means all three may well be wrong — a name spelt from an email
+ * logo, which means all three may well be wrong: a name spelt from an email
  * address, a logo sent in a hurry. This is the school's chance to fix them,
  * and for the code it is the only one.
  */
@@ -51,7 +51,7 @@ export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: 
                             htmlFor="prefix"
                             required
                             error={form.errors.prefix}
-                            help="Letters and numbers only, e.g. MPES. It goes inside every student number your school gives out, so this is the last chance to change it — once your school is open it is fixed."
+                            help="Letters and numbers only, e.g. MPES. It goes inside every student number your school gives out, so this is the last chance to change it. Once your school is open it is fixed."
                         >
                             <Input
                                 id="prefix"

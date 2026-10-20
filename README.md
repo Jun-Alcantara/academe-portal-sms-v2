@@ -3,7 +3,7 @@
 A multi-school school management system (Academe Portal) for Philippine schools.
 
 Every technical decision behind this app is written down in the AI Joe document
-**"SMS v2 — Tech Stack & Architecture Decisions"**. Read it before changing
+**"Tech Stack & Architecture Decisions"**. Read it before changing
 anything structural, and update it when a decision changes.
 
 ## Stack
@@ -28,7 +28,7 @@ anything structural, and update it when a decision changes.
 | MySQL    | 8.x          |       |
 
 The app is served by `php artisan serve` on **port 8000**. Laravel Herd works
-too, but nothing here depends on it — see *Web addresses* below, which is the
+too, but nothing here depends on it. See *Web addresses* below, which is the
 one part of the setup worth reading before you start.
 
 ## Install
@@ -79,7 +79,7 @@ one part of the setup worth reading before you start.
    php artisan storage:link
    ```
 
-   Skip this and no school can be created at all — a school needs a logo, and
+   Skip this and no school can be created at all, because a school needs a logo, and
    the upload has nowhere to go.
 
 8. **Create the first Super Admin.** Fill in `SUPER_ADMIN_NAME`,
@@ -98,7 +98,7 @@ one part of the setup worth reading before you start.
    php artisan db:seed --class=SetupTemplateSeeder
    ```
 
-   These are what a school admin is offered on the second step of setup —
+   These are what a school admin is offered on the second step of setup:
    "PH K-12" and anything the Super Admin adds later. Without them the only
    choice is to start from scratch and type out every grade level by hand.
    Running it twice is safe: a template that is already there is left alone,
@@ -122,8 +122,8 @@ one part of the setup worth reading before you start.
 
 | Command               | What it does                                      |
 | --------------------- | ------------------------------------------------- |
-| `php artisan serve`   | Serve the app on port 8000 — keep it running      |
-| `npm run dev`         | Vite dev server with hot reload — keep it running |
+| `php artisan serve`   | Serve the app on port 8000; keep it running       |
+| `npm run dev`         | Vite dev server with hot reload; keep it running  |
 | `npm run build`       | Build the assets for production                   |
 | `npm run types`       | Type-check the TypeScript, no output files        |
 | `php artisan migrate` | Apply new migrations                              |
@@ -146,7 +146,7 @@ change.
 
 **There is nothing to install and no hosts file to edit.** Browsers resolve
 anything ending in `.localhost` to your own machine by themselves, so a school
-created a minute ago is reachable straight away — which is exactly how it
+created a minute ago is reachable straight away, which is exactly how it
 behaves in production, where a wildcard DNS record does the same job.
 
 Two things will catch you out:
@@ -160,7 +160,7 @@ Two things will catch you out:
   (`SESSION_DOMAIN=.academeportal.com`), which is why staff membership of a
   school is re-checked on *every* request rather than once at sign-in.
 
-  That check cannot be tried by hand locally — you simply arrive signed out —
+  That check cannot be tried by hand locally (you simply arrive signed out),
   so it is covered by `tests/Feature/SchoolAccessTest.php` instead. If you do
   want to exercise shared sessions in a browser, set:
 
@@ -202,7 +202,7 @@ project. Every shared component lives in `resources/js/components/ui/` and is on
 display there, working, in each of its states.
 
 Build screens from what is on that page. If a screen needs something that is not
-there, add it to `components/ui/` and to the showcase first, then use it — a
+there, add it to `components/ui/` and to the showcase first, then use it. A
 component that is not on the showcase is treated as unfinished.
 
 The page carries switches for light/dark and for the eight colour schemes. They

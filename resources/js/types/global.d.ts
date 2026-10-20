@@ -7,7 +7,7 @@ declare global {
         };
         /**
          * Every overlay Preline has wired up. There is no `HSOverlay`
-         * helper on window in Preline 4 — this collection is the only way
+         * helper on window in Preline 4, so this collection is the only way
          * to reach an open or close from code, which is needed for the one
          * case a trigger button cannot cover: closing a box only once the
          * server has accepted what was in it.

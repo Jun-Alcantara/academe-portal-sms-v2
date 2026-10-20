@@ -12,7 +12,7 @@ export interface TermInput {
  * One term's span.
  *
  * Held to the school year's own dates, so a term cannot be drawn outside the
- * year it belongs to — the server refuses that, and being unable to draw it
+ * year it belongs to. The server refuses that, and being unable to draw it
  * is a kinder way to find out than being told after saving.
  *
  * Shared by the school year step of setup and the School years screen, the

@@ -9,8 +9,8 @@ use RuntimeException;
  * The school the current request belongs to.
  *
  * Registered as a singleton and filled in once, by ResolveSchool, from the
- * subdomain that was typed. Everything downstream — the global scope that
- * keeps schools apart, Spatie's team id, the screens themselves — reads it
+ * subdomain that was typed. Everything downstream (the global scope that
+ * keeps schools apart, Spatie's team id, the screens themselves) reads it
  * from here rather than working it out again, because two places deciding
  * which school this is would eventually disagree.
  *
@@ -44,7 +44,7 @@ class CurrentSchool
      * The school, insisting there is one.
      *
      * For code that only ever runs inside a school and would be meaningless
-     * without it — failing loudly beats quietly reading another school's data.
+     * without it. Failing loudly beats quietly reading another school's data.
      */
     public function getOrFail(): School
     {

@@ -1,4 +1,4 @@
-import { Button, Field, Input, MasterDetailPane, Select, Switch } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane, Select } from '@/components/ui';
 import { FeeItemOptions } from './FeeItemOptions';
 import { RemoveWithDependants } from './RemoveWithDependants';
 import type { CategoryRow, FeeItemRow, PageAnswer } from './types';
@@ -60,7 +60,7 @@ export function FeeItemDetail({
                         htmlFor={`fee-item-${row.key}`}
                         required
                         error={errors.name}
-                        help="What your school calls this charge — Tuition, Library, Uniform."
+                        help="What your school calls this charge, such as Tuition, Library, Uniform."
                     >
                         <Input
                             id={`fee-item-${row.key}`}
@@ -99,16 +99,6 @@ export function FeeItemDetail({
                         />
                     </Field>
                 </div>
-
-                <Switch
-                    id={`fee-item-upfront-${row.key}`}
-                    label="Paid in full when the student enrolls"
-                    help="Instead of being split across a payment plan. The same either way for every grade level."
-                    checked={row.paidUponEnrollment}
-                    onChange={(event) =>
-                        onChange({ ...row, paidUponEnrollment: event.target.checked })
-                    }
-                />
 
                 <div>
                     <p className="text-foreground text-sm font-medium">Options</p>

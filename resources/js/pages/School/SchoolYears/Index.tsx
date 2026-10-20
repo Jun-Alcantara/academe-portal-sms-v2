@@ -1,6 +1,6 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { SchoolYearForm, type SchoolYearDraft, type TermSet } from './SchoolYearForm';
 import { SchoolYearList } from './SchoolYearList';
@@ -24,11 +24,10 @@ export default function SchoolYears({
 }: Props) {
     /*
      * Null means the list. A row means that year is being corrected, and
-     * 'new' means one is being added — one piece of state rather than two
+     * 'new' means one is being added. One piece of state rather than two
      * booleans that could both be true.
      */
     const [editing, setEditing] = useState<SchoolYearRow | 'new' | null>(null);
-    const status = usePage().props.flash.status;
     const successor = schoolYears.find((year) => year.status === 'upcoming') ?? null;
 
     return (
@@ -49,12 +48,6 @@ export default function SchoolYears({
                     </Button>
                 )}
             </div>
-
-            {status && (
-                <div className="mt-4">
-                    <Alert tone="success" title={status} />
-                </div>
-            )}
 
             <div className="mt-4">
                 {editing === null ? (

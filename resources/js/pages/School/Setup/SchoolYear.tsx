@@ -12,7 +12,7 @@ interface Props extends WizardProps {
 
 /**
  * Step five. The school year's own dates, then the dates each of its terms
- * runs on — asked once per set of terms the grade levels actually use, so a
+ * runs on, asked once per set of terms the grade levels actually use, so a
  * school is never made to date terms nobody teaches in.
  */
 export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {

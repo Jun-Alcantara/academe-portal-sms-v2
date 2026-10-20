@@ -15,6 +15,8 @@ import {
     DateInput,
     DatePicker,
     MoneyInput,
+    PriceCards,
+    PriceGrid,
     formatPeso,
     DateRangePicker,
     Divider,
@@ -45,6 +47,9 @@ import {
     usePrelineInit,
     WizardProgress,
     type Column,
+    type PriceGridColumn,
+    type PriceGridPayment,
+    type PriceGridRow,
     type ToastMessage,
 } from '@/components/ui';
 
@@ -99,7 +104,7 @@ const DEMO_MENU = [
 ];
 
 /*
- * Placeholder names — the local equivalent of "John Doe". No real student,
+ * Placeholder names, the local equivalent of "John Doe". No real student,
  * guardian or payment record appears on this page, and nothing here is saved.
  */
 interface SampleRow {
@@ -116,27 +121,124 @@ const SAMPLE_ROWS: SampleRow[] = [
     {
         id: 'c',
         name: 'Jose Protacio Rizal Mercado y Alonso Realonda',
-        level: 'Grade 12 — Science, Technology, Engineering and Mathematics',
+        level: 'Grade 12 (Science, Technology, Engineering and Mathematics)',
         status: 'Overdue',
         balance: '12,750.00',
     },
 ];
 
-/* Long enough that scanning it is worse than typing — which is the point. */
+/* Long enough that scanning it is worse than typing, which is the point. */
 const SECTIONS = [
-    { value: 'g7-rizal', label: 'Grade 7 — Rizal', hint: 'Adviser: Mrs. Reyes · 38 of 40' },
-    { value: 'g7-bonifacio', label: 'Grade 7 — Bonifacio', hint: 'Adviser: Mr. Cruz · 40 of 40' },
-    { value: 'g7-mabini', label: 'Grade 7 — Mabini', hint: 'Adviser: Ms. Lim · 31 of 40' },
-    { value: 'g8-luna', label: 'Grade 8 — Luna', hint: 'Adviser: Mr. Tan · 36 of 40' },
-    { value: 'g8-aguinaldo', label: 'Grade 8 — Aguinaldo', hint: 'Adviser: Mrs. Garcia · 39 of 40' },
-    { value: 'g9-silang', label: 'Grade 9 — Silang', hint: 'Adviser: Ms. Ramos · 29 of 40' },
-    { value: 'g9-jacinto', label: 'Grade 9 — Jacinto', hint: 'Adviser: Mr. Dizon · 33 of 40' },
-    { value: 'g10-malvar', label: 'Grade 10 — Malvar', hint: 'Adviser: Mrs. Santos · 37 of 40' },
-    { value: 'g10-dagohoy', label: 'Grade 10 — Dagohoy', hint: 'Adviser: Mr. Flores · 35 of 40' },
-    { value: 'g11-stem-a', label: 'Grade 11 — STEM A', hint: 'Adviser: Ms. Navarro · 28 of 35' },
-    { value: 'g11-abm-a', label: 'Grade 11 — ABM A', hint: 'Adviser: Mr. Ocampo · 30 of 35' },
-    { value: 'g12-stem-a', label: 'Grade 12 — STEM A', hint: 'Adviser: Mrs. Villanueva · 32 of 35' },
+    { value: 'g7-rizal', label: 'Grade 7, Rizal', hint: 'Adviser: Mrs. Reyes · 38 of 40' },
+    { value: 'g7-bonifacio', label: 'Grade 7, Bonifacio', hint: 'Adviser: Mr. Cruz · 40 of 40' },
+    { value: 'g7-mabini', label: 'Grade 7, Mabini', hint: 'Adviser: Ms. Lim · 31 of 40' },
+    { value: 'g8-luna', label: 'Grade 8, Luna', hint: 'Adviser: Mr. Tan · 36 of 40' },
+    { value: 'g8-aguinaldo', label: 'Grade 8, Aguinaldo', hint: 'Adviser: Mrs. Garcia · 39 of 40' },
+    { value: 'g9-silang', label: 'Grade 9, Silang', hint: 'Adviser: Ms. Ramos · 29 of 40' },
+    { value: 'g9-jacinto', label: 'Grade 9, Jacinto', hint: 'Adviser: Mr. Dizon · 33 of 40' },
+    { value: 'g10-malvar', label: 'Grade 10, Malvar', hint: 'Adviser: Mrs. Santos · 37 of 40' },
+    { value: 'g10-dagohoy', label: 'Grade 10, Dagohoy', hint: 'Adviser: Mr. Flores · 35 of 40' },
+    { value: 'g11-stem-a', label: 'Grade 11, STEM A', hint: 'Adviser: Ms. Navarro · 28 of 35' },
+    { value: 'g11-abm-a', label: 'Grade 11, ABM A', hint: 'Adviser: Mr. Ocampo · 30 of 35' },
+    { value: 'g12-stem-a', label: 'Grade 12, STEM A', hint: 'Adviser: Mrs. Villanueva · 32 of 35' },
 ];
+
+/**
+ * A schedule of fees, as PriceGrid draws one: what a grade level pays
+ * for, priced against each way of paying. The rows are a list the school
+ * built. A grade level that does not pay for something has no row for
+ * it, rather than an empty one.
+ */
+const PRICE_ROWS: PriceGridRow[] = [
+    { key: 'tuition', label: 'Tuition', groupKey: 'tuition' },
+    // Taken in full at enrollment, so it is part of the total and no
+    // part of a monthly payment.
+    {
+        key: 'books',
+        label: 'Books',
+        note: 'Miscellaneous · Paid on enrollment',
+        groupKey: 'books',
+        splitAcrossPayments: false,
+    },
+    // One thing in two sizes: the name is written once and merged down
+    // the column, and the sizes tell the rows apart.
+    { key: 'uniform-m', label: 'Uniform', option: 'Medium', groupKey: 'uniform' },
+    { key: 'uniform-l', label: 'Uniform', option: 'Large', groupKey: 'uniform' },
+];
+
+/** A plan's payments, with the day each falls due in the year shown. */
+function demoPayments(names: string[], dates: (string | null)[]): PriceGridPayment[] {
+    return names.map((name, at) => ({ key: name, label: name, dueOn: dates[at] ?? null }));
+}
+
+const PRICE_COLUMNS: PriceGridColumn[] = [
+    // Paid in full, so nothing is worked out per payment for it.
+    { key: 'cash', label: 'Cash' },
+    {
+        key: 'quarterly',
+        label: 'Quarterly',
+        payments: demoPayments(
+            ['Q1', 'Q2', 'Q3', 'Q4'],
+            ['2026-06-15', '2026-08-15', '2026-10-15', '2027-01-15'],
+        ),
+    },
+    {
+        key: 'monthly',
+        label: 'Monthly',
+        // The last one has no date yet, which is what an unfinished year
+        // looks like rather than an error.
+        payments: demoPayments(
+            ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+            [
+                '2026-06-15',
+                '2026-07-15',
+                '2026-08-15',
+                '2026-09-15',
+                '2026-10-15',
+                '2026-11-15',
+                '2026-12-15',
+                '2027-01-15',
+                '2027-02-15',
+            ],
+        ),
+    },
+];
+
+/**
+ * Whole centavos, keyed row then column. A key that is missing is a cell
+ * nothing is charged for, which is why Books has no cash price here and
+ * the cash total is the smaller one.
+ */
+const PRICES: Record<string, Record<string, number>> = {
+    tuition: { cash: 1900000, quarterly: 2000000, monthly: 2100000 },
+    books: { quarterly: 300000, monthly: 300000 },
+    'uniform-m': { cash: 70000, quarterly: 70000, monthly: 75000 },
+    'uniform-l': { cash: 100000, quarterly: 100000, monthly: 105000 },
+};
+
+/** The same table with nothing left blank, for the read-only specimen. */
+const FULL_PRICES: Record<string, Record<string, number>> = {
+    ...PRICES,
+    books: { cash: 300000, quarterly: 300000, monthly: 300000 },
+};
+
+/** Puts one price into a grid, or takes it out again when it is cleared. */
+function withPrice(
+    grid: Record<string, Record<string, number>>,
+    rowKey: string,
+    columnKey: string,
+    centavos: number | null,
+): Record<string, Record<string, number>> {
+    const row = { ...(grid[rowKey] ?? {}) };
+
+    if (centavos === null) {
+        delete row[columnKey];
+    } else {
+        row[columnKey] = centavos;
+    }
+
+    return { ...grid, [rowKey]: row };
+}
 
 const COLUMNS: Column<SampleRow>[] = [
     { key: 'name', header: 'Name', cell: (row) => row.name },
@@ -170,6 +272,10 @@ export default function ComponentShowcase() {
     const [day, setDay] = useState('');
     // Whole centavos, the way every amount in SMS v2 is kept.
     const [price, setPrice] = useState(55050);
+    const [grid, setGrid] = useState(PRICES);
+    const [blankGrid, setBlankGrid] = useState<Record<string, Record<string, number>>>({});
+    const [dropped, setDropped] = useState<string[]>([]);
+    const [upfrontRows, setUpfrontRows] = useState<string[]>(['books']);
     const [span, setSpan] = useState({ start: '', end: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -231,7 +337,7 @@ export default function ComponentShowcase() {
                     <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
                         <div>
                             <h1 className="text-foreground text-base font-semibold">
-                                SMS v2 — Component showcase
+                                SMS v2 · Component showcase
                             </h1>
                             <p className="text-muted-foreground text-xs">
                                 Every screen is built from what is on this page.
@@ -299,7 +405,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="Button"
-                                note="the quiet pair, for actions that repeat down a list — a filled button on every row shouts over the rows themselves"
+                                note="the quiet pair, for actions that repeat down a list, because a filled button on every row shouts over the rows themselves"
                             >
                                 <Row>
                                     <Button variant="ghost-primary">Add a term</Button>
@@ -317,7 +423,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="Button"
-                                note="states — normal, waiting for something to finish, unavailable"
+                                note="states: normal, waiting for something to finish, unavailable"
                             >
                                 <Row>
                                     <Button>Record payment</Button>
@@ -329,7 +435,7 @@ export default function ComponentShowcase() {
                                 </Row>
                             </Specimen>
 
-                            <Specimen name="Button" note="iconOnly — always give it an aria-label">
+                            <Specimen name="Button" note="iconOnly: always give it an aria-label">
                                 <Row>
                                     <Button iconOnly aria-label="Edit">
                                         <PencilIcon />
@@ -353,7 +459,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="Button"
-                                note="holding far more text than it should — the label wraps, the layout holds"
+                                note="holding far more text than it should. The label wraps, the layout holds"
                             >
                                 <Button variant="secondary">
                                     Approve this applicant and create the guardian account, then send
@@ -428,9 +534,9 @@ export default function ComponentShowcase() {
                                             defaultValue=""
                                             placeholder="Choose a plan"
                                             options={[
-                                                { value: 'cash', label: 'Cash — ₱22,000' },
-                                                { value: 'quarterly', label: 'Quarterly — ₱23,000' },
-                                                { value: 'monthly', label: 'Monthly — ₱24,000' },
+                                                { value: 'cash', label: 'Cash: ₱22,000' },
+                                                { value: 'quarterly', label: 'Quarterly: ₱23,000' },
+                                                { value: 'monthly', label: 'Monthly: ₱24,000' },
                                             ]}
                                         />
                                     </Field>
@@ -446,8 +552,8 @@ export default function ComponentShowcase() {
                                             defaultValue=""
                                             placeholder="Choose a section"
                                             options={[
-                                                { value: 'rizal', label: 'Grade 7 — Rizal' },
-                                                { value: 'bonifacio', label: 'Grade 7 — Bonifacio' },
+                                                { value: 'rizal', label: 'Grade 7, Rizal' },
+                                                { value: 'bonifacio', label: 'Grade 7, Bonifacio' },
                                             ]}
                                         />
                                     </Field>
@@ -456,7 +562,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="Field + SearchableSelect"
-                                note="for lists too long to scan — type to narrow it down"
+                                note="for lists too long to scan, so type to narrow it down"
                             >
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <Field
@@ -486,6 +592,23 @@ export default function ComponentShowcase() {
                                             hasError
                                         />
                                     </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="Checkbox, Radio"
+                                note="size=&quot;sm&quot;: for a choice offered inside something else, such as picking a size within a price list"
+                            >
+                                <div className="space-y-2">
+                                    <Radio
+                                        size="sm"
+                                        id="sm-radio-small"
+                                        name="sm-size"
+                                        label="Small"
+                                        defaultChecked
+                                    />
+                                    <Radio size="sm" id="sm-radio-medium" name="sm-size" label="Medium" />
+                                    <Checkbox size="sm" id="sm-check" label="Also charge for this" />
                                 </div>
                             </Specimen>
 
@@ -551,13 +674,13 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="MoneyInput"
-                                note="shows and takes pesos, gives back whole centavos — every amount in SMS v2 is stored as centavos, because pesos written as decimals drift by a fraction of a centavo when added or split"
+                                note="shows and takes pesos, gives back whole centavos. Every amount in SMS v2 is stored as centavos, because pesos written as decimals drift by a fraction of a centavo when added or split"
                             >
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <Field
                                         label="Price"
                                         htmlFor="showcase-price"
-                                        help={`${price} centavos — ${formatPeso(price)}`}
+                                        help={`${price} centavos, ${formatPeso(price)}`}
                                     >
                                         <MoneyInput
                                             id="showcase-price"
@@ -632,7 +755,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="DateRangePicker"
-                                note="for the things that genuinely are a span — a school year, a term. Two separate fields let someone save an end before its start; a span cannot be drawn backwards"
+                                note="for the things that genuinely are a span, such as a school year or a term. Two separate fields let someone save an end before its start; a span cannot be drawn backwards"
                             >
                                 <Field
                                     label="Runs from"
@@ -655,7 +778,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ImagePicker"
-                                note="click the picture for a full-size look, or drop a new one on it — a path in a box says nothing about whether a logo is right"
+                                note="click the picture for a full-size look, or drop a new one on it, because a path in a box says nothing about whether a logo is right"
                             >
                                 <Field
                                     label="Logo"
@@ -695,7 +818,7 @@ export default function ComponentShowcase() {
                         >
                             <Specimen
                                 name="FilterBar + Table + Pagination"
-                                note="type in Search — only the rows reload, everything around them holds still"
+                                note="type in Search. Only the rows reload, everything around them holds still"
                             >
                                 <FilterBar>
                                     <Field label="Search" htmlFor="t-search">
@@ -755,6 +878,110 @@ export default function ComponentShowcase() {
                                     rows={[]}
                                     rowKey={(row) => row.id}
                                     empty="No applicants are waiting for review."
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="partly filled, and Uniform comes in sizes: one row per size, the name merged down the column. Each heading says how many payments the plan splits into, and each price what one of those works out at. Books is taken at enrollment rather than spread, so it has no per-payment figure and stays out of the one under the total. Books is also not charged on cash at all, so that box is blank. Totals are added up on every render, never stored."
+                            >
+                                <PriceGrid
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={(row, column) => grid[row]?.[column] ?? null}
+                                    onChange={(row, column, centavos) =>
+                                        setGrid(withPrice(grid, row, column, centavos))
+                                    }
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="onSplitChange: a Paid on enrollment tick under each name, set per grade level. Tick Tuition and it drops out of the per-payment figures; every size of Uniform is ticked together."
+                            >
+                                <PriceGrid
+                                    rows={PRICE_ROWS.map((row) => ({
+                                        ...row,
+                                        note: row.key === 'books' ? 'Miscellaneous' : row.note,
+                                        splitAcrossPayments: ! upfrontRows.includes(row.key),
+                                    }))}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={(row, column) => grid[row]?.[column] ?? null}
+                                    onChange={(row, column, centavos) =>
+                                        setGrid(withPrice(grid, row, column, centavos))
+                                    }
+                                    onSplitChange={(keys, split) =>
+                                        setUpfrontRows(
+                                            split
+                                                ? upfrontRows.filter((key) => ! keys.includes(key))
+                                                : [...upfrontRows, ...keys],
+                                        )
+                                    }
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="onRemoveRow: rows can be taken off the list entirely, which is different from pricing them at nothing. Nothing priced yet, so every total is nothing."
+                            >
+                                <PriceGrid
+                                    rows={PRICE_ROWS.filter((row) => ! dropped.includes(row.key))}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={(row, column) => blankGrid[row]?.[column] ?? null}
+                                    onChange={(row, column, centavos) =>
+                                        setBlankGrid(withPrice(blankGrid, row, column, centavos))
+                                    }
+                                    onRemoveRow={(row) => setDropped([...dropped, row])}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="nothing on the list, for a grade level nobody has said pays for anything yet"
+                            >
+                                <PriceGrid
+                                    rows={[]}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={() => null}
+                                    onChange={() => {}}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceGrid"
+                                note="readOnly: filled in, and not to be changed here"
+                            >
+                                <PriceGrid
+                                    readOnly
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    rowHeader="Pays for"
+                                    priceAt={(row, column) => FULL_PRICES[row]?.[column] ?? null}
+                                    onChange={() => {}}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceCards"
+                                note="the same price list laid out the way a pricing page is, with the ways of paying side by side, each headed by what it comes to. Books is not charged on cash, so that column simply does not list it and says so at the foot. Belongs in a wide Modal, which is where the schedule of fees shows it."
+                            >
+                                <PriceCards
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    priceAt={(row, column) => PRICES[row]?.[column] ?? null}
+                                />
+                            </Specimen>
+
+                            <Specimen name="PriceCards" note="nothing on the list yet">
+                                <PriceCards
+                                    rows={[]}
+                                    columns={PRICE_COLUMNS}
+                                    priceAt={() => null}
+                                    empty="Grade 1 pays for nothing yet."
                                 />
                             </Specimen>
                         </Section>
@@ -825,7 +1052,7 @@ export default function ComponentShowcase() {
                                             <dt className="text-muted-foreground text-xs">
                                                 Grade level
                                             </dt>
-                                            <dd>Grade 7 — Rizal</dd>
+                                            <dd>Grade 7, Rizal</dd>
                                         </div>
                                         <div>
                                             <dt className="text-muted-foreground text-xs">
@@ -878,7 +1105,7 @@ export default function ComponentShowcase() {
                                 <Breadcrumb
                                     crumbs={[
                                         { label: 'Students', href: '#' },
-                                        { label: 'Grade 7 — Rizal', href: '#' },
+                                        { label: 'Grade 7, Rizal', href: '#' },
                                         { label: 'Juan Dela Cruz' },
                                     ]}
                                 />
@@ -960,11 +1187,22 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ToastStack"
-                                note="appears in the corner and fades on its own"
+                                note="appears in the corner and fades on its own, and a longer message stays longer. Every message the server sends after an action (a save, a removal, being sent away from a page) arrives as one of these, shown by the school and admin frames"
                             >
                                 <Row>
                                     <Button onClick={() => addToast('success', 'Payment recorded.')}>
                                         Show a success message
+                                    </Button>
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() =>
+                                            addToast(
+                                                'warning',
+                                                'You no longer have access to that page, so you were brought here.',
+                                            )
+                                        }
+                                    >
+                                        Show a warning message
                                     </Button>
                                     <Button
                                         variant="destructive"
@@ -990,7 +1228,7 @@ export default function ComponentShowcase() {
                             <Specimen name="Card" note="with a heading, actions and a footer">
                                 <Card
                                     title="Schedule of fees"
-                                    description="Grade 7 — 2026-2027"
+                                    description="Grade 7, 2026-2027"
                                     actions={
                                         <>
                                             <Button size="sm" variant="secondary">
@@ -1071,7 +1309,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="AppShell"
-                                note="with no menu groups: no column, and no button in the bar to open one — what the setup wizard uses"
+                                note="with no menu groups: no column, and no button in the bar to open one. This is what the setup wizard uses"
                             >
                                 <div className="ring-border h-72 overflow-hidden rounded-xl ring-1">
                                     <AppShell
@@ -1086,7 +1324,7 @@ export default function ComponentShowcase() {
                                         <Card title="Nowhere else to go">
                                             <p className="text-muted-foreground">
                                                 A school still being set up has one screen, so it
-                                                is given one screen — not a frame suggesting
+                                                is given one screen, not a frame suggesting
                                                 otherwise.
                                             </p>
                                         </Card>
@@ -1096,7 +1334,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="AppShell"
-                                note="use the button at the top left to narrow the menu to a rail — the choice is remembered"
+                                note="use the button at the top left to narrow the menu to a rail. The choice is remembered"
                             >
                                 <div className="ring-border h-[28rem] overflow-hidden rounded-xl ring-1">
                                     <AppShell
@@ -1169,7 +1407,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ReorderableList"
-                                note="tone: card — standing on a page of its own. Drag a row, or focus its grip and use the up and down arrow keys; both have to work"
+                                note="tone: card, standing on a page of its own. Drag a row, or focus its grip and use the up and down arrow keys; both have to work"
                             >
                                 <ReorderableList
                                     items={levels}
@@ -1190,7 +1428,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="MasterDetail"
-                                note="pick a set on the left and it fills the panel — one card split by a line, never a card inside a card"
+                                note="pick a set on the left and it fills the panel: one card split by a line, never a card inside a card"
                             >
                                 <MasterDetail
                                     list={
@@ -1245,7 +1483,7 @@ export default function ComponentShowcase() {
                                     }
                                     detail={
                                         <MasterDetailEmpty>
-                                            Add a set of terms to begin — most schools need one,
+                                            Add a set of terms to begin. Most schools need one,
                                             called something like Quarters or Semesters.
                                         </MasterDetailEmpty>
                                     }
@@ -1254,7 +1492,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="ReorderableList"
-                                note="tone: flat — for rows inside a card, where a ring on each one would stack boxes inside boxes"
+                                note="tone: flat, for rows inside a card, where a ring on each one would stack boxes inside boxes"
                             >
                                 <Card title="Terms">
                                     <ReorderableList

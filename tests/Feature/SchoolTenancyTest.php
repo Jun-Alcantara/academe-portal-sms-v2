@@ -47,7 +47,7 @@ class SchoolTenancyTest extends TestCase
 
         $this->enter($mine);
 
-        // Not an error and not a refusal — simply not there, which gives away
+        // Not an error and not a refusal, simply not there, which gives away
         // nothing about whether the record exists at all.
         $this->assertNull(SchoolInvite::find($invite->id));
     }
