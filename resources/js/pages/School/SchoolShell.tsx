@@ -76,6 +76,7 @@ function isUnder(path: string, entry: string): boolean {
 /** How each menu entry the server sends is labelled, and which group it sits in. */
 const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
     dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
+    school_years: { group: 'School setup', label: 'School years', icon: <SchoolYearIcon /> },
     sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
@@ -121,6 +122,10 @@ function MenuIcon({ path }: { path: string }) {
 
 function HomeIcon() {
     return <MenuIcon path="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" />;
+}
+
+function SchoolYearIcon() {
+    return <MenuIcon path="M8 3v4M16 3v4M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />;
 }
 
 function SectionsIcon() {

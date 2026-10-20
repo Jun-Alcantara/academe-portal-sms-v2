@@ -11,6 +11,7 @@ use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\InvitationController;
+use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
 use App\Http\Controllers\School\Setup\FinishController;
 use App\Http\Controllers\School\Setup\GradeLevelsController;
@@ -201,6 +202,27 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 Route::get('sections', [SectionController::class, 'index'])->name('sections');
                 Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
             });
+
+            /*
+             * School years after setup. The wizard creates the first one and
+             * nothing else ever could, so without this a school could never
+             * start its second year.
+             *
+             * Closing and removing are their own addresses rather than part
+             * of the save. Whether a year may close at all depends on next
+             * year existing, and only the server may answer that — see
+             * SchoolYearController::close.
+             */
+            Route::middleware('can:'.Permission::ManageSchoolYears->value)
+                ->prefix('school-years')
+                ->name('school_years')
+                ->group(function () {
+                    Route::get('/', [SchoolYearsController::class, 'index']);
+                    Route::post('/', [SchoolYearsController::class, 'store'])->name('.store');
+                    Route::post('{schoolYear}', [SchoolYearsController::class, 'update'])->name('.update');
+                    Route::post('{schoolYear}/close', [SchoolYearsController::class, 'close'])->name('.close');
+                    Route::post('{schoolYear}/remove', [SchoolYearsController::class, 'destroy'])->name('.destroy');
+                });
 
             /*
              * Staff. Manage staff gets someone in; what they may then do to

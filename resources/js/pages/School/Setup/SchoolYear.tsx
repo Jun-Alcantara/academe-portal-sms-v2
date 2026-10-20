@@ -1,15 +1,9 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, DateRangePicker, Field, Input } from '@/components/ui';
+import { TermDates, type TermInput } from '../SchoolYears/TermDates';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
-
-interface TermInput {
-    term_id: number;
-    name: string;
-    starts_on: string | null;
-    ends_on: string | null;
-}
 
 interface Props extends WizardProps {
     schoolYear: { name: string; starts_on: string; ends_on: string } | null;
@@ -125,49 +119,5 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                 <StepActions processing={processing} error={errors.terms} />
             </form>
         </SetupShell>
-    );
-}
-
-/**
- * One term's span.
- *
- * Held to the school year's own dates, so a term cannot be drawn outside the
- * year it belongs to — the server refuses that, and being unable to draw it
- * is a kinder way to find out than being told after saving.
- */
-function TermDates({
-    term,
-    index,
-    yearStartsOn,
-    yearEndsOn,
-    errors,
-    onChange,
-}: {
-    term: TermInput;
-    index: number;
-    yearStartsOn: string;
-    yearEndsOn: string;
-    errors: Record<string, string>;
-    onChange: (termId: number, startsOn: string, endsOn: string) => void;
-}) {
-    const error = errors[`terms.${index}.starts_on`] ?? errors[`terms.${index}.ends_on`];
-
-    return (
-        <div className="grid items-end gap-3 sm:grid-cols-[8rem_1fr]">
-            <p className="text-foreground text-sm font-medium sm:pb-2">{term.name}</p>
-
-            <Field label="Runs from" htmlFor={`term-${term.term_id}`} error={error}>
-                <DateRangePicker
-                    id={`term-${term.term_id}`}
-                    start={term.starts_on ?? ''}
-                    end={term.ends_on ?? ''}
-                    min={yearStartsOn === '' ? undefined : yearStartsOn}
-                    max={yearEndsOn === '' ? undefined : yearEndsOn}
-                    placeholder="Pick the first and last day"
-                    hasError={Boolean(error)}
-                    onChange={(start, end) => onChange(term.term_id, start, end)}
-                />
-            </Field>
-        </div>
     );
 }

@@ -88,6 +88,7 @@ class FinishSchoolSetupTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('school.menu', [
                     ['key' => 'dashboard', 'href' => $school->url()],
+                    ['key' => 'school_years', 'href' => $school->url('school-years')],
                     ['key' => 'sections', 'href' => $school->url('sections')],
                     ['key' => 'fees.items', 'href' => $school->url('fees/items')],
                     ['key' => 'fees.plans', 'href' => $school->url('fees/plans')],

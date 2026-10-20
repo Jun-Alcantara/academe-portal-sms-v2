@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Pinned so the suite does not change meaning with whichever
+             base domain a developer happens to have in their .env. -->
+        <env name="SCHOOL_BASE_DOMAIN" value="localhost:8000"/>
     </php>
 </phpunit>
