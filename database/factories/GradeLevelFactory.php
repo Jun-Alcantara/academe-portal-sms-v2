@@ -25,4 +25,10 @@ class GradeLevelFactory extends Factory
             'position' => 0,
         ];
     }
+
+    /** Already archived, as a level the school stopped teaching would be. */
+    public function archived(): static
+    {
+        return $this->state(fn () => ['archived_at' => now()]);
+    }
 }

@@ -72,14 +72,20 @@ class School extends Model
     }
 
     /**
+     * Every grade level group, archived ones included, in order. Anywhere a
+     * school is making something new asks for inUse() on top, as with
+     * feeItems below.
+     *
      * @return HasMany<LevelCategory, $this>
      */
     public function levelCategories(): HasMany
     {
-        return $this->hasMany(LevelCategory::class)->orderBy('position');
+        return $this->hasMany(LevelCategory::class)->orderBy('position')->orderBy('id');
     }
 
     /**
+     * Every grade level, archived ones included, for the same reason.
+     *
      * @return HasMany<GradeLevel, $this>
      */
     public function gradeLevels(): HasMany
