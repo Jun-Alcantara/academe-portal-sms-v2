@@ -350,6 +350,21 @@ class SchoolYearTermSetsTest extends TestCase
         $this->assertSame(6, $this->within($school, fn () => $running->terms()->count()));
     }
 
+    public function test_a_closed_year_with_no_record_is_refused_rather_than_failing(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $closed = $this->yearNamed($school, '2026-2027');
+        $payload = $this->schoolYearPayload($school);
+        $this->within($school, function () use ($closed) {
+            $closed->levelCategoryTermSets()->delete();
+            $closed->update(['status' => SchoolYearStatus::Closed]);
+        });
+
+        $this->actingAs($admin)
+            ->post($school->url("school-years/{$closed->id}"), $payload)
+            ->assertForbidden();
+    }
+
     public function test_leftover_dates_do_not_make_a_year_look_finished(): void
     {
         [$school, $admin] = $this->openSchool();

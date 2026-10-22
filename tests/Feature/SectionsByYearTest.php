@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SchoolYearStatus;
 use App\Enums\SetupStep;
 use App\Models\GradeLevel;
 use App\Models\School;
@@ -128,6 +129,21 @@ class SectionsByYearTest extends TestCase
                 ->where('schoolYears.1.name', '2026-2027 (Active)')
                 ->where('schoolYears.2.name', '2025-2026 (Closed)')
                 ->where('saveUrl', $school->url("sections/{$running->id}")));
+    }
+
+    public function test_a_school_with_no_running_year_opens_on_its_newest_year(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->within($school, fn () => $this->runningYear($school)->update(['status' => SchoolYearStatus::Closed]));
+        $this->closedYear($school);
+        $upcoming = $this->upcomingYear($school);
+
+        $this->actingAs($admin)
+            ->get($school->url('sections'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('schoolYear.id', $upcoming->id)
+                ->where('schoolYear.statusLabel', 'Upcoming'));
     }
 
     public function test_upcoming_and_closed_years_can_be_chosen(): void

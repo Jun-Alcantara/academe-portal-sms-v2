@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\SetupStep;
 use App\Models\GradeLevel;
 use App\Models\LevelCategory;
+use App\Models\School;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
@@ -142,6 +144,38 @@ class GradeLevelOrderTest extends TestCase
         $this->within($mine, function () use ($theirGradeLevelId) {
             $this->assertNull(GradeLevel::find($theirGradeLevelId));
         });
+    }
+
+    public function test_the_order_stays_inside_one_school_when_no_school_is_current(): void
+    {
+        // As in a console command or a queued job: nobody has said which
+        // school this is, so nothing narrows the query but the level itself.
+        app()->forgetInstance(CurrentSchool::class);
+
+        $mine = $this->twoLevelsFor($this->school(['subdomain' => 'mine']), 0);
+        $theirs = $this->twoLevelsFor($this->school(['subdomain' => 'theirs']), 1);
+
+        $this->assertFalse(app(CurrentSchool::class)->isSet());
+        $this->assertSame($mine[1]->id, $mine[0]->next()?->id);
+        $this->assertNull($mine[1]->next());
+        $this->assertTrue($mine[1]->isGraduating());
+        $this->assertSame($theirs[1]->id, $theirs[0]->next()?->id);
+        $this->assertTrue($theirs[1]->isGraduating());
+    }
+
+    /**
+     * Two levels in one group of a school, the group placed at the position given.
+     *
+     * @return array{0: GradeLevel, 1: GradeLevel}
+     */
+    private function twoLevelsFor(School $school, int $groupPosition): array
+    {
+        $group = LevelCategory::factory()->create(['school_id' => $school->id, 'position' => $groupPosition]);
+
+        return [
+            GradeLevel::factory()->create(['level_category_id' => $group->id, 'name' => 'First', 'position' => 0]),
+            GradeLevel::factory()->create(['level_category_id' => $group->id, 'name' => 'Second', 'position' => 1]),
+        ];
     }
 
     public function test_an_archived_grade_level_is_skipped_in_the_order(): void

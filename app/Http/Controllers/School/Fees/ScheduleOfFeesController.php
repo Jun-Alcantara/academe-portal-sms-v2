@@ -173,6 +173,7 @@ class ScheduleOfFeesController extends Controller
 
         return $school->gradeLevels()->inTeachingOrder()
             ->where(fn (Builder $query) => $query->inUse()->orWhereIn('grade_levels.id', $withList))
+            ->with('levelCategory')
             ->get()
             ->map(fn (GradeLevel $level) => [
                 'id' => $level->id,

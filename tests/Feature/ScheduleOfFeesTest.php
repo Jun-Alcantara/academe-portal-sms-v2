@@ -12,6 +12,7 @@ use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
@@ -758,6 +759,21 @@ class ScheduleOfFeesTest extends TestCase
         $this->assertFalse($levels['Grade 2']);
     }
 
+    public function test_the_screen_loads_each_levels_group_in_one_query_rather_than_one_per_level(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        DB::enableQueryLog();
+        $this->actingAs($admin)->get($school->url('fees/schedule'))->assertOk();
+        $groupLookups = collect(DB::getQueryLog())
+            ->filter(fn (array $query) => str_starts_with($query['query'], 'select * from "level_categories"'))
+            ->count();
+        DB::disableQueryLog();
+
+        // The school has thirteen grade levels; a lookup each would be thirteen.
+        $this->assertLessThanOrEqual(1, $groupLookups);
+    }
+
     public function test_an_archived_grade_level_keeps_its_price_list_read_only(): void
     {
         [$school, $admin] = $this->openSchool();
@@ -840,6 +856,30 @@ class ScheduleOfFeesTest extends TestCase
         $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade2, "{$tuition->id}:", $cash->id, $nextYear));
         $this->assertSame(2100000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $nextYear));
         $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $lastYear));
+    }
+
+    public function test_the_copy_is_not_offered_when_last_years_only_list_belongs_to_an_archived_level(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+        $nextYear = $this->nextYear($school);
+
+        $this->save($school, $admin, $this->activeYear($school), [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+        ]]);
+
+        // While the level is in use, its list is something to copy.
+        $this->actingAs($admin)
+            ->get($school->url("fees/schedule?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page->where('copyFrom.name', '2026-2027')->etc());
+
+        $this->archive($school, $grade1);
+
+        $this->actingAs($admin)
+            ->get($school->url("fees/schedule?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page->where('copyFrom', null)->etc());
     }
 
     public function test_a_school_in_its_first_year_is_never_offered_the_copy(): void

@@ -116,10 +116,18 @@ class GradeLevel extends Model
      * first High School one. Archived levels are stepped over, and an
      * archived level still answers, with the first level in use after the
      * place it held.
+     *
+     * Only this level's own school is looked at. The school scope does that
+     * while a school is current, but not in a job or a console command, where
+     * the order would otherwise run on into another school's levels.
      */
     public function next(): ?self
     {
-        $ordered = static::query()->inTeachingOrder()->with('levelCategory')->get();
+        $ordered = static::query()
+            ->where('grade_levels.school_id', $this->school_id)
+            ->inTeachingOrder()
+            ->with('levelCategory')
+            ->get();
         $index = $ordered->search(fn (self $level) => $level->is($this));
 
         if ($index === false) {
