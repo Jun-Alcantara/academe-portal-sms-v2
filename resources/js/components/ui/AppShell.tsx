@@ -30,6 +30,11 @@ interface AppShellProps {
  *
  * Height comes from the page, not the viewport, so the bar and the menu stay
  * put while only the page scrolls.
+ *
+ * The page is its own positioning box. Without that, anything absolutely
+ * placed inside it (a screen-reader-only label, say) is placed against the
+ * frame instead, escapes the page's scrolling, and stretches the window, so
+ * the bar and the menu scroll away and leave white space below.
  */
 export function AppShell({
     groups,
@@ -81,7 +86,7 @@ export function AppShell({
                     </aside>
                 )}
 
-                <main className="min-w-0 grow overflow-y-auto px-4 py-6 md:px-6">{children}</main>
+                <main className="relative min-w-0 grow overflow-y-auto px-4 py-6 md:px-6">{children}</main>
             </div>
         </div>
     );
