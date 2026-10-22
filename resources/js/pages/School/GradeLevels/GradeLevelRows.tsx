@@ -18,6 +18,8 @@ import {
  *
  * Reordering happens inside the group only. A level changes group through
  * its Move to picker, which never offers a group that is not on the page.
+ * Moving a level opens the group it went to, where a change of terms is
+ * warned about on its row.
  * A saved level is never removed here, only archived; its confirm is drawn
  * outside the list, by whoever renders this.
  */
@@ -71,8 +73,9 @@ export function GradeLevelRows({
     const termsName = (row: GroupRow) =>
         termSets.find((termSet) => String(termSet.id) === row.termSetId)?.name ?? 'no terms yet';
 
+    // A group cannot be left empty, so its only level has nowhere to go.
     const moveOptions = groups
-        .filter((other) => other.key !== group.key)
+        .filter((other) => other.key !== group.key && group.gradeLevels.length > 1)
         .map((other) => ({
             value: other.key,
             label: other.name.trim() === '' ? 'New group' : other.name,
@@ -100,7 +103,7 @@ export function GradeLevelRows({
             <p className="text-foreground text-sm font-medium">Grade levels</p>
             <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
                 Lowest at the top. Drag them, or use the arrow keys on a row&rsquo;s grip. To put
-                one in another group, use Move to.
+                one in another group, use Move to (a group keeps at least one level).
             </p>
 
             <ReorderableList

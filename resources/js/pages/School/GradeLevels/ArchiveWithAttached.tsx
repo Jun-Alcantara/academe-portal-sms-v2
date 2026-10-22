@@ -2,9 +2,6 @@ import type { ReactNode } from 'react';
 import { Button, Modal, usePrelineInit } from '@/components/ui';
 import type { ArchiveInfo } from './gradeLevelRows';
 
-/** Said on a disabled Archive or Restore button. */
-export const SAVE_FIRST = 'Save or undo your changes first.';
-
 /**
  * The button that opens an archive confirm. Kept apart from the confirm
  * itself, because a level's button sits in a row that can be dragged, and a
@@ -29,7 +26,6 @@ export function ArchiveTrigger({
             variant="ghost"
             size="sm"
             aria-label={label}
-            title={disabled ? SAVE_FIRST : undefined}
             disabled={disabled}
             data-hs-overlay={`#${target}`}
         >

@@ -111,6 +111,13 @@ export default function GradeLevels({
                         />
                     </div>
 
+                    {dirty && (
+                        <p className="text-muted-foreground mt-3 text-xs">
+                            Archive and Restore are switched off until you save or undo your
+                            changes.
+                        </p>
+                    )}
+
                     <StepActions
                         processing={processing}
                         error={errors.categories}

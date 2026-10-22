@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Badge, Button, Card } from '@/components/ui';
-import { SAVE_FIRST } from './ArchiveWithAttached';
 import type { ArchivedGroupProp, ArchivedLevelProp } from './types';
 
 /**
@@ -33,7 +32,6 @@ export function ArchivedGradeLevels({
             variant="secondary"
             size="sm"
             aria-label={`Restore ${name}`}
-            title={locked ? SAVE_FIRST : (refusal ?? undefined)}
             disabled={locked || refusal !== null}
             onClick={() => onRestore(url)}
         >

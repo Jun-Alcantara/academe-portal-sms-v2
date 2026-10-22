@@ -87,7 +87,11 @@ export function OpenGroup({
                     errors={groupErrors}
                     archiveLocked={locked}
                     onChange={(gradeLevels) => setRows(replaceRow(rows, { ...group, gradeLevels }))}
-                    onMove={(levelKey, targetKey) => setRows(moveLevel(rows, levelKey, targetKey))}
+                    onMove={(levelKey, targetKey) => {
+                        setRows(moveLevel(rows, levelKey, targetKey));
+                        // Follow the level, so its terms warning is on screen.
+                        selection.select(targetKey);
+                    }}
                 />
             </GroupDetail>
 

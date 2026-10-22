@@ -58,6 +58,13 @@ class GradeLevelsProps
                 $levels = $inUse($group);
                 $levelIds = $levels->pluck('id')->all();
 
+                /*
+                 * A level archived on its own still has its sections and
+                 * price lists, and a year that holds them still asks for the
+                 * group's terms. So the group's own count takes every level.
+                 */
+                $storedLevelIds = $group->gradeLevels->pluck('id')->all();
+
                 return [
                     'id' => $group->id,
                     'name' => $group->name,
@@ -65,9 +72,9 @@ class GradeLevelsProps
                     'running_term_set_id' => $runningTermSets?->get($group->id),
                     'archive_url' => route('school.grade_levels.groups.archive', $group),
                     'archive_refusal' => $rules->whyGroupCannotBeArchived($stored, $group->id),
-                    'attached' => $attached->describe($levelIds),
+                    'attached' => $attached->describe($storedLevelIds),
                     // Archived anyway, the group's terms are still asked for there.
-                    'upcoming_keeps_terms' => $upcoming !== null && $attached->anyIn($upcoming, $levelIds),
+                    'upcoming_keeps_terms' => $upcoming !== null && $attached->anyIn($upcoming, $storedLevelIds),
                     'grade_levels' => $levels->map(fn (GradeLevel $level) => [
                         'id' => $level->id,
                         'name' => $level->name,

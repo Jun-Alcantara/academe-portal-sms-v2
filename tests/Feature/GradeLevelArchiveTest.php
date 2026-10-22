@@ -205,6 +205,24 @@ class GradeLevelArchiveTest extends TestCase
         );
     }
 
+    public function test_a_group_confirm_counts_a_level_archived_on_its_own(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $upcoming = $this->upcomingYear($school);
+        $grade12 = $this->level($school, 'Grade 12');
+
+        $this->within($school, fn () => Section::factory()->create(['school_year_id' => $upcoming->id, 'grade_level_id' => $grade12->id]));
+
+        $this->act($school, $admin, $grade12, 'archive')->assertSessionHasNoErrors();
+
+        // Grade 12 left the group's levels in use, but its section is still there.
+        $this->actingAs($admin)
+            ->get($school->url('grade-levels'))
+            ->assertInertia(fn ($page) => $page
+                ->where('categories.3.attached', ['1 section in 2027-2028'])
+                ->where('categories.3.upcoming_keeps_terms', true));
+    }
+
     public function test_no_route_deletes_a_grade_level_or_group(): void
     {
         $screenRoutes = collect(Router::getRoutes()->getRoutes())

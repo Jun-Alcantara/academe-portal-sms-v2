@@ -178,6 +178,39 @@ class GradeLevelManagementTest extends TestCase
                 ->where('graduatingGrade', '1st Year'));
     }
 
+    public function test_renaming_a_level_keeps_its_id_sections_and_price_lists(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $grade10 = $this->level($school, 'Grade 10');
+        $yearId = $this->within($school, fn () => $school->activeSchoolYear()->value('id'));
+
+        $this->actingAs($admin)->post(
+            $school->url("sections/{$yearId}"),
+            $this->sectionsPayload($school, [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']]),
+        )->assertSessionHasNoErrors();
+
+        $priceList = $this->within($school, fn () => FeeSchedule::factory()->create([
+            'school_id' => $school->id,
+            'school_year_id' => $yearId,
+            'grade_level_id' => $grade10->id,
+        ]));
+
+        $picture = $this->picture($school, $admin);
+        $jhs = $this->at($picture, 'Junior High School');
+        $position = array_search($grade10->id, array_column($picture[$jhs]['grade_levels'], 'id'), true);
+        $picture[$jhs]['grade_levels'][$position]['name'] = 'Grade Ten';
+
+        $this->save($school, $admin, $picture)->assertSessionHasNoErrors();
+
+        $this->within($school, function () use ($grade10, $priceList) {
+            $this->assertSame('Grade Ten', $grade10->fresh()->name);
+            $this->assertSame(1, GradeLevel::query()->whereKey($grade10->id)->count(), 'The level was replaced by a new row.');
+            $this->assertSame($grade10->id, Section::sole()->grade_level_id, 'The section did not stay with its grade level.');
+            $this->assertSame($grade10->id, $priceList->fresh()->grade_level_id);
+            $this->assertSame(1, FeeSchedule::count());
+        });
+    }
+
     public function test_groups_and_levels_reorder_and_a_level_moves_group_keeping_its_sections_and_price_lists(): void
     {
         [$school, $admin] = $this->openSchool();
@@ -332,6 +365,30 @@ class GradeLevelManagementTest extends TestCase
         ]);
 
         $this->assertSame('Kindergarten', $this->group($school, 'Kindergarten')->name);
+    }
+
+    public function test_names_over_255_characters_and_a_missing_term_set_are_refused(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $picture = $this->picture($school, $admin);
+        $picture[0]['name'] = str_repeat('a', 256);
+        $picture[1]['grade_levels'][0]['name'] = str_repeat('b', 256);
+        $picture[2]['term_set_id'] = null;
+
+        $this->save($school, $admin, $picture)
+            ->assertSessionHasErrors([
+                'categories.0.name',
+                'categories.1.grade_levels.0.name',
+                'categories.2.term_set_id' => 'Say which set of terms every group follows.',
+            ]);
+
+        $this->assertSame('Kindergarten', $this->group($school, 'Kindergarten')->name);
+
+        // A name of exactly 255 is fine.
+        $picture = $this->picture($school, $admin);
+        $picture[0]['name'] = str_repeat('a', 255);
+
+        $this->save($school, $admin, $picture)->assertSessionHasNoErrors();
     }
 
     public function test_a_picture_missing_an_in_use_level_is_refused_and_nothing_changes(): void
