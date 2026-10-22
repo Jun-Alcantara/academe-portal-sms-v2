@@ -1,91 +1,141 @@
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
-import { Alert, Button } from '@/components/ui';
+import { Head } from '@inertiajs/react';
+import { Alert } from '@/components/ui';
+import { SchoolYearPicker, type SchoolYearOption } from './Fees/SchoolYearPicker';
 import { SchoolShell } from './SchoolShell';
-import {
-    SectionEditor,
-    groupByLevel,
-    toSectionsPayload,
-    type GradeLevel,
-    type SectionInput,
-    type SectionsByLevel,
-} from './SectionEditor';
+import { ReadOnlySections } from './Sections/ReadOnlySections';
+import type { GradeLevel, LevelWithSections, SectionInput, ShownYear } from './Sections/types';
+import { YearSectionsEditor } from './Sections/YearSectionsEditor';
 
 interface Props {
-    schoolYearName: string | null;
+    /** The year on screen, or null at a school with no school year yet. */
+    schoolYear: ShownYear | null;
+    /** Every year, newest first, each name already saying its status. */
+    schoolYears: SchoolYearOption[];
+    /** Grade levels in use, in grade order. */
     gradeLevels: GradeLevel[];
+    /** The year's sections under those levels, in the order they were made. */
     sections: SectionInput[];
-    submitUrl: string;
+    /** The year's sections under archived levels, shown and never posted back. */
+    archivedSections: LevelWithSections[];
+    saveUrl: string | null;
     logoutUrl: string;
 }
 
+const descriptions: Record<ShownYear['status'], (name: string) => string> = {
+    active: (name) => `The sections running in ${name}.`,
+    upcoming: (name) => `Get the sections of ${name} ready before it starts.`,
+    closed: (name) => `The sections ${name} had. A closed year is kept as it was.`,
+};
+
 /**
- * The sections of the school year currently running.
+ * The sections of one school year.
  *
  * Setup lets the sections step be skipped, so without this screen a school
- * that skipped it would have no way to ever add one. The editor is the same
- * one the step uses, so the two cannot drift apart.
+ * that skipped it would have no way to ever add one. It opens on the running
+ * year; the year picker reaches the upcoming one, to prepare it, and closed
+ * ones, to look back.
  */
 export default function Sections({
-    schoolYearName,
+    schoolYear,
+    schoolYears,
     gradeLevels,
     sections,
-    submitUrl,
+    archivedSections,
+    saveUrl,
     logoutUrl,
 }: Props) {
-    const [rows, setRows] = useState<SectionsByLevel>(() => groupByLevel(gradeLevels, sections));
-    const [errors, setErrors] = useState<Record<string, string>>({});
-    const [processing, setProcessing] = useState(false);
+    const editable = schoolYear !== null && schoolYear.allowsChanges && saveUrl !== null;
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title="Sections" />
 
             <div className="mx-auto max-w-3xl">
-                <h1 className="text-foreground text-xl font-semibold">Sections</h1>
-                <p className="text-muted-foreground mt-1 text-sm">
-                    {schoolYearName
-                        ? `The sections running in ${schoolYearName}.`
-                        : 'The sections of your current school year.'}
-                </p>
-
-                <form
-                    className="mt-6"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        setProcessing(true);
-                        router.post(
-                            submitUrl,
-                            { sections: toSectionsPayload(rows) },
-                            {
-                                preserveScroll: true,
-                                onError: setErrors,
-                                onFinish: () => setProcessing(false),
-                            },
-                        );
-                    }}
-                >
-                    <Alert tone="info" title="Advisers come later">
-                        A section&rsquo;s adviser is picked once your teachers have accounts.
-                        Inviting staff is its own screen.
-                    </Alert>
-
-                    <div className="mt-4">
-                        <SectionEditor
-                            gradeLevels={gradeLevels}
-                            sections={rows}
-                            onChange={setRows}
-                            errors={errors}
-                        />
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 className="text-foreground text-xl font-semibold">Sections</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {schoolYear === null
+                                ? 'The sections of each school year.'
+                                : descriptions[schoolYear.status](schoolYear.name)}
+                        </p>
                     </div>
 
-                    <div className="mt-6">
-                        <Button type="submit" disabled={processing}>
-                            {processing ? 'Saving…' : 'Save sections'}
-                        </Button>
-                    </div>
-                </form>
+                    {schoolYear !== null && (
+                        <SchoolYearPicker current={schoolYear} years={schoolYears} />
+                    )}
+                </div>
+
+                <div className="mt-6 space-y-6">
+                    {schoolYear === null ? (
+                        <Alert tone="info" title="No school year yet">
+                            Sections belong to a school year. Once one is set up, this is where you
+                            add them.
+                        </Alert>
+                    ) : editable ? (
+                        <>
+                            <Alert tone="info" title="Advisers come later">
+                                A section&rsquo;s adviser is picked once your teachers have
+                                accounts. Inviting staff is its own screen.
+                            </Alert>
+
+                            {/* Keyed by year, so switching years never carries edits across. */}
+                            <YearSectionsEditor
+                                key={schoolYear.id}
+                                yearName={schoolYear.name}
+                                gradeLevels={gradeLevels}
+                                sections={sections}
+                                saveUrl={saveUrl}
+                            />
+                        </>
+                    ) : (
+                        <ClosedYear name={schoolYear.name} levels={byLevel(gradeLevels, sections)} />
+                    )}
+
+                    {schoolYear !== null && archivedSections.length > 0 && (
+                        <section>
+                            <h2 className="text-foreground text-base font-semibold">
+                                Archived grade levels
+                            </h2>
+                            <p className="text-muted-foreground mt-1 mb-3 text-sm">
+                                These grade levels are archived, so their sections in{' '}
+                                {schoolYear.name} are kept exactly as they were. Restore a grade
+                                level on the Grade levels screen to change its sections again.
+                            </p>
+                            <ReadOnlySections levels={archivedSections} archived />
+                        </section>
+                    )}
+                </div>
             </div>
         </SchoolShell>
     );
+}
+
+/** A closed year's sections under the levels in use, or a plain line when it had none. */
+function ClosedYear({ name, levels }: { name: string; levels: LevelWithSections[] }) {
+    return (
+        <>
+            <Alert tone="info" title={`${name} is closed`}>
+                Its sections are kept as a record of that year and cannot be changed.
+            </Alert>
+
+            {levels.length === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                    No sections were set up under the grade levels in use in {name}.
+                </p>
+            ) : (
+                <ReadOnlySections levels={levels} />
+            )}
+        </>
+    );
+}
+
+/** Each level that has sections in the year, with them, in grade order. */
+function byLevel(gradeLevels: GradeLevel[], sections: SectionInput[]): LevelWithSections[] {
+    return gradeLevels
+        .map((level) => ({
+            ...level,
+            sections: sections.filter((section) => section.grade_level_id === level.id),
+        }))
+        .filter((level) => level.sections.length > 0);
 }

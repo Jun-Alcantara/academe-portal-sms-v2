@@ -7,6 +7,7 @@ use App\Enums\StaffAction;
 use App\Mail\StaffInvitation;
 use App\Models\School;
 use App\Models\SchoolInvite;
+use App\Models\SchoolYear;
 use App\Models\StaffEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -400,9 +401,10 @@ class StaffManagementTest extends TestCase
     public function test_the_sections_screen_is_refused_without_its_permission(): void
     {
         $cashier = $this->person($this->school, ['Cashier']);
+        $runningYear = SchoolYear::factory()->active()->create(['school_id' => $this->school->id]);
 
         $this->actingAs($cashier)->get($this->school->url('sections'))->assertRedirect($this->school->url());
-        $this->actingAs($cashier)->post($this->school->url('sections'), ['sections' => []])->assertForbidden();
+        $this->actingAs($cashier)->post($this->school->url("sections/{$runningYear->id}"), ['sections' => []])->assertForbidden();
     }
 
     public function test_school_admin_holds_every_permission_including_ones_added_later(): void

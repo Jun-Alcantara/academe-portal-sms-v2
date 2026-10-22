@@ -183,7 +183,7 @@ class GradeLevelManagementTest extends TestCase
         [$school, $admin] = $this->openSchool();
         $grade10 = $this->level($school, 'Grade 10');
 
-        $this->actingAs($admin)->post($school->url('sections'), [
+        $this->actingAs($admin)->post($school->url('sections/'.$this->within($school, fn () => $school->activeSchoolYear()->value('id'))), [
             'sections' => [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']],
         ])->assertSessionHasNoErrors();
 

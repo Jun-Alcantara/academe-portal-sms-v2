@@ -215,8 +215,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 Route::post('grade-levels/groups/{levelCategory}/archive', [GradeLevelArchiveController::class, 'archiveGroup'])->name('grade_levels.groups.archive');
                 Route::post('grade-levels/groups/{levelCategory}/restore', [GradeLevelArchiveController::class, 'restoreGroup'])->name('grade_levels.groups.restore');
 
+                // The year is in the address, so it decides where a save lands rather than the body.
                 Route::get('sections', [SectionController::class, 'index'])->name('sections');
-                Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
+                Route::post('sections/{schoolYear}', [SectionController::class, 'update'])->name('sections.update');
             });
 
             /*

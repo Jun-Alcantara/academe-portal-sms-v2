@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Requests\School;
+
+use App\Models\SchoolYear;
+use App\Sections\SectionNameKey;
+use App\Tenancy\CurrentSchool;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * The Sections screen, saved as one picture of one school year.
+ *
+ * The shape is the setup step's (see UpdateSectionsRequest) and the
+ * messages are worded the same way. What is extra here is that the year
+ * is chosen, so it may be closed, and that grade levels can be archived:
+ * the picture may only name levels in use, and only sections the screen
+ * could have drawn.
+ */
+class SaveSectionsRequest extends FormRequest
+{
+    /**
+     * A closed year is a record of what happened, so nothing writes to it.
+     * SyncSections asks again under a lock, for a year that closes while
+     * this request is on its way.
+     */
+    public function authorize(): Response
+    {
+        return $this->schoolYear()->allowsChanges()
+            ? Response::allow()
+            : Response::deny('A closed school year cannot be changed.');
+    }
+
+    /**
+     * Sections may be empty: removing every section of a year is a thing a
+     * school may mean to do.
+     *
+     * Grade levels and sections are both looked up through this school and
+     * this year, so another school's id is refused like a made-up one. A
+     * section under an archived level is refused too. The screen never
+     * draws one in the editor, so a post that names it was not drawn by
+     * the screen.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+        $levelIds = $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all();
+        $sectionIds = $this->schoolYear()->sections()->whereIn('grade_level_id', $levelIds)->pluck('id')->all();
+
+        return [
+            'sections' => ['present', 'array'],
+            'sections.*.id' => ['present', 'nullable', 'integer', 'distinct', Rule::in($sectionIds)],
+            'sections.*.grade_level_id' => ['required', 'integer', Rule::in($levelIds)],
+            'sections.*.name' => ['required', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * Two sections of the same grade level cannot share a name, because the
+     * pair is how staff tell one from the other on a list. Names that differ
+     * only in case or accents count as the same, as they do in the database.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $seen = [];
+
+                foreach ((array) $this->input('sections', []) as $index => $section) {
+                    // A row of the wrong shape has its own message from the rules.
+                    if (! is_array($section) || ! is_string($section['name'] ?? null)
+                        || ! (is_int($section['grade_level_id'] ?? null) || is_string($section['grade_level_id'] ?? null))) {
+                        continue;
+                    }
+
+                    $key = SectionNameKey::for($section['grade_level_id'], $section['name']);
+
+                    if (isset($seen[$key])) {
+                        $validator->errors()->add(
+                            "sections.{$index}.name",
+                            'That grade level already has a section with this name.',
+                        );
+                    }
+
+                    $seen[$key] = true;
+                }
+            },
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'sections.*.name.required' => 'Give every section a name.',
+            'sections.*.grade_level_id.required' => 'Say which grade level every section belongs to.',
+            'sections.*.grade_level_id.in' => 'That grade level is no longer in use. Reload the page and make your change again.',
+            'sections.*.id.in' => 'That section is no longer in this school year. Reload the page and make your change again.',
+            'sections.*.id.distinct' => 'This page is out of date. Reload it and make your change again.',
+        ];
+    }
+
+    /** The year in the address, already found through this school. */
+    private function schoolYear(): SchoolYear
+    {
+        return $this->route('schoolYear');
+    }
+}
