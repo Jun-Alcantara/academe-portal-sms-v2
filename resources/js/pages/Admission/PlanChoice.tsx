@@ -26,6 +26,7 @@ export function PlanChoice({
     if (gradeLevel === undefined) {
         return (
             <Card title="Payment plan">
+                {error && <p className="text-destructive mb-2 text-sm">{error}</p>}
                 <p className="text-muted-foreground text-sm">
                     Choose the school year and grade level first, and the ways of paying for it are
                     shown here.

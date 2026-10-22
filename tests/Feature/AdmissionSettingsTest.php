@@ -53,7 +53,7 @@ class AdmissionSettingsTest extends TestCase
         $missing = collect($this->actingAs($admin)->get($school->url('admission'))->inertiaProps('years.0.missing'));
 
         $this->assertContains('Grade 3 has no prices yet.', $missing->pluck('message'));
-        $this->assertContains('Quarterly: Q2 has no due date.', $missing->pluck('message'));
+        $this->assertContains('Quarterly: Q1 and Q2 have no due dates.', $missing->pluck('message'));
         $this->assertNotContains('Grade 7 has no prices yet.', $missing->pluck('message'));
         $this->assertSame(
             $school->url("fees/schedule?year={$year->id}"),
@@ -113,7 +113,7 @@ class AdmissionSettingsTest extends TestCase
             ->get($school->url('admission'))
             ->assertInertia(fn ($page) => $page
                 ->where('years.0.open', true)
-                ->where('years.0.missing.0.message', 'Monthly: June has no due date.'));
+                ->where('years.0.missing.0.message', 'Monthly: June and July have no due dates.'));
     }
 
     public function test_the_settings_are_saved(): void

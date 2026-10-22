@@ -57,14 +57,18 @@ class PaymentStructure
                 continue;
             }
 
-            foreach ($plan->payments as $payment) {
-                /* @var PlanPayment $payment */
-                if (! isset($reading['dated'][$payment->id])) {
-                    $missing[] = [
-                        'message' => "{$plan->name}: {$payment->name} has no due date.",
-                        'url' => route('school.fees.due_dates', ['year' => $schoolYear->id]),
-                    ];
-                }
+            // One line per plan, however many of its payments lack a date.
+            $undated = $plan->payments
+                ->reject(fn (PlanPayment $payment) => isset($reading['dated'][$payment->id]))
+                ->pluck('name');
+
+            if ($undated->isNotEmpty()) {
+                $missing[] = [
+                    'message' => $undated->count() === 1
+                        ? "{$plan->name}: {$undated->first()} has no due date."
+                        : "{$plan->name}: {$undated->join(', ', ' and ')} have no due dates.",
+                    'url' => route('school.fees.due_dates', ['year' => $schoolYear->id]),
+                ];
             }
         }
 
