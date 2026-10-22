@@ -359,7 +359,11 @@ class StaffManagementTest extends TestCase
         )->pluck('key')->all();
 
         $this->assertSame(
-            ['dashboard', 'sections', 'fees.items', 'fees.plans', 'fees.schedule', 'staff', 'roles'],
+            [
+                'dashboard', 'school_years', 'sections',
+                'fees.items', 'fees.plans', 'fees.schedule',
+                'staff', 'roles',
+            ],
             $keys($this->admin),
         );
         $this->assertSame(['dashboard'], $keys($this->person($this->school, ['Cashier'])));
