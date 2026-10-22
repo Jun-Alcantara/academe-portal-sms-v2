@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\User;
+use App\Setup\SyncSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SetsUpSchools;
@@ -101,7 +102,7 @@ class SectionsByYearTest extends TestCase
      */
     private function save(School $school, User $user, SchoolYear $schoolYear, array $sections): TestResponse
     {
-        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), ['sections' => $sections]);
+        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $sections));
     }
 
     public function test_the_screen_opens_on_the_running_year(): void
@@ -268,6 +269,41 @@ class SectionsByYearTest extends TestCase
         $this->assertSame(['Grade 7 / Rizal', 'Grade 8 / Rizal'], $this->namesIn($school, $running));
     }
 
+    public function test_names_in_letters_with_no_plain_form_are_told_apart(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $grade7 = $this->level($school, 'Grade 7')->id;
+
+        $this->save($school, $admin, $running, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => '一'],
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => '二'],
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => '日本'],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['Grade 7 / 一', 'Grade 7 / 二', 'Grade 7 / 日本'], $this->namesIn($school, $running));
+
+        // The same name twice is still the same name.
+        $this->save($school, $admin, $running, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => '一'],
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => ' 一 '],
+        ])->assertSessionHasErrors(['sections.1.name' => 'That grade level already has a section with this name.']);
+    }
+
+    public function test_a_saved_section_named_twice_in_one_picture_is_refused(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $rizal = $this->section($school, $running, 'Grade 7', 'Rizal');
+
+        $this->save($school, $admin, $running, [
+            ['id' => $rizal->id, 'grade_level_id' => $rizal->grade_level_id, 'name' => 'Mabini'],
+            ['id' => $rizal->id, 'grade_level_id' => $rizal->grade_level_id, 'name' => 'Bonifacio'],
+        ])->assertSessionHasErrors(['sections.1.id' => SyncSections::OUT_OF_DATE]);
+
+        $this->assertSame(['Grade 7 / Rizal'], $this->namesIn($school, $running));
+    }
+
     public function test_an_empty_section_name_is_refused_on_the_screen(): void
     {
         [$school, $admin] = $this->openSchool();
@@ -396,6 +432,45 @@ class SectionsByYearTest extends TestCase
             ...$picture,
             ['id' => $luna->id, 'grade_level_id' => $this->level($school, 'Grade 7')->id, 'name' => 'Luna'],
         ])->assertSessionHasErrors('sections.1.id');
+
+        $this->assertSame(['Grade 7 / Mabini', 'Grade 8 / Luna'], $this->namesIn($school, $running));
+    }
+
+    public function test_a_page_drawn_before_a_grade_level_was_restored_is_refused_and_keeps_its_sections(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $this->section($school, $running, 'Grade 7', 'Rizal');
+        $this->section($school, $running, 'Grade 8', 'Luna');
+        $grade8 = $this->level($school, 'Grade 8');
+        $this->archive($school, 'Grade 8');
+
+        // The page as it was drawn while Grade 8 was archived: Luna is shown apart and never held.
+        $page = $this->actingAs($admin)->get($school->url('sections'))->inertiaProps();
+        $picture = $page['sections'];
+        $picture[0]['name'] = 'Mabini';
+
+        // Grade 8 is restored elsewhere, say in another tab.
+        $this->actingAs($admin)
+            ->post($school->url("grade-levels/levels/{$grade8->id}/restore"))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->post($school->url("sections/{$running->id}"), [
+            'grade_level_ids' => collect($page['gradeLevels'])->pluck('id')->all(),
+            'sections' => $picture,
+        ])->assertSessionHasErrors(['sections' => SyncSections::OUT_OF_DATE]);
+
+        // A post that does not say what it was drawn with is not taken on trust either.
+        $this->actingAs($admin)->post($school->url("sections/{$running->id}"), ['sections' => $picture])
+            ->assertSessionHasErrors('grade_level_ids');
+
+        $this->assertSame(['Grade 7 / Rizal', 'Grade 8 / Luna'], $this->namesIn($school, $running));
+
+        // Drawn again, Luna is on the page, and the same change saves.
+        $picture = $this->actingAs($admin)->get($school->url('sections'))->inertiaProps('sections');
+        $picture[0]['name'] = 'Mabini';
+
+        $this->save($school, $admin, $running, $picture)->assertSessionHasNoErrors();
 
         $this->assertSame(['Grade 7 / Mabini', 'Grade 8 / Luna'], $this->namesIn($school, $running));
     }

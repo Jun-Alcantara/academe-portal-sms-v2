@@ -73,7 +73,7 @@ class SectionAdvisersTest extends TestCase
      */
     private function save(School $school, User $user, SchoolYear $schoolYear, array $sections): TestResponse
     {
-        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), ['sections' => $sections]);
+        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $sections));
     }
 
     private function adviserOf(School $school, Section $section): ?int
@@ -185,6 +185,19 @@ class SectionAdvisersTest extends TestCase
             ->assertSessionHasErrors('sections.0.adviser_id');
         $this->save($school, $admin, $running, [$this->row($section, 999999)])
             ->assertSessionHasErrors('sections.0.adviser_id');
+
+        $this->assertNull($this->adviserOf($school, $section));
+    }
+
+    public function test_adviser_zero_for_a_section_with_no_adviser_is_refused_with_a_message(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $section = $this->section($school, $running, 'Rizal');
+
+        // Not something the screen sends: it posts null for "No adviser".
+        $this->save($school, $admin, $running, [$this->row($section, 0)])
+            ->assertSessionHasErrors(['sections.0.adviser_id' => 'Choose an adviser from the people on your staff.']);
 
         $this->assertNull($this->adviserOf($school, $section));
     }

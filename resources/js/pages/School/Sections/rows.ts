@@ -61,3 +61,26 @@ export function groupRows(
         }),
     );
 }
+
+/**
+ * The rows redrawn for the grade levels in use now, once the page's list of
+ * levels has changed under the editor, as it does when a save is refused
+ * because a level was restored or archived since the page was drawn.
+ *
+ * A level the rows were drawn with keeps its edits. A level that came back
+ * is drawn from what is saved, so its sections are shown and posted again
+ * rather than removed for being missing. A level that went away drops out.
+ */
+export function redrawLevels(
+    gradeLevels: GradeLevel[],
+    drawnWith: number[],
+    rows: RowsByLevel,
+    saved: RowsByLevel,
+): RowsByLevel {
+    return Object.fromEntries(
+        gradeLevels.map((level) => [
+            level.id,
+            drawnWith.includes(level.id) ? (rows[level.id] ?? []) : (saved[level.id] ?? []),
+        ]),
+    );
+}

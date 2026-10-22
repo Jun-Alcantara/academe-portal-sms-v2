@@ -4,7 +4,7 @@ import { Alert, Button } from '@/components/ui';
 import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
 import { GradeLevelSections } from './GradeLevelSections';
 import { errorsByRow, toPicture } from './picture';
-import { groupRows, type RowsByLevel } from './rows';
+import { groupRows, redrawLevels, type RowsByLevel } from './rows';
 import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types';
 
 /**
@@ -13,7 +13,11 @@ import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types
  *
  * Holds only those sections. Sections under an archived level are drawn
  * apart and never enter this state, so they are never posted back, and the
- * save leaves them exactly as they were.
+ * save leaves them exactly as they were. The save also names the levels the
+ * page was drawn with, so if one was restored since, the server refuses the
+ * picture rather than removing that level's sections for being missing.
+ * The refusal brings back the levels in use now, and the rows are redrawn
+ * for them, keeping the edits, so saving again includes those sections.
  */
 export function YearSectionsEditor({
     yearName,
@@ -36,9 +40,19 @@ export function YearSectionsEditor({
     const [rows, setRows] = useState<RowsByLevel>(() =>
         groupRows(gradeLevels, sections, copyOffer?.sections),
     );
+    const [drawnWith, setDrawnWith] = useState(() => gradeLevels.map((level) => level.id));
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [listError, setListError] = useState<string | undefined>();
     const [processing, setProcessing] = useState(false);
+
+    // A refused save brings back the levels in use now. The rows follow them
+    // here, so the next save is a picture of every level actually in use.
+    const levelIds = gradeLevels.map((level) => level.id);
+
+    if (levelIds.join() !== drawnWith.join()) {
+        setRows(redrawLevels(gradeLevels, drawnWith, rows, saved));
+        setDrawnWith(levelIds);
+    }
 
     const changed = JSON.stringify(rows) !== JSON.stringify(saved);
     useUnsavedChangesGuard(changed ? 1 : 0, 'change to these sections');
@@ -49,7 +63,7 @@ export function YearSectionsEditor({
         setProcessing(true);
         router.post(
             saveUrl,
-            { sections: picture },
+            { grade_level_ids: drawnWith, sections: picture },
             {
                 preserveScroll: true,
                 onError: (errors) => {

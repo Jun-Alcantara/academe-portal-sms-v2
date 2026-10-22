@@ -165,6 +165,21 @@ trait SetsUpSchools
             ])->all();
     }
 
+    /**
+     * A year's sections as the Sections screen posts them, drawn with the
+     * grade levels in use now.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @return array{grade_level_ids: list<int>, sections: list<array<string, mixed>>}
+     */
+    private function sectionsPayload(School $school, array $sections): array
+    {
+        return [
+            'grade_level_ids' => $this->within($school, fn () => $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all()),
+            'sections' => $sections,
+        ];
+    }
+
     /** A school year covering every term the school actually uses. */
     private function schoolYearPayload(School $school, array $overrides = []): array
     {

@@ -104,6 +104,7 @@ class SectionController extends Controller
             app(CurrentSchool::class)->getOrFail(),
             $schoolYear,
             $request->validated('sections'),
+            $request->validated('grade_level_ids'),
         );
 
         return back()->with('status', "Your sections for {$schoolYear->name} have been saved.");

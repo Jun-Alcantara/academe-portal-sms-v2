@@ -9,6 +9,7 @@ use App\Models\Section;
 use App\Models\User;
 use App\Setup\SyncSections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\SetsUpSchools;
@@ -52,10 +53,17 @@ class SchoolSectionsTest extends TestCase
         return $this->within($school, fn () => Section::where('name', $name)->first());
     }
 
-    /** Where the screen saves the running year's sections. */
-    private function saveUrl(School $school): string
+    /**
+     * The running year's sections, saved the way the screen saves them.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     */
+    private function saveOnScreen(School $school, User $user, array $sections): TestResponse
     {
-        return $school->url('sections/'.$this->within($school, fn () => $school->activeSchoolYear()->value('id')));
+        return $this->actingAs($user)->post(
+            $school->url('sections/'.$this->within($school, fn () => $school->activeSchoolYear()->value('id'))),
+            $this->sectionsPayload($school, $sections),
+        );
     }
 
     public function test_sections_can_be_added_under_each_grade_level(): void
@@ -162,8 +170,8 @@ class SchoolSectionsTest extends TestCase
                 ->has('gradeLevels', 13)
                 ->has('sections', 0));
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal']],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
         ])->assertRedirect();
 
         $this->assertSame('Rizal', $this->within($school, fn () => Section::sole()->name));
@@ -176,18 +184,16 @@ class SchoolSectionsTest extends TestCase
 
         $grade7 = $this->gradeLevelId($school, 'Grade 7');
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
-            ],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
         ]);
 
         $rizalId = $this->within($school, fn () => Section::where('name', 'Rizal')->value('id'));
 
         // Rizal renamed, Bonifacio left out, which is how removing works.
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [['id' => $rizalId, 'grade_level_id' => $grade7, 'name' => 'Mabini']],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => $rizalId, 'grade_level_id' => $grade7, 'name' => 'Mabini'],
         ]);
 
         $sections = $this->within($school, fn () => Section::all());
@@ -201,12 +207,8 @@ class SchoolSectionsTest extends TestCase
     {
         [$mine, $myAdmin] = $this->schoolAt(SetupStep::Finish);
         $this->actingAs($myAdmin)->post($mine->url('setup/finish'));
-        $this->actingAs($myAdmin)->post($this->saveUrl($mine), [
-            'sections' => [[
-                'id' => null,
-                'grade_level_id' => $this->gradeLevelId($mine, 'Grade 7'),
-                'name' => 'Rizal',
-            ]],
+        $this->saveOnScreen($mine, $myAdmin, [
+            ['id' => null, 'grade_level_id' => $this->gradeLevelId($mine, 'Grade 7'), 'name' => 'Rizal'],
         ]);
 
         $mySectionId = $this->within($mine, fn () => Section::sole()->id);
@@ -222,11 +224,9 @@ class SchoolSectionsTest extends TestCase
         [$school, $admin] = $this->finishedSchool();
         $grade7 = $this->gradeLevelId($school, 'Grade 7');
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
-                ['id' => null, 'grade_level_id' => $this->gradeLevelId($school, 'Grade 8'), 'name' => 'Luna'],
-            ],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+            ['id' => null, 'grade_level_id' => $this->gradeLevelId($school, 'Grade 8'), 'name' => 'Luna'],
         ]);
 
         $this->archive($school, 'Grade 8');
@@ -236,8 +236,8 @@ class SchoolSectionsTest extends TestCase
             ->assertInertia(fn ($page) => $page->has('gradeLevels', 12));
 
         // The screen no longer draws Grade 8, so its section is not posted back.
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [['id' => $this->section($school, 'Rizal')->id, 'grade_level_id' => $grade7, 'name' => 'Rizal']],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => $this->section($school, 'Rizal')->id, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
         ])->assertSessionHasNoErrors();
 
         $this->assertNotNull($this->section($school, 'Luna'), 'A section under an archived level was removed for being missing.');
@@ -249,12 +249,10 @@ class SchoolSectionsTest extends TestCase
         $grade7 = $this->gradeLevelId($school, 'Grade 7');
         $grade8 = $this->gradeLevelId($school, 'Grade 8');
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
-                ['id' => null, 'grade_level_id' => $grade8, 'name' => 'Luna'],
-            ],
-        ]);
+        $this->saveOnScreen($school, $admin, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+            ['id' => null, 'grade_level_id' => $grade8, 'name' => 'Luna'],
+        ])->assertSessionHasNoErrors();
 
         $this->archive($school, 'Grade 8');
         $rizal = $this->section($school, 'Rizal');
@@ -282,21 +280,17 @@ class SchoolSectionsTest extends TestCase
         [$school, $admin] = $this->finishedSchool();
         $grade7 = $this->gradeLevelId($school, 'Grade 7');
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
-                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
-            ],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
         ]);
 
         $wasRizal = $this->section($school, 'Rizal')->id;
         $wasBonifacio = $this->section($school, 'Bonifacio')->id;
 
-        $this->actingAs($admin)->post($this->saveUrl($school), [
-            'sections' => [
-                ['id' => $wasRizal, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
-                ['id' => $wasBonifacio, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
-            ],
+        $this->saveOnScreen($school, $admin, [
+            ['id' => $wasRizal, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
+            ['id' => $wasBonifacio, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
         ])->assertSessionHasNoErrors();
 
         $this->assertSame($wasRizal, $this->section($school, 'Bonifacio')->id);
@@ -323,6 +317,36 @@ class SchoolSectionsTest extends TestCase
             }
 
             $this->assertSame(0, Section::count());
+        });
+    }
+
+    public function test_a_grade_level_restored_after_the_request_passed_is_caught_inside_the_write(): void
+    {
+        [$school] = $this->finishedSchool();
+        $grade7 = $this->gradeLevelId($school, 'Grade 7');
+
+        $this->within($school, function () use ($school, $grade7) {
+            $year = $school->activeSchoolYear()->firstOrFail();
+            Section::factory()->create([
+                'school_id' => $school->id,
+                'school_year_id' => $year->id,
+                'grade_level_id' => $this->gradeLevelId($school, 'Grade 8'),
+                'name' => 'Luna',
+            ]);
+
+            // Drawn while Grade 8 was archived, and written after it came back.
+            $drawnWith = $school->gradeLevels()->where('name', '!=', 'Grade 8')->pluck('id')->all();
+
+            try {
+                app(SyncSections::class)->sync($school, $year, [
+                    ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+                ], $drawnWith);
+                $this->fail('A picture drawn with other grade levels was written.');
+            } catch (ValidationException $refused) {
+                $this->assertSame([SyncSections::OUT_OF_DATE], $refused->errors()['sections']);
+            }
+
+            $this->assertSame(['Luna'], Section::pluck('name')->all());
         });
     }
 

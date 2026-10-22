@@ -5,6 +5,7 @@ namespace App\Http\Requests\School;
 use App\Models\SchoolYear;
 use App\Sections\AdviserOptions;
 use App\Sections\SectionNameKey;
+use App\Setup\SyncSections;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
@@ -44,6 +45,9 @@ class SaveSectionsRequest extends FormRequest
      * draws one in the editor, so a post that names it was not drawn by
      * the screen.
      *
+     * The screen also says which grade levels it was drawn with. Whether
+     * those are still the levels in use is checked in after().
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -53,6 +57,8 @@ class SaveSectionsRequest extends FormRequest
         $sectionIds = $this->schoolYear()->sections()->whereIn('grade_level_id', $levelIds)->pluck('id')->all();
 
         return [
+            'grade_level_ids' => ['present', 'array'],
+            'grade_level_ids.*' => ['integer'],
             'sections' => ['present', 'array'],
             'sections.*.id' => ['present', 'nullable', 'integer', 'distinct', Rule::in($sectionIds)],
             'sections.*.grade_level_id' => ['required', 'integer', Rule::in($levelIds)],
@@ -63,6 +69,11 @@ class SaveSectionsRequest extends FormRequest
     }
 
     /**
+     * A page drawn while a grade level was archived, and saved after it was
+     * restored, never held that level's sections, so its picture would
+     * remove them for being missing. It is refused whole instead, under
+     * sections so the screen shows it above the list. See SyncSections.
+     *
      * Two sections of the same grade level cannot share a name, because the
      * pair is how staff tell one from the other on a list. Names that differ
      * only in case or accents count as the same, as they do in the database.
@@ -70,6 +81,18 @@ class SaveSectionsRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator) {
+                $drawnWith = $this->input('grade_level_ids');
+
+                // A list of the wrong shape has its own message from the rules.
+                if (! is_array($drawnWith)) {
+                    return;
+                }
+
+                if (! app(SyncSections::class)->isCurrent(app(CurrentSchool::class)->getOrFail(), $drawnWith)) {
+                    $validator->errors()->add('sections', SyncSections::OUT_OF_DATE);
+                }
+            },
             function (Validator $validator) {
                 $seen = [];
 
@@ -102,7 +125,9 @@ class SaveSectionsRequest extends FormRequest
      * school's own and another school's person is refused like a made-up id.
      *
      * A section may keep the adviser it already has, even one deactivated
-     * since, so saving other changes to the year is not blocked by it.
+     * since, so saving other changes to the year is not blocked by it. A
+     * section with no adviser has nobody to keep, so whatever is posted for
+     * it is checked as a new pick.
      */
     private function checkAdvisers(Validator $validator): void
     {
@@ -117,7 +142,8 @@ class SaveSectionsRequest extends FormRequest
             }
 
             $sectionId = $section['id'] ?? null;
-            $keeps = is_numeric($sectionId) && (int) $current->get((int) $sectionId) === (int) $adviserId;
+            $currentAdviser = is_numeric($sectionId) ? $current->get((int) $sectionId) : null;
+            $keeps = $currentAdviser !== null && (int) $currentAdviser === (int) $adviserId;
 
             if (! $keeps && ! in_array((int) $adviserId, $offered, true)) {
                 $validator->errors()->add(
@@ -138,7 +164,7 @@ class SaveSectionsRequest extends FormRequest
             'sections.*.grade_level_id.required' => 'Say which grade level every section belongs to.',
             'sections.*.grade_level_id.in' => 'That grade level is no longer in use. Reload the page and make your change again.',
             'sections.*.id.in' => 'That section is no longer in this school year. Reload the page and make your change again.',
-            'sections.*.id.distinct' => 'This page is out of date. Reload it and make your change again.',
+            'sections.*.id.distinct' => SyncSections::OUT_OF_DATE,
         ];
     }
 
