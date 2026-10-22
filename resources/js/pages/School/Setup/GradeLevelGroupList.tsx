@@ -6,7 +6,7 @@ import { PlusIcon } from '../icons';
  * The left-hand half of the Grade levels step: every group, in the order
  * students move through them.
  */
-export function GradeLevelGroupList({
+export function GradeLevelGroupList<T extends CategoryRow>({
     rows,
     selectedKey,
     errors,
@@ -14,10 +14,10 @@ export function GradeLevelGroupList({
     onSelect,
     onAdd,
 }: {
-    rows: CategoryRow[];
+    rows: T[];
     selectedKey: string | null;
     errors: Record<string, string>;
-    onReorder: (rows: CategoryRow[]) => void;
+    onReorder: (rows: T[]) => void;
     onSelect: (key: string) => void;
     onAdd: () => void;
 }) {

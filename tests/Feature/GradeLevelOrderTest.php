@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\SetupStep;
 use App\Models\GradeLevel;
+use App\Models\LevelCategory;
+use App\Models\School;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
@@ -141,5 +144,136 @@ class GradeLevelOrderTest extends TestCase
         $this->within($mine, function () use ($theirGradeLevelId) {
             $this->assertNull(GradeLevel::find($theirGradeLevelId));
         });
+    }
+
+    public function test_the_order_stays_inside_one_school_when_no_school_is_current(): void
+    {
+        // As in a console command or a queued job: nobody has said which
+        // school this is, so nothing narrows the query but the level itself.
+        app()->forgetInstance(CurrentSchool::class);
+
+        $mine = $this->twoLevelsFor($this->school(['subdomain' => 'mine']), 0);
+        $theirs = $this->twoLevelsFor($this->school(['subdomain' => 'theirs']), 1);
+
+        $this->assertFalse(app(CurrentSchool::class)->isSet());
+        $this->assertSame($mine[1]->id, $mine[0]->next()?->id);
+        $this->assertNull($mine[1]->next());
+        $this->assertTrue($mine[1]->isGraduating());
+        $this->assertSame($theirs[1]->id, $theirs[0]->next()?->id);
+        $this->assertTrue($theirs[1]->isGraduating());
+    }
+
+    /**
+     * Two levels in one group of a school, the group placed at the position given.
+     *
+     * @return array{0: GradeLevel, 1: GradeLevel}
+     */
+    private function twoLevelsFor(School $school, int $groupPosition): array
+    {
+        $group = LevelCategory::factory()->create(['school_id' => $school->id, 'position' => $groupPosition]);
+
+        return [
+            GradeLevel::factory()->create(['level_category_id' => $group->id, 'name' => 'First', 'position' => 0]),
+            GradeLevel::factory()->create(['level_category_id' => $group->id, 'name' => 'Second', 'position' => 1]),
+        ];
+    }
+
+    public function test_an_archived_grade_level_is_skipped_in_the_order(): void
+    {
+        [$school] = $this->schoolAt(SetupStep::SchoolYear);
+
+        $this->within($school, function () {
+            $this->archiveLevel('Grade 11');
+
+            $this->assertSame('Grade 12', $this->level('Grade 10')->next()?->name);
+        });
+    }
+
+    public function test_archiving_the_last_grade_level_makes_the_one_before_it_graduate(): void
+    {
+        [$school] = $this->schoolAt(SetupStep::SchoolYear);
+
+        $this->within($school, function () {
+            $this->assertTrue($this->level('Grade 12')->isGraduating());
+            $this->assertFalse($this->level('Grade 11')->isGraduating());
+
+            $this->archiveLevel('Grade 12');
+
+            $this->assertNull($this->level('Grade 11')->next());
+            $this->assertTrue($this->level('Grade 11')->isGraduating());
+            $this->assertFalse($this->level('Grade 12')->isGraduating());
+        });
+    }
+
+    public function test_an_archived_grade_level_still_points_to_the_next_level_in_use(): void
+    {
+        [$school] = $this->schoolAt(SetupStep::SchoolYear);
+
+        $this->within($school, function () {
+            $this->archiveLevel('Grade 8');
+            $this->archiveLevel('Grade 9');
+
+            // A student already in Grade 8 still has somewhere to go, and
+            // it is not the archived level straight after it.
+            $this->assertSame('Grade 10', $this->level('Grade 8')->next()?->name);
+        });
+    }
+
+    public function test_every_level_of_an_archived_group_is_skipped(): void
+    {
+        [$school] = $this->schoolAt(SetupStep::SchoolYear);
+
+        $this->within($school, function () {
+            LevelCategory::where('name', 'Junior High School')->sole()->update(['archived_at' => now()]);
+
+            $grade7 = $this->level('Grade 7');
+
+            // Only the group carries the date; its levels keep their own.
+            $this->assertNull($grade7->archived_at);
+            $this->assertFalse($grade7->isInUse());
+            $this->assertSame('Grade 11', $this->level('Grade 6')->next()?->name);
+            $this->assertSame('Grade 11', $grade7->next()?->name);
+        });
+    }
+
+    public function test_in_use_can_be_combined_with_teaching_order(): void
+    {
+        [$school] = $this->schoolAt(SetupStep::SchoolYear);
+
+        $this->within($school, function () use ($school) {
+            $elementary = LevelCategory::where('name', 'Elementary')->sole();
+
+            GradeLevel::factory()->archived()->create([
+                'level_category_id' => $elementary->id,
+                'name' => 'Grade 0',
+                'position' => 0,
+            ]);
+            GradeLevel::factory()->create([
+                'level_category_id' => LevelCategory::factory()->archived()->create([
+                    'school_id' => $school->id,
+                    'name' => 'College',
+                    'position' => 9,
+                ])->id,
+                'name' => 'First Year',
+            ]);
+            $this->archiveLevel('Grade 2');
+            LevelCategory::where('name', 'Junior High School')->sole()->update(['archived_at' => now()]);
+
+            $this->assertSame(
+                ['Kinder', 'Grade 1', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 11', 'Grade 12'],
+                GradeLevel::query()->inTeachingOrder()->inUse()->pluck('name')->all(),
+            );
+            $this->assertSame(['Kindergarten', 'Elementary', 'Senior High School'], $school->levelCategories()->inUse()->pluck('name')->all());
+        });
+    }
+
+    private function level(string $name): GradeLevel
+    {
+        return GradeLevel::where('name', $name)->sole();
+    }
+
+    private function archiveLevel(string $name): void
+    {
+        $this->level($name)->update(['archived_at' => now()]);
     }
 }

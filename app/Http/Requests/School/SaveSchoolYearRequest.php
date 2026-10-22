@@ -112,8 +112,21 @@ class SaveSchoolYearRequest extends FormRequest
             return;
         }
 
+        /*
+         * A closed year is refused by the controller, with a 403. Asking it
+         * for its terms first could fail on a year with no record at all.
+         */
+        if ($this->schoolYear() !== null && ! $this->schoolYear()->allowsChanges()) {
+            return;
+        }
+
+        /*
+         * Asked of this year, not of the groups as they are now: a running
+         * year keeps the term sets it started with, so its dates are still
+         * the ones it needs after a group's term set has changed.
+         */
         $school = app(CurrentSchool::class)->getOrFail();
-        $required = $school->termsInUse()->pluck('id')->all();
+        $required = $school->termsInUse($this->schoolYear())->pluck('id')->all();
         $given = array_map(
             static fn (array $term) => (int) $term['term_id'],
             $this->validated('terms'),

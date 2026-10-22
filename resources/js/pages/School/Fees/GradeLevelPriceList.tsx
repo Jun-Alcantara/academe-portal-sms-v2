@@ -53,6 +53,7 @@ export function GradeLevelPriceList({
                                 priced={isPriced(level.id)}
                                 dirty={isDirty(level.id)}
                                 selected={level.id === selectedId}
+                                archived={level.archived}
                                 onSelect={() => onSelect(level.id)}
                             />
                         </li>
@@ -73,6 +74,7 @@ function LevelSummary({
     priced,
     dirty,
     selected,
+    archived,
     onSelect,
 }: {
     name: string;
@@ -80,6 +82,7 @@ function LevelSummary({
     priced: boolean;
     dirty: boolean;
     selected: boolean;
+    archived: boolean;
     onSelect: () => void;
 }) {
     return (
@@ -105,6 +108,12 @@ function LevelSummary({
             {dirty && (
                 <span className="mt-1 block">
                     <Badge tone="warning">Not saved</Badge>
+                </span>
+            )}
+
+            {archived && (
+                <span className="mt-1 block">
+                    <Badge tone="neutral">Archived</Badge>
                 </span>
             )}
         </button>

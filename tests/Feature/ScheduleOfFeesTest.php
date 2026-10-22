@@ -12,6 +12,7 @@ use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
@@ -724,6 +725,161 @@ class ScheduleOfFeesTest extends TestCase
             ["{$tuition->id}:" => [(string) $cash->id => 1900000]],
             $this->listOnScreen($school, $admin, $grade1, $lastYear),
         );
+    }
+
+    // ------------------------------------------------------ archived levels
+
+    private function archive(School $school, int $gradeLevelId): void
+    {
+        $this->within($school, fn () => GradeLevel::query()->whereKey($gradeLevelId)->update(['archived_at' => now()]));
+    }
+
+    /**
+     * The grade levels the screen lists, by name, with whether each is archived.
+     *
+     * @return array<string, bool>
+     */
+    private function levelsOnScreen(School $school, User $admin, ?SchoolYear $year = null): array
+    {
+        $url = $year === null ? 'fees/schedule' : "fees/schedule?year={$year->id}";
+        $levels = $this->actingAs($admin)->get($school->url($url))->inertiaProps('gradeLevels');
+
+        return collect($levels)->mapWithKeys(fn (array $level) => [$level['name'] => $level['archived']])->all();
+    }
+
+    public function test_an_archived_grade_level_is_not_offered_for_a_new_price_list(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->archive($school, $this->gradeLevel($school, 'Grade 1'));
+
+        $levels = $this->levelsOnScreen($school, $admin);
+
+        $this->assertArrayNotHasKey('Grade 1', $levels);
+        $this->assertArrayHasKey('Grade 2', $levels);
+        $this->assertFalse($levels['Grade 2']);
+    }
+
+    public function test_the_screen_loads_each_levels_group_in_one_query_rather_than_one_per_level(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        DB::enableQueryLog();
+        $this->actingAs($admin)->get($school->url('fees/schedule'))->assertOk();
+        $groupLookups = collect(DB::getQueryLog())
+            ->filter(fn (array $query) => str_starts_with($query['query'], 'select * from "level_categories"'))
+            ->count();
+        DB::disableQueryLog();
+
+        // The school has thirteen grade levels; a lookup each would be thirteen.
+        $this->assertLessThanOrEqual(1, $groupLookups);
+    }
+
+    public function test_an_archived_grade_level_keeps_its_price_list_read_only(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $year = $this->activeYear($school);
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+        ]]);
+        $this->archive($school, $grade1);
+
+        // Still listed in the year it has a list in, flagged, with its prices.
+        $this->assertTrue($this->levelsOnScreen($school, $admin, $year)['Grade 1']);
+        $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $year));
+
+        // A year it has no list in does not list it at all.
+        $this->assertArrayNotHasKey('Grade 1', $this->levelsOnScreen($school, $admin, $this->nextYear($school)));
+    }
+
+    public function test_a_price_aimed_at_an_archived_grade_level_writes_nothing(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $year = $this->activeYear($school);
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+        ]]);
+        $this->archive($school, $grade1);
+
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 2500000],
+        ]])->assertSessionHas('status', 'Nothing had changed.');
+
+        $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $year));
+
+        // Nor can a level without a list be given one.
+        $grade2 = $this->gradeLevel($school, 'Grade 2');
+        $this->archive($school, $grade2);
+        $this->save($school, $admin, $year, [[
+            'grade_level_id' => $grade2, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1000000],
+        ]]);
+
+        $this->assertSame([], $this->listOnScreen($school, $admin, $grade2, $year));
+    }
+
+    public function test_copying_last_year_skips_archived_levels_and_keeps_their_lists_this_year(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $lastYear = $this->activeYear($school);
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+        $grade2 = $this->gradeLevel($school, 'Grade 2');
+
+        foreach ([$grade1, $grade2] as $level) {
+            $this->save($school, $admin, $lastYear, [[
+                'grade_level_id' => $level, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+            ]]);
+        }
+
+        $nextYear = $this->nextYear($school);
+
+        // Grade 1 already has a list in the new year, then is archived.
+        $this->save($school, $admin, $nextYear, [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 2100000],
+        ]]);
+        $this->archive($school, $grade1);
+
+        $this->actingAs($admin)
+            ->post($school->url('fees/schedule/copy'), ['school_year_id' => $nextYear->id])
+            ->assertSessionHas('status', '1 row was copied into 2027-2028. Check the prices before you rely on them.');
+
+        // Grade 2 came across; Grade 1 neither received last year's list
+        // nor lost the one it had.
+        $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade2, "{$tuition->id}:", $cash->id, $nextYear));
+        $this->assertSame(2100000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $nextYear));
+        $this->assertSame(1900000, $this->priceOnScreen($school, $admin, $grade1, "{$tuition->id}:", $cash->id, $lastYear));
+    }
+
+    public function test_the_copy_is_not_offered_when_last_years_only_list_belongs_to_an_archived_level(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+        $cash = $this->addPlan($school, $admin, 'Cash');
+        $grade1 = $this->gradeLevel($school, 'Grade 1');
+        $nextYear = $this->nextYear($school);
+
+        $this->save($school, $admin, $this->activeYear($school), [[
+            'grade_level_id' => $grade1, 'fee_item_id' => $tuition->id, 'prices' => [$cash->id => 1900000],
+        ]]);
+
+        // While the level is in use, its list is something to copy.
+        $this->actingAs($admin)
+            ->get($school->url("fees/schedule?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page->where('copyFrom.name', '2026-2027')->etc());
+
+        $this->archive($school, $grade1);
+
+        $this->actingAs($admin)
+            ->get($school->url("fees/schedule?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page->where('copyFrom', null)->etc());
     }
 
     public function test_a_school_in_its_first_year_is_never_offered_the_copy(): void

@@ -1,4 +1,14 @@
 /**
+ * Opening a Preline overlay from code, for a box that only sometimes needs
+ * to appear before an action, so no button can carry the trigger.
+ */
+export function openOverlay(id: string): void {
+    window.$hsOverlayCollection
+        ?.find((entry) => entry.element?.el?.id === id)
+        ?.element.open();
+}
+
+/**
  * Closing a Preline overlay from code.
  *
  * Nearly every modal closes from a button carrying `data-hs-overlay`, and

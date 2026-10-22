@@ -11,6 +11,7 @@ use App\Models\Term;
 use App\SchoolYears\CloseSchoolYear;
 use App\SchoolYears\SaveSchoolYear;
 use App\Tenancy\CurrentSchool;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -37,19 +38,32 @@ class SchoolYearController extends Controller
     public function index(): Response
     {
         $school = $this->school();
-        $termsInUse = $school->termsInUse();
+        $termSetNames = $school->termSets()->pluck('name', 'id');
 
         return Inertia::render('School/SchoolYears/Index', [
+            /*
+             * Each year carries its own terms. A running or closed year keeps
+             * the term sets it started with, while an upcoming one follows
+             * the groups as they are now, so two years can ask for different
+             * terms.
+             */
             'schoolYears' => $school->schoolYears()
                 ->with('terms')
                 ->withCount(['sections', 'planPayments'])
                 ->orderByDesc('starts_on')
                 ->get()
-                ->map(fn (SchoolYear $schoolYear) => $this->asRow($schoolYear, $termsInUse->count()))
+                ->map(fn (SchoolYear $schoolYear) => $this->asRow(
+                    $schoolYear,
+                    $school->termsInUse($schoolYear),
+                    $termSetNames,
+                ))
                 ->values(),
 
-            // What a year has to answer for, so the form can ask once per term.
-            'termSets' => $this->termSets($school, $termsInUse),
+            /*
+             * What a year being added has to answer for, so the form can ask
+             * once per term. That is the groups as they are now.
+             */
+            'termSets' => $this->termSets($termSetNames, $school->termsInUse()),
 
             /*
              * The menu hides what cannot be done, but the server is what
@@ -80,7 +94,7 @@ class SchoolYearController extends Controller
      */
     public function update(SaveSchoolYearRequest $request, SchoolYear $schoolYear): RedirectResponse
     {
-        abort_if($schoolYear->status === SchoolYearStatus::Closed, 403, 'A closed school year cannot be changed.');
+        abort_unless($schoolYear->allowsChanges(), 403, 'A closed school year cannot be changed.');
 
         $this->saver->save($this->school(), $schoolYear, $request->validated());
 
@@ -141,10 +155,15 @@ class SchoolYearController extends Controller
     /**
      * One school year as the screen reads it.
      *
+     * @param  EloquentCollection<int, Term>  $termsInUse  the terms this year has to answer for
+     * @param  Collection<int, string>  $termSetNames  by term set id
      * @return array<string, mixed>
      */
-    private function asRow(SchoolYear $schoolYear, int $termsInUse): array
+    private function asRow(SchoolYear $schoolYear, EloquentCollection $termsInUse, Collection $termSetNames): array
     {
+        $required = $termsInUse->pluck('id');
+        $dated = $schoolYear->terms->pluck('term_id');
+
         return [
             'id' => $schoolYear->id,
             'name' => $schoolYear->name,
@@ -156,14 +175,26 @@ class SchoolYearController extends Controller
             /*
              * A year whose terms are not all dated yet is unfinished rather
              * than wrong. It was saved, it just cannot be taught from.
+             *
+             * Checked term by term rather than by counting: an upcoming year
+             * still holds dates for a term set its groups have moved off,
+             * and those must not stand in for the new set's missing ones.
              */
-            'isUnfinished' => $schoolYear->terms->count() < $termsInUse,
+            'isUnfinished' => $required->diff($dated)->isNotEmpty(),
 
             // So removing one can say what relies on it, before it happens.
             'sectionCount' => $schoolYear->sections_count,
             'dueDateCount' => $schoolYear->plan_payments_count,
 
-            'terms' => $schoolYear->terms->mapWithKeys(fn ($term) => [
+            'termSets' => $this->termSets($termSetNames, $termsInUse),
+
+            /*
+             * Only the dates of terms this year still asks for. Leftovers
+             * from a term set the groups moved off stay out of sight, and
+             * the year's next save removes them. Switching back first
+             * brings them back.
+             */
+            'terms' => $schoolYear->terms->whereIn('term_id', $required)->mapWithKeys(fn ($term) => [
                 $term->term_id => [
                     'starts_on' => $term->starts_on->toDateString(),
                     'ends_on' => $term->ends_on->toDateString(),
@@ -179,16 +210,17 @@ class SchoolYearController extends Controller
     /**
      * The terms a school year has to answer for, grouped by their set.
      *
-     * @param  Collection<int, Term>  $termsInUse
+     * @param  Collection<int, string>  $termSetNames  by term set id
+     * @param  EloquentCollection<int, Term>  $termsInUse
      * @return Collection<int, array<string, mixed>>
      */
-    private function termSets(School $school, $termsInUse)
+    private function termSets(Collection $termSetNames, EloquentCollection $termsInUse): Collection
     {
         return $termsInUse
             ->groupBy('term_set_id')
             ->map(fn ($terms, $termSetId) => [
                 'id' => $termSetId,
-                'name' => $school->termSets()->whereKey($termSetId)->value('name'),
+                'name' => $termSetNames->get($termSetId),
                 'terms' => $terms->map(fn (Term $term) => [
                     'term_id' => $term->id,
                     'name' => $term->name,

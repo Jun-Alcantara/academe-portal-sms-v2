@@ -79,6 +79,7 @@ function isUnder(path: string, entry: string): boolean {
 const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
     dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
     school_years: { group: 'School setup', label: 'School years', icon: <SchoolYearIcon /> },
+    grade_levels: { group: 'School setup', label: 'Grade levels', icon: <GradeLevelsIcon /> },
     sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
@@ -129,6 +130,10 @@ function HomeIcon() {
 
 function SchoolYearIcon() {
     return <MenuIcon path="M8 3v4M16 3v4M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />;
+}
+
+function GradeLevelsIcon() {
+    return <MenuIcon path="M3 20h5v-5h5v-5h5V5h3M3 20h18" />;
 }
 
 function SectionsIcon() {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\School\Setup;
 
+use App\Sections\SectionNameKey;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSectionsRequest extends FormRequest
@@ -33,7 +34,8 @@ class UpdateSectionsRequest extends FormRequest
 
     /**
      * Two sections of the same grade level cannot share a name, because the pair is
-     * how staff tell one from the other on a list.
+     * how staff tell one from the other on a list. Names that differ only in
+     * case or accents count as the same, as they do in the database.
      */
     public function after(): array
     {
@@ -42,7 +44,7 @@ class UpdateSectionsRequest extends FormRequest
                 $seen = [];
 
                 foreach ($this->input('sections', []) as $index => $section) {
-                    $key = ($section['grade_level_id'] ?? '').'|'.mb_strtolower(trim((string) ($section['name'] ?? '')));
+                    $key = SectionNameKey::for($section['grade_level_id'] ?? null, (string) ($section['name'] ?? ''));
 
                     if (isset($seen[$key])) {
                         $validator->errors()->add(

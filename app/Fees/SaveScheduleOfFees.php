@@ -46,7 +46,7 @@ class SaveScheduleOfFees
     public function save(School $school, SchoolYear $schoolYear, array $rows): array
     {
         $allowed = $this->rows->allowedKeys($school);
-        $levels = $school->gradeLevels()->pluck('id')->flip();
+        $levels = $school->gradeLevels()->inUse()->pluck('id')->flip();
         $plans = $school->paymentPlans()->inUse()->pluck('id')->flip();
 
         return DB::transaction(function () use ($school, $schoolYear, $rows, $allowed, $levels, $plans) {

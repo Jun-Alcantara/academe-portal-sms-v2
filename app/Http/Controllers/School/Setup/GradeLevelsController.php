@@ -32,7 +32,14 @@ class GradeLevelsController extends SetupStepController
         $school = $this->school();
 
         return $this->render('GradeLevels', [
-            'categories' => $school->levelCategories()->with('gradeLevels')->get()
+            /*
+             * Counted so the step can warn before a save deletes sections.
+             * Setup is the one place a grade level is still really deleted;
+             * once the school is open it can only be archived.
+             */
+            'categories' => $school->levelCategories()
+                ->with(['gradeLevels' => fn ($query) => $query->withCount('sections')])
+                ->get()
                 ->map(fn (LevelCategory $category) => [
                     'id' => $category->id,
                     'name' => $category->name,
@@ -40,6 +47,7 @@ class GradeLevelsController extends SetupStepController
                     'grade_levels' => $category->gradeLevels->map(fn ($level) => [
                         'id' => $level->id,
                         'name' => $level->name,
+                        'sections_count' => $level->sections_count,
                     ])->all(),
                 ]),
             'termSets' => $school->termSets()->get()

@@ -25,9 +25,9 @@ return new class extends Migration
             /*
              * The teacher who advises this section for this year.
              *
-             * Nullable and, for now, never written to: no teacher has an
-             * account until staff invites exist, so setup does not ask for
-             * one. Picking advisers is part of the staff work.
+             * Nullable, because a section may have no adviser. Setup does
+             * not ask for one; advisers are picked on the Sections screen
+             * once the school is open, from the school's own staff.
              */
             $table->foreignId('adviser_id')->nullable()->constrained('users')->nullOnDelete();
 

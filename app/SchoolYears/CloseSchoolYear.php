@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class CloseSchoolYear
 {
+    public function __construct(private readonly RecordTermSets $recorder) {}
+
     /**
      * The year waiting to take over, or null if there is none.
      *
@@ -86,6 +88,13 @@ class CloseSchoolYear
 
             $successor->status = SchoolYearStatus::Active;
             $successor->save();
+
+            /*
+             * The year that starts keeps the term sets its groups follow
+             * right now, including an archived group that still has
+             * sections or a price list in it.
+             */
+            $this->recorder->record($school, $successor);
 
             return $successor;
         });

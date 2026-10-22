@@ -7,6 +7,8 @@ use App\Models\FeeScheduleItem;
 use App\Models\FeeSchedulePrice;
 use App\Models\School;
 use App\Models\SchoolYear;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -56,7 +58,20 @@ class CopyPricesFromPreviousYear
     {
         $previous = $this->previousYear($school, $schoolYear);
 
-        return $previous !== null && $previous->feeSchedules()->whereHas('items')->exists();
+        return $previous !== null && $this->listsOf($previous)->whereHas('items')->exists();
+    }
+
+    /**
+     * A year's price lists for the grade levels still in use. An archived
+     * level is neither copied from nor cleared, so its list stays exactly
+     * as it was in both years.
+     *
+     * @return HasMany<FeeSchedule, SchoolYear>
+     */
+    private function listsOf(SchoolYear $schoolYear): HasMany
+    {
+        return $schoolYear->feeSchedules()
+            ->whereHas('gradeLevel', fn (Builder $level) => $level->inUse());
     }
 
     /**
@@ -83,10 +98,10 @@ class CopyPricesFromPreviousYear
              * replaces whatever is here. Prices go with their rows.
              */
             FeeScheduleItem::query()
-                ->whereIn('fee_schedule_id', $schoolYear->feeSchedules()->select('id'))
+                ->whereIn('fee_schedule_id', $this->listsOf($schoolYear)->select('id'))
                 ->delete();
 
-            foreach ($previous->feeSchedules()->with('items.prices')->get() as $source) {
+            foreach ($this->listsOf($previous)->with('items.prices')->get() as $source) {
                 /* @var FeeSchedule $source */
                 $into = $schoolYear->feeSchedules()->firstOrCreate(
                     ['grade_level_id' => $source->grade_level_id],

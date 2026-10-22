@@ -79,6 +79,36 @@ class SchoolYear extends Model
     }
 
     /**
+     * The term set each grade level group followed in this year, written
+     * down when the year started. Empty for a year that has not started,
+     * which follows the groups as they are now.
+     *
+     * @return HasMany<SchoolYearLevelCategory, $this>
+     */
+    public function levelCategoryTermSets(): HasMany
+    {
+        return $this->hasMany(SchoolYearLevelCategory::class);
+    }
+
+    /**
+     * Whether the year is running or has closed. From then on its term sets
+     * are the ones recorded for it, not whatever the groups say today.
+     */
+    public function hasStarted(): bool
+    {
+        return $this->status !== SchoolYearStatus::Upcoming;
+    }
+
+    /**
+     * Whether anything may still be written to this year: true until it
+     * closes. See SchoolYearStatus::allowsChanges.
+     */
+    public function allowsChanges(): bool
+    {
+        return $this->status->allowsChanges();
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeActive(Builder $query): void

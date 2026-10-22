@@ -11,6 +11,8 @@ use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
+use App\Http\Controllers\School\GradeLevelArchiveController;
+use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
@@ -195,13 +197,27 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
             Route::get('/', SchoolDashboardController::class)->name('dashboard');
 
             /*
-             * Sections outside the wizard. The sections step can be skipped,
-             * so without this a school that skipped it would have no way to
-             * ever add one.
+             * Grade levels and sections outside the wizard. Without these a
+             * school could never fix its grade order once setup was over,
+             * and one that skipped the sections step could never add one.
+             *
+             * Saving grade levels never removes anything. Archiving is an
+             * address of its own, for the same reason removing a fee item
+             * is: only the server may say what still relies on a row.
              */
             Route::middleware('can:'.Permission::ManageGradeLevelsAndSections->value)->group(function () {
+                Route::get('grade-levels', [GradeLevelController::class, 'index'])->name('grade_levels');
+                Route::post('grade-levels', [GradeLevelController::class, 'save'])->name('grade_levels.save');
+
+                // Archived, never deleted: there is no address that removes one.
+                Route::post('grade-levels/levels/{gradeLevel}/archive', [GradeLevelArchiveController::class, 'archiveLevel'])->name('grade_levels.levels.archive');
+                Route::post('grade-levels/levels/{gradeLevel}/restore', [GradeLevelArchiveController::class, 'restoreLevel'])->name('grade_levels.levels.restore');
+                Route::post('grade-levels/groups/{levelCategory}/archive', [GradeLevelArchiveController::class, 'archiveGroup'])->name('grade_levels.groups.archive');
+                Route::post('grade-levels/groups/{levelCategory}/restore', [GradeLevelArchiveController::class, 'restoreGroup'])->name('grade_levels.groups.restore');
+
+                // The year is in the address, so it decides where a save lands rather than the body.
                 Route::get('sections', [SectionController::class, 'index'])->name('sections');
-                Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
+                Route::post('sections/{schoolYear}', [SectionController::class, 'update'])->name('sections.update');
             });
 
             /*

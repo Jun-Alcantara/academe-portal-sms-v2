@@ -222,6 +222,31 @@ class SchoolSetupStepsTest extends TestCase
             ->assertSessionHasErrors('categories');
     }
 
+    public function test_coming_back_to_grade_levels_says_how_many_sections_each_has(): void
+    {
+        // Setup still really deletes a grade level, so the step needs these
+        // counts to warn before a save takes sections with it.
+        [$school, $admin] = $this->schoolAt(SetupStep::Sections);
+        $grade7 = $this->within($school, fn () => $school->gradeLevels()->where('name', 'Grade 7')->value('id'));
+
+        $this->actingAs($admin)->post($school->url('setup/sections'), [
+            'sections' => [
+                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal'],
+                ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Bonifacio'],
+            ],
+        ]);
+
+        $this->actingAs($admin)
+            ->get($school->url('setup/grade-levels'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('categories', function ($categories) use ($grade7) {
+                $levels = collect($categories)->flatMap(fn ($category) => $category['grade_levels']);
+
+                return $levels->firstWhere('id', $grade7)['sections_count'] === 2
+                    && $levels->where('id', '!=', $grade7)->every(fn ($level) => $level['sections_count'] === 0);
+            }));
+    }
+
     // Step five: the school year
 
     public function test_dates_are_asked_for_once_per_term_of_every_set_in_use(): void

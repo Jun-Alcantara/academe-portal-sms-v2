@@ -10,6 +10,7 @@ import {
     type PriceGridColumn,
     type PriceGridRow,
 } from '@/components/ui';
+import { ArchivedPriceList } from './ArchivedPriceList';
 import {
     describeAddableItem,
     describeScheduleRow,
@@ -125,6 +126,19 @@ export function PricesForGradeLevel({
             dueOn: payment.dueOn,
         })),
     }));
+
+    if (level.archived) {
+        return (
+            <MasterDetailPane title={level.name}>
+                <ArchivedPriceList
+                    levelName={level.name}
+                    rows={shown}
+                    columns={columns}
+                    priceAt={priceAt}
+                />
+            </MasterDetailPane>
+        );
+    }
 
     return (
         <MasterDetailPane

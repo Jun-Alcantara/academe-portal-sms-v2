@@ -50,4 +50,4 @@ export { MasterDetail, MasterDetailPane, MasterDetailEmpty } from './MasterDetai
 export { ToastStack } from './Toast';
 export type { ToastMessage } from './Toast';
 export { usePrelineInit } from './usePrelineInit';
-export { closeOverlay } from './overlays';
+export { closeOverlay, openOverlay } from './overlays';

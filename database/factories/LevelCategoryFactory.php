@@ -25,4 +25,10 @@ class LevelCategoryFactory extends Factory
             'position' => 0,
         ];
     }
+
+    /** Already archived, as a group the school stopped using would be. */
+    public function archived(): static
+    {
+        return $this->state(fn () => ['archived_at' => now()]);
+    }
 }
