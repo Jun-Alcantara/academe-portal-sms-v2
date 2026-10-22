@@ -1,21 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Badge } from './Alert';
-import { formatPeso } from './MoneyInput';
-import { PlanSchedule, PriceLines } from './PriceCardSections';
+import { PlanColumn, type PlanPick } from './PlanColumn';
 import {
     chosenRows,
-    columnTotal,
     firstChoices,
-    isRange,
     optionGroups,
-    paymentCount,
-    perPaymentTotal,
-    spreadRows,
-    upfrontRows,
     type ChosenOptions,
     type PriceGridColumn,
     type PriceGridRow,
-    type PriceTotal,
 } from './priceTable';
 
 /**
@@ -50,6 +41,7 @@ export function PriceCards({
     columns,
     priceAt,
     empty,
+    pick,
 }: {
     rows: PriceGridRow[];
     columns: PriceGridColumn[];
@@ -57,6 +49,8 @@ export function PriceCards({
     priceAt: (rowKey: string, columnKey: string) => number | null;
     /** Shown instead of the columns when there is nothing priced at all. */
     empty?: string;
+    /** Given, each column can be chosen, as a family does on the admission form. */
+    pick?: PlanPick;
 }) {
     /*
      * Which size each thing is being priced at. Held for the whole
@@ -99,7 +93,9 @@ export function PriceCards({
         <div className="ring-card-line overflow-x-auto rounded-xl ring-1">
             <div
                 className="divide-card-divider grid divide-x"
-                style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(17rem, 1fr))` }}
+                style={{
+                    gridTemplateColumns: `repeat(${columns.length}, minmax(17rem, 1fr))`,
+                }}
             >
                 {columns.map((column) => (
                     <PlanColumn
@@ -111,121 +107,10 @@ export function PriceCards({
                         onChoose={(groupKey, rowKey) =>
                             setChosen({ ...answered, [groupKey]: rowKey })
                         }
+                        pick={pick}
                     />
                 ))}
             </div>
         </div>
-    );
-}
-
-/** One way of paying: what it comes to, what it covers, and when. */
-function PlanColumn({
-    column,
-    rows,
-    priceAt,
-    choicesFor,
-    onChoose,
-}: {
-    column: PriceGridColumn;
-    rows: PriceGridRow[];
-    priceAt: (rowKey: string) => number | null;
-    choicesFor: (row: PriceGridRow) => { value: string; label: string }[] | null;
-    onChoose: (groupKey: string, rowKey: string) => void;
-}) {
-    const payments = paymentCount(column);
-    const total = columnTotal(rows, priceAt);
-    const each = perPaymentTotal(rows, priceAt, payments);
-
-    const upfront = upfrontRows(rows).filter((row) => priceAt(row.key) !== null);
-    const spread = spreadRows(rows).filter((row) => priceAt(row.key) !== null);
-    const notCharged = rows.length - upfront.length - spread.length;
-
-    return (
-        <div className="bg-card flex flex-col">
-            {/*
-             * The heads are a band of their own so the eye can run across
-             * the prices without the lists getting in the way, and every
-             * one is the same height, badge or no badge, so that band is a
-             * straight line rather than a ragged one.
-             */}
-            <div className="border-card-divider flex h-28 flex-col justify-center border-b px-5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-foreground text-2xl font-semibold">{column.label}</h4>
-                    {payments > 1 && <Badge tone="info">{payments} payments</Badge>}
-                </div>
-
-                <p className="mt-1.5 text-sm">
-                    <span className="text-foreground font-semibold tabular-nums">
-                        <Figures total={total} />
-                    </span>
-                    {each && (
-                        <span className="text-muted-foreground">
-                            {' '}
-                            &middot; <Figures total={each} /> each
-                        </span>
-                    )}
-                </p>
-            </div>
-
-            <div className="flex grow flex-col gap-5 p-5">
-                {/*
-                 * What is wanted at enrollment is kept apart from what is
-                 * spread. They fall at different times and one of them is
-                 * the money a family has to find on the first day, which
-                 * is the number they most want to know.
-                 */}
-                {upfront.length > 0 && (
-                    <PriceLines
-                        title="Paid at enrollment"
-                        rows={upfront}
-                        priceAt={priceAt}
-                        scope={`upfront-${column.key}`}
-                        choicesFor={choicesFor}
-                        onChoose={onChoose}
-                        withTotal
-                    />
-                )}
-
-                <PriceLines
-                    title={payments > 1 ? `Split across ${payments} payments` : 'Paid in full'}
-                    rows={spread}
-                    priceAt={priceAt}
-                    scope={`spread-${column.key}`}
-                    choicesFor={choicesFor}
-                    onChoose={onChoose}
-                    withTotal={upfront.length > 0}
-                    empty="Nothing is spread on this plan."
-                />
-
-                {column.payments && payments > 1 && (
-                    <PlanSchedule
-                        payments={column.payments}
-                        rows={spread}
-                        priceAt={priceAt}
-                    />
-                )}
-
-                {notCharged > 0 && (
-                    <p className="text-muted-foreground text-xs">
-                        {notCharged} other {notCharged === 1 ? 'charge is' : 'charges are'} not
-                        made on this plan.
-                    </p>
-                )}
-            </div>
-        </div>
-    );
-}
-
-/** One amount, or two where it depends on the size chosen. */
-export function Figures({ total }: { total: PriceTotal }) {
-    if (! isRange(total)) {
-        return <>{formatPeso(total.low)}</>;
-    }
-
-    return (
-        <>
-            {formatPeso(total.low)}
-            <span className="whitespace-nowrap"> &ndash; {formatPeso(total.high)}</span>
-        </>
     );
 }

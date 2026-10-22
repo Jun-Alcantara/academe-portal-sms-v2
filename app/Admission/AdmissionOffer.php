@@ -157,9 +157,10 @@ class AdmissionOffer
             ->get();
 
         foreach ($schedules as $schedule) {
-            $items = $schedule->items->sortBy([
-                fn (FeeScheduleItem $item) => $item->feeItem->name,
-                fn (FeeScheduleItem $item) => $item->feeItemOption?->position ?? 0,
+            // A to Z by fee item, sizes in the order the school wrote them, as the schedule of fees lists them.
+            $items = $schedule->items->sortBy(fn (FeeScheduleItem $item) => [
+                $item->feeItem->name,
+                $item->feeItemOption?->position ?? 0,
             ]);
 
             $rows = [];

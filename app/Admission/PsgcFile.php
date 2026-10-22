@@ -179,7 +179,8 @@ class PsgcFile
         foreach ($sheets as $sheet) {
             $chosen ??= $sheet;
 
-            if (strtolower(trim((string) $sheet['name'])) === 'psgc') {
+            // Plain attributes, read without the namespace the element was reached through.
+            if (strtolower(trim((string) $sheet->attributes()['name'])) === 'psgc') {
                 $chosen = $sheet;
                 break;
             }
@@ -189,9 +190,11 @@ class PsgcFile
             ? null
             : (string) $chosen->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
 
-        foreach ($relations->Relationship as $relation) {
-            if ((string) $relation['Id'] === $relationId) {
-                return 'xl/'.ltrim(str_replace('/xl/', '', (string) $relation['Target']), '/');
+        foreach ($relations->children('http://schemas.openxmlformats.org/package/2006/relationships')->Relationship as $relation) {
+            $attributes = $relation->attributes();
+
+            if ((string) $attributes['Id'] === $relationId) {
+                return 'xl/'.ltrim(str_replace('/xl/', '', (string) $attributes['Target']), '/');
             }
         }
 

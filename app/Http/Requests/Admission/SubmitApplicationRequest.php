@@ -166,6 +166,11 @@ class SubmitApplicationRequest extends FormRequest
                 : [$name => [$presence, 'array'], "{$name}.*" => ['string', Rule::in($field->options)]],
             AdmissionFieldType::Address => [
                 $name => [$presence, 'array'],
+                // Each place is checked against the PSA's list in after().
+                "{$name}.region" => ['nullable', 'string', 'max:20'],
+                "{$name}.province" => ['nullable', 'string', 'max:20'],
+                "{$name}.city" => ['nullable', 'string', 'max:20'],
+                "{$name}.barangay" => ['nullable', 'string', 'max:20'],
                 "{$name}.street" => [$field->mustBeAnswered() ? 'required' : 'nullable', 'string', 'max:255'],
             ],
             AdmissionFieldType::SchoolYear => [$name => ['required', 'integer']],

@@ -276,6 +276,7 @@ export default function ComponentShowcase() {
     const [blankGrid, setBlankGrid] = useState<Record<string, Record<string, number>>>({});
     const [dropped, setDropped] = useState<string[]>([]);
     const [upfrontRows, setUpfrontRows] = useState<string[]>(['books']);
+    const [pickedPlan, setPickedPlan] = useState<string | null>(null);
     const [span, setSpan] = useState({ start: '', end: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -973,6 +974,18 @@ export default function ComponentShowcase() {
                                     rows={PRICE_ROWS}
                                     columns={PRICE_COLUMNS}
                                     priceAt={(row, column) => PRICES[row]?.[column] ?? null}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceCards"
+                                note="with pick: each way of paying can be chosen, as a family does on the admission form. The chosen one is tinted and its button says so."
+                            >
+                                <PriceCards
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    priceAt={(row, column) => PRICES[row]?.[column] ?? null}
+                                    pick={{ selected: pickedPlan, onPick: setPickedPlan }}
                                 />
                             </Specimen>
 

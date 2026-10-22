@@ -34,6 +34,8 @@ export interface SchoolMenuItem {
         | 'fees.items'
         | 'fees.plans'
         | 'fees.schedule'
+        | 'applicants'
+        | 'admission.settings'
         | 'staff'
         | 'roles';
     href: string;

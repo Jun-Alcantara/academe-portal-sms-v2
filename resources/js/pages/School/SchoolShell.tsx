@@ -84,6 +84,8 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
     'fees.schedule': { group: 'Fees', label: 'Schedule of fees', icon: <PriceListIcon /> },
+    applicants: { group: 'Admission', label: 'Applicants', icon: <ApplicantsIcon /> },
+    'admission.settings': { group: 'Admission', label: 'Admission settings', icon: <AdmissionIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
 };
@@ -122,6 +124,16 @@ function MenuIcon({ path }: { path: string }) {
             <path d={path} />
         </svg>
     );
+}
+
+function ApplicantsIcon() {
+    return (
+        <MenuIcon path="M9 12h6M9 16h4M8 3h8l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3Z" />
+    );
+}
+
+function AdmissionIcon() {
+    return <MenuIcon path="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />;
 }
 
 function HomeIcon() {
