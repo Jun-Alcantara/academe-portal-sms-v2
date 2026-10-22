@@ -94,7 +94,7 @@ class SchoolYearController extends Controller
      */
     public function update(SaveSchoolYearRequest $request, SchoolYear $schoolYear): RedirectResponse
     {
-        abort_if($schoolYear->status === SchoolYearStatus::Closed, 403, 'A closed school year cannot be changed.');
+        abort_unless($schoolYear->allowsChanges(), 403, 'A closed school year cannot be changed.');
 
         $this->saver->save($this->school(), $schoolYear, $request->validated());
 

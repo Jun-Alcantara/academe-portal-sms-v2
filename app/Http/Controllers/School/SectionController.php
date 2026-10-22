@@ -32,7 +32,12 @@ class SectionController extends Controller
 
         return Inertia::render('School/Sections', [
             'schoolYearName' => $schoolYear?->name,
-            'gradeLevels' => GradeLevel::query()->inTeachingOrder()->get()
+            /*
+             * Only levels in use are offered. A section under an archived
+             * level is not drawn, so it is not posted back, and the writer
+             * leaves it alone rather than removing it as missing.
+             */
+            'gradeLevels' => GradeLevel::query()->inUse()->inTeachingOrder()->get()
                 ->map(fn (GradeLevel $level) => [
                     'id' => $level->id,
                     'name' => $level->name,

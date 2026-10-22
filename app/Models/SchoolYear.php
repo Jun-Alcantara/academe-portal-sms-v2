@@ -100,6 +100,15 @@ class SchoolYear extends Model
     }
 
     /**
+     * Whether anything may still be written to this year: true until it
+     * closes. See SchoolYearStatus::allowsChanges.
+     */
+    public function allowsChanges(): bool
+    {
+        return $this->status->allowsChanges();
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     public function scopeActive(Builder $query): void

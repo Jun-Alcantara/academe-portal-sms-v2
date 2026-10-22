@@ -26,4 +26,13 @@ enum SchoolYearStatus: string
             self::Closed => 'Closed',
         };
     }
+
+    /**
+     * Whether a year in this status can still be changed. A closed year is
+     * a record of what happened, so nothing writes to it.
+     */
+    public function allowsChanges(): bool
+    {
+        return $this !== self::Closed;
+    }
 }
