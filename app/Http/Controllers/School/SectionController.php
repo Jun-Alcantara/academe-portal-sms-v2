@@ -9,6 +9,7 @@ use App\Models\SchoolYear;
 use App\Models\Section;
 use App\SchoolYears\ShownSchoolYear;
 use App\Sections\AdviserOptions;
+use App\Sections\CopyOffer;
 use App\Setup\SyncSections;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,9 @@ use Inertia\Response;
  *
  * Each section can have an adviser, picked from the school's staff. A closed
  * year shows the adviser it had.
+ *
+ * An upcoming year with no sections yet is offered the running year's, to
+ * save as they are or trim first.
  */
 class SectionController extends Controller
 {
@@ -85,6 +89,9 @@ class SectionController extends Controller
 
             // Who can be picked. A section's own adviser rides on the section.
             'advisers' => AdviserOptions::for($school),
+
+            // Only an empty upcoming year is offered the running year's sections.
+            'copyOffer' => CopyOffer::for($school, $schoolYear),
 
             'saveUrl' => $schoolYear === null ? null : route('school.sections.update', $schoolYear),
             'logoutUrl' => route('school.logout'),

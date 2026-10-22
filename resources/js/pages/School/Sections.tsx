@@ -2,9 +2,11 @@ import { Head } from '@inertiajs/react';
 import { Alert } from '@/components/ui';
 import { SchoolYearPicker, type SchoolYearOption } from './Fees/SchoolYearPicker';
 import { SchoolShell } from './SchoolShell';
+import { CopyOfferNote } from './Sections/CopyOfferNote';
 import { ReadOnlySections } from './Sections/ReadOnlySections';
 import type {
     AdviserOption,
+    CopyOffer,
     GradeLevel,
     LevelWithSections,
     SectionInput,
@@ -25,6 +27,8 @@ interface Props {
     archivedSections: LevelWithSections[];
     /** Who can be picked as an adviser: the school's staff who are not deactivated. */
     advisers: AdviserOption[];
+    /** The running year's sections, offered to an upcoming year that has none. */
+    copyOffer: CopyOffer | null;
     saveUrl: string | null;
     logoutUrl: string;
 }
@@ -50,6 +54,7 @@ export default function Sections({
     sections,
     archivedSections,
     advisers,
+    copyOffer,
     saveUrl,
     logoutUrl,
 }: Props) {
@@ -82,15 +87,21 @@ export default function Sections({
                             add them.
                         </Alert>
                     ) : editable ? (
-                        /* Keyed by year, so switching years never carries edits across. */
-                        <YearSectionsEditor
-                            key={schoolYear.id}
-                            yearName={schoolYear.name}
-                            gradeLevels={gradeLevels}
-                            sections={sections}
-                            advisers={advisers}
-                            saveUrl={saveUrl}
-                        />
+                        <>
+                            {copyOffer !== null && (
+                                <CopyOfferNote offer={copyOffer} yearName={schoolYear.name} />
+                            )}
+                            {/* Keyed by year, so switching years never carries edits across. */}
+                            <YearSectionsEditor
+                                key={schoolYear.id}
+                                yearName={schoolYear.name}
+                                gradeLevels={gradeLevels}
+                                sections={sections}
+                                advisers={advisers}
+                                saveUrl={saveUrl}
+                                copyOffer={copyOffer}
+                            />
+                        </>
                     ) : (
                         <ClosedYear name={schoolYear.name} levels={byLevel(gradeLevels, sections)} />
                     )}

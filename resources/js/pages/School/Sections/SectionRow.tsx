@@ -1,4 +1,4 @@
-import { Button, Input } from '@/components/ui';
+import { Button, Checkbox, Input } from '@/components/ui';
 import { TrashIcon } from '../icons';
 import { AdviserSelect } from './AdviserSelect';
 import type { SectionRowState } from './rows';
@@ -27,8 +27,16 @@ export function SectionRow({
     onRemove: () => void;
 }) {
     return (
-        <div>
+        <div className={row.ticked ? undefined : 'opacity-50'}>
             <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-1">
+                {row.offered && (
+                    <Checkbox
+                        id={`copy-${row.key}`}
+                        checked={row.ticked}
+                        label={<span className="sr-only">Copy {row.name || 'this section'}</span>}
+                        onChange={(event) => onChange({ ...row, ticked: event.target.checked })}
+                    />
+                )}
                 <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <Input
                         value={row.name}

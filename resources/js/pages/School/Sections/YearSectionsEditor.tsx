@@ -5,7 +5,7 @@ import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
 import { GradeLevelSections } from './GradeLevelSections';
 import { errorsByRow, toPicture } from './picture';
 import { groupRows, type RowsByLevel } from './rows';
-import type { AdviserOption, GradeLevel, SectionInput } from './types';
+import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types';
 
 /**
  * The sections of one school year that may still change, under each grade
@@ -21,15 +21,21 @@ export function YearSectionsEditor({
     sections,
     advisers,
     saveUrl,
+    copyOffer,
 }: {
     yearName: string;
     gradeLevels: GradeLevel[];
     sections: SectionInput[];
     advisers: AdviserOption[];
     saveUrl: string;
+    /** The running year's sections to start from, for an upcoming year with none. */
+    copyOffer: CopyOffer | null;
 }) {
     const saved = useMemo(() => groupRows(gradeLevels, sections), [gradeLevels, sections]);
-    const [rows, setRows] = useState<RowsByLevel>(saved);
+    // Copies start ticked and unsaved, so the year counts as changed until saved or discarded.
+    const [rows, setRows] = useState<RowsByLevel>(() =>
+        groupRows(gradeLevels, sections, copyOffer?.sections),
+    );
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [listError, setListError] = useState<string | undefined>();
     const [processing, setProcessing] = useState(false);

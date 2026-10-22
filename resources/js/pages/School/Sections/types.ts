@@ -31,6 +31,19 @@ export interface SectionInput extends WizardSectionInput {
     adviser: Adviser | null;
 }
 
+/** One of the running year's sections, offered as a starting point for an empty upcoming year. */
+export interface OfferedSection {
+    grade_level_id: number;
+    name: string;
+    adviser: Adviser | null;
+}
+
+/** The running year's sections, offered to an upcoming year that has none. */
+export interface CopyOffer {
+    fromYearName: string;
+    sections: OfferedSection[];
+}
+
 /** A grade level with the sections it has in the year on screen, for reading only. */
 export interface LevelWithSections {
     id: number;

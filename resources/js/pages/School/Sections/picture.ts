@@ -9,7 +9,8 @@ import type { GradeLevel, SectionPayload } from './types';
  *
  * A row added and left blank is dropped, as nothing was meant by it. A
  * saved section whose name was cleared is still sent, so it is refused
- * with a message rather than quietly removed.
+ * with a message rather than quietly removed. A copied section that was
+ * unticked is dropped too, so it is simply not made.
  */
 export function toPicture(
     gradeLevels: GradeLevel[],
@@ -17,6 +18,7 @@ export function toPicture(
 ): { rowKeys: string[]; sections: SectionPayload[] } {
     const picked = gradeLevels.flatMap((level) =>
         (rows[level.id] ?? [])
+            .filter((row) => !row.offered || row.ticked)
             .filter((row) => row.id !== null || row.name.trim() !== '')
             .map((row) => ({
                 key: row.key,
