@@ -1,17 +1,12 @@
-import { router } from "@inertiajs/react";
-import { useMemo, useState } from "react";
-import { Alert, Button } from "@/components/ui";
-import { useUnsavedChangesGuard } from "../Fees/useUnsavedChangesGuard";
-import { CopyOfferNote } from "./CopyOfferNote";
-import { GradeLevelSections } from "./GradeLevelSections";
-import { errorsByRow, toPicture } from "./picture";
-import { groupRows, redrawLevels, type RowsByLevel } from "./rows";
-import type {
-    AdviserOption,
-    CopyOffer,
-    GradeLevel,
-    SectionInput,
-} from "./types";
+import { router } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
+import { Alert, Button } from '@/components/ui';
+import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
+import { CopyOfferNote } from './CopyOfferNote';
+import { GradeLevelSections } from './GradeLevelSections';
+import { errorsByRow, toPicture } from './picture';
+import { groupRows, redrawLevels, type RowsByLevel } from './rows';
+import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types';
 
 /**
  * The sections of one school year that may still change, under each grade
@@ -49,17 +44,12 @@ export function YearSectionsEditor({
     /** The version of the year's sections this page was drawn from. */
     sectionsVersion: string;
 }) {
-    const saved = useMemo(
-        () => groupRows(gradeLevels, sections),
-        [gradeLevels, sections],
-    );
+    const saved = useMemo(() => groupRows(gradeLevels, sections), [gradeLevels, sections]);
     // Copies start ticked and unsaved, so the year counts as changed until saved or discarded.
     const [rows, setRows] = useState<RowsByLevel>(() =>
         groupRows(gradeLevels, sections, copyOffer?.sections),
     );
-    const [drawnWith, setDrawnWith] = useState(() =>
-        gradeLevels.map((level) => level.id),
-    );
+    const [drawnWith, setDrawnWith] = useState(() => gradeLevels.map((level) => level.id));
     /*
      * Held, not read from the props each time: a refused save brings back
      * the version as it is now, and saving these rows against that would
@@ -81,11 +71,9 @@ export function YearSectionsEditor({
     }
 
     const changed = JSON.stringify(rows) !== JSON.stringify(saved);
-    useUnsavedChangesGuard(changed ? 1 : 0, "change to these sections");
+    useUnsavedChangesGuard(changed ? 1 : 0, 'change to these sections');
     // The note only fits while offered rows are on screen, not after they were saved or removed.
-    const holdingOfferedRows = Object.values(rows).some((list) =>
-        list.some((row) => row.offered),
-    );
+    const holdingOfferedRows = Object.values(rows).some((list) => list.some((row) => row.offered));
 
     const save = () => {
         const { rowKeys, sections: picture } = toPicture(gradeLevels, rows);
@@ -149,9 +137,7 @@ export function YearSectionsEditor({
                         level={level}
                         rows={rows[level.id] ?? []}
                         advisers={advisers}
-                        onChange={(next) =>
-                            setRows({ ...rows, [level.id]: next })
-                        }
+                        onChange={(next) => setRows({ ...rows, [level.id]: next })}
                         errorFor={(key) => rowErrors[key]}
                     />
                 ))}
@@ -159,7 +145,7 @@ export function YearSectionsEditor({
 
             <div className="mt-6 flex items-center gap-2">
                 <Button type="submit" disabled={processing || !changed}>
-                    {processing ? "Saving…" : `Save sections for ${yearName}`}
+                    {processing ? 'Saving…' : `Save sections for ${yearName}`}
                 </Button>
 
                 {changed && (
