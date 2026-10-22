@@ -84,6 +84,8 @@ class CloseSchoolYear
              * one then fits. The other order fails on the index.
              */
             $closing->status = SchoolYearStatus::Closed;
+            // A closed year takes no more applications, and can never be opened again.
+            $closing->admission_open = false;
             $closing->save();
 
             $successor->status = SchoolYearStatus::Active;

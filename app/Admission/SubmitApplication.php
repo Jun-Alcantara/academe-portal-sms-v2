@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Admission;
+
+use App\Enums\AdmissionFieldType;
+use App\Enums\ApplicationStatus;
+use App\Http\Requests\Admission\SubmitApplicationRequest;
+use App\Models\AdmissionFormField;
+use App\Models\Application;
+use App\Models\School;
+use App\Models\SchoolYear;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Turns a checked admission form into an application.
+ *
+ * The request has already checked every answer, but a school year can be
+ * switched off, or a plan lose a due date, between that check and this
+ * write. So the year is locked and asked again here, and what it offers is
+ * read again under that lock. A form left open before admission closed is
+ * refused rather than slipping in.
+ *
+ * No account is made. That comes with approval.
+ */
+class SubmitApplication
+{
+    /**
+     * The fields the system reads for itself, by the keys the default form
+     * gives them. They are system fields, so no school can remove them.
+     */
+    private const COPIED = [
+        'student_first_name' => 'fn',
+        'student_last_name' => 'ln',
+        'student_gender' => 'gender',
+        'student_birthdate' => 'birthdate',
+        'guardian_first_name' => 'guardian_fn',
+        'guardian_last_name' => 'guardian_ln',
+        'guardian_email' => 'guardian_email',
+    ];
+
+    public function __construct(
+        private readonly AdmissionOffer $offer,
+        private readonly Places $places,
+    ) {}
+
+    /**
+     * @param  Collection<string, AdmissionFormField>  $fields  the fields shown for these answers
+     * @param  array<string, mixed>  $answers
+     *
+     * @throws ValidationException when the year has closed or the choice is no longer offered
+     */
+    public function submit(School $school, Collection $fields, array $answers, ?int $paymentPlanId): Application
+    {
+        return DB::transaction(function () use ($school, $fields, $answers, $paymentPlanId) {
+            $yearId = (int) $this->ofType($fields, $answers, AdmissionFieldType::SchoolYear);
+
+            /*
+             * Locked, so admission turned off a moment ago is seen here,
+             * and so two applications to the same year take their numbers
+             * one after the other rather than the same one.
+             */
+            $year = $school->schoolYears()->whereKey($yearId)->lockForUpdate()->first();
+
+            if ($year === null || ! $this->offer->years($school)->contains('id', $year->id)) {
+                throw ValidationException::withMessages([SubmitApplicationRequest::FORM_ERROR => SubmitApplicationRequest::CLOSED]);
+            }
+
+            $gradeLevelId = (int) $this->ofType($fields, $answers, AdmissionFieldType::GradeLevel);
+            $offered = $this->offer->gradeLevels($school, $year)[$gradeLevelId] ?? null;
+
+            if ($offered === null || ($school->admission_parents_pick_plan && ! in_array($paymentPlanId, $offered['planIds'], true))) {
+                throw ValidationException::withMessages([
+                    SubmitApplicationRequest::FORM_ERROR => 'That grade level or payment plan is no longer offered. Reload the page and choose again.',
+                ]);
+            }
+
+            $sequence = (int) $year->applications()->max('sequence') + 1;
+
+            return $school->applications()->create([
+                'school_year_id' => $year->id,
+                'level_category_id' => $offered['level']->level_category_id,
+                'grade_level_id' => $gradeLevelId,
+                'payment_plan_id' => $school->admission_parents_pick_plan ? $paymentPlanId : null,
+                'reference' => $this->reference($school, $year, $sequence),
+                'sequence' => $sequence,
+                'status' => ApplicationStatus::Submitted,
+                'student_category' => $this->ofType($fields, $answers, AdmissionFieldType::StudentCategory),
+                'answers' => $this->kept($fields, $answers),
+                ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
+            ]);
+        });
+    }
+
+    /**
+     * "SJ-A2026-00042": the school prefix, "A" for application and the
+     * year the school year starts, then a counter that restarts each
+     * school year. The "A" keeps it from ever looking like a student number.
+     */
+    private function reference(School $school, SchoolYear $year, int $sequence): string
+    {
+        return sprintf('%s-A%d-%05d', $school->prefix, $year->startYear(), $sequence);
+    }
+
+    /**
+     * Every shown field's answer, under its key, trimmed. An address keeps
+     * each place's name beside its code, so the record still reads if the
+     * PSA's list changes later.
+     *
+     * @param  Collection<string, AdmissionFormField>  $fields
+     * @param  array<string, mixed>  $answers
+     * @return array<string, mixed>
+     */
+    private function kept(Collection $fields, array $answers): array
+    {
+        $kept = [];
+
+        foreach ($fields as $key => $field) {
+            $answer = $answers[$key] ?? null;
+
+            $kept[$key] = match (true) {
+                $field->type === AdmissionFieldType::Address => is_array($answer) ? $this->places->resolve($answer) : null,
+                is_string($answer) => trim($answer) === '' ? null : trim($answer),
+                default => $answer,
+            };
+        }
+
+        return $kept;
+    }
+
+    /**
+     * @param  Collection<string, AdmissionFormField>  $fields
+     * @param  array<string, mixed>  $answers
+     */
+    private function ofType(Collection $fields, array $answers, AdmissionFieldType $type): mixed
+    {
+        $field = $fields->first(fn (AdmissionFormField $field) => $field->type === $type);
+
+        return $field === null ? null : ($answers[$field->key] ?? null);
+    }
+}

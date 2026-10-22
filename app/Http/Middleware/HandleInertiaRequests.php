@@ -117,6 +117,8 @@ class HandleInertiaRequests extends Middleware
             'fees.items' => $user->can(Permission::ManageFeeSetup->value),
             'fees.plans' => $user->can(Permission::ManageFeeSetup->value),
             'fees.schedule' => $user->can(Permission::ManageFeeSetup->value),
+            'applicants' => $user->can(Permission::ReviewApplicants->value),
+            'admission.settings' => $user->can(Permission::ManageAdmissionForm->value),
             'staff' => $user->can(Permission::ManageStaff->value),
             'roles' => $user->can('manage-roles'),
         ];

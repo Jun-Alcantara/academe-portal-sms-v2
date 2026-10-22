@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\School\Setup;
 
+use App\Admission\ProvisionAdmissionForm;
 use App\Enums\SchoolStatus;
 use App\Enums\SchoolYearStatus;
 use App\Enums\SetupStep;
@@ -75,11 +76,11 @@ class FinishController extends SetupStepController
         ]);
     }
 
-    public function store(RecordTermSets $recorder): RedirectResponse
+    public function store(RecordTermSets $recorder, ProvisionAdmissionForm $admissionForm): RedirectResponse
     {
         $school = $this->school();
 
-        DB::transaction(function () use ($school, $recorder) {
+        DB::transaction(function () use ($school, $recorder, $admissionForm) {
             $schoolYear = $school->schoolYears()->firstOrFail();
             $schoolYear->update(['status' => SchoolYearStatus::Active]);
 
@@ -90,6 +91,9 @@ class FinishController extends SetupStepController
                 'status' => SchoolStatus::Active,
                 'setup_step' => SetupStep::Finish,
             ]);
+
+            // Every school starts with the default admission form, ready to change.
+            $admissionForm->provision($school);
         });
 
         return redirect()->route('school.dashboard')
