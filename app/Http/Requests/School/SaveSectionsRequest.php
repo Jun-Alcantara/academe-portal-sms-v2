@@ -3,6 +3,7 @@
 namespace App\Http\Requests\School;
 
 use App\Models\SchoolYear;
+use App\Sections\AdviserOptions;
 use App\Sections\SectionNameKey;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Auth\Access\Response;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Validator;
  * messages are worded the same way. What is extra here is that the year
  * is chosen, so it may be closed, and that grade levels can be archived:
  * the picture may only name levels in use, and only sections the screen
- * could have drawn.
+ * could have drawn. Advisers are chosen from the school's own staff.
  */
 class SaveSectionsRequest extends FormRequest
 {
@@ -56,6 +57,8 @@ class SaveSectionsRequest extends FormRequest
             'sections.*.id' => ['present', 'nullable', 'integer', 'distinct', Rule::in($sectionIds)],
             'sections.*.grade_level_id' => ['required', 'integer', Rule::in($levelIds)],
             'sections.*.name' => ['required', 'string', 'max:255'],
+            // Optional, so a post without it leaves advisers as they were. Who may be picked is checked in after().
+            'sections.*.adviser_id' => ['sometimes', 'nullable', 'integer'],
         ];
     }
 
@@ -89,7 +92,40 @@ class SaveSectionsRequest extends FormRequest
                     $seen[$key] = true;
                 }
             },
+            fn (Validator $validator) => $this->checkAdvisers($validator),
         ];
+    }
+
+    /**
+     * An adviser must be someone of this school who has not been deactivated.
+     * Staff are not scoped to a school on their own, so the list is the
+     * school's own and another school's person is refused like a made-up id.
+     *
+     * A section may keep the adviser it already has, even one deactivated
+     * since, so saving other changes to the year is not blocked by it.
+     */
+    private function checkAdvisers(Validator $validator): void
+    {
+        $offered = array_column(AdviserOptions::for(app(CurrentSchool::class)->getOrFail()), 'id');
+        $current = $this->schoolYear()->sections()->pluck('adviser_id', 'id');
+
+        foreach ((array) $this->input('sections', []) as $index => $section) {
+            $adviserId = is_array($section) ? ($section['adviser_id'] ?? null) : null;
+
+            if (! is_numeric($adviserId)) {
+                continue;
+            }
+
+            $sectionId = $section['id'] ?? null;
+            $keeps = is_numeric($sectionId) && (int) $current->get((int) $sectionId) === (int) $adviserId;
+
+            if (! $keeps && ! in_array((int) $adviserId, $offered, true)) {
+                $validator->errors()->add(
+                    "sections.{$index}.adviser_id",
+                    'Choose an adviser from the people on your staff.',
+                );
+            }
+        }
     }
 
     /**

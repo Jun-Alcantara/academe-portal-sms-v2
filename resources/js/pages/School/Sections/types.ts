@@ -1,6 +1,6 @@
-import type { GradeLevel, SectionInput } from '../SectionEditor';
+import type { GradeLevel, SectionInput as WizardSectionInput } from '../SectionEditor';
 
-export type { GradeLevel, SectionInput };
+export type { GradeLevel };
 
 /** The school year on screen, and whether it may still be changed. */
 export interface ShownYear {
@@ -11,11 +11,31 @@ export interface ShownYear {
     allowsChanges: boolean;
 }
 
+/** Someone the school's staff list offers as an adviser. */
+export interface AdviserOption {
+    id: number;
+    name: string;
+    /** Invited, and has not chosen a password yet. */
+    invited: boolean;
+}
+
+/** A section's adviser. Deactivated people stay named, so a past year still says who advised. */
+export interface Adviser {
+    id: number;
+    name: string;
+    deactivated: boolean;
+}
+
+/** A section as the server sends it, with its adviser. */
+export interface SectionInput extends WizardSectionInput {
+    adviser: Adviser | null;
+}
+
 /** A grade level with the sections it has in the year on screen, for reading only. */
 export interface LevelWithSections {
     id: number;
     name: string;
-    sections: { id: number; name: string }[];
+    sections: { id: number; name: string; adviser: Adviser | null }[];
 }
 
 /**
@@ -26,4 +46,5 @@ export type SectionPayload = {
     id: number | null;
     grade_level_id: number;
     name: string;
+    adviser_id: number | null;
 };

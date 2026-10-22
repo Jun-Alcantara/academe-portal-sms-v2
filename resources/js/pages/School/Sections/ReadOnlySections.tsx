@@ -1,5 +1,14 @@
 import { Badge, Card } from '@/components/ui';
-import type { LevelWithSections } from './types';
+import type { Adviser, LevelWithSections } from './types';
+
+/** Who advised a section, or that nobody did. */
+function adviserLine(adviser: Adviser | null): string {
+    if (adviser === null) {
+        return 'No adviser';
+    }
+
+    return adviser.deactivated ? `${adviser.name} (deactivated)` : adviser.name;
+}
 
 /**
  * Sections shown and never edited: a closed year's, and in any year those
@@ -24,8 +33,14 @@ export function ReadOnlySections({
                 >
                     <ul className="divide-border divide-y" aria-label={`Sections of ${level.name}`}>
                         {level.sections.map((section) => (
-                            <li key={section.id} className="py-2 first:pt-0 last:pb-0">
-                                {section.name}
+                            <li
+                                key={section.id}
+                                className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 first:pt-0 last:pb-0"
+                            >
+                                <span>{section.name}</span>
+                                <span className="text-muted-foreground text-sm">
+                                    {adviserLine(section.adviser)}
+                                </span>
                             </li>
                         ))}
                     </ul>

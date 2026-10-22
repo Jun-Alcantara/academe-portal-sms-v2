@@ -1,19 +1,22 @@
 import { Button, Card } from '@/components/ui';
 import { PlusIcon } from '../icons';
-import { newRow, removeRow, replaceRow, type Row } from '../rows';
+import { removeRow, replaceRow } from '../rows';
+import { newSectionRow, type SectionRowState } from './rows';
 import { SectionRow } from './SectionRow';
-import type { GradeLevel } from './types';
+import type { AdviserOption, GradeLevel } from './types';
 
 /** One grade level's sections in the year on screen, editable. */
 export function GradeLevelSections({
     level,
     rows,
+    advisers,
     onChange,
     errorFor,
 }: {
     level: GradeLevel;
-    rows: Row[];
-    onChange: (rows: Row[]) => void;
+    rows: SectionRowState[];
+    advisers: AdviserOption[];
+    onChange: (rows: SectionRowState[]) => void;
     errorFor: (rowKey: string) => string | undefined;
 }) {
     return (
@@ -27,8 +30,9 @@ export function GradeLevelSections({
                             <SectionRow
                                 row={row}
                                 levelName={level.name}
+                                advisers={advisers}
                                 error={errorFor(row.key)}
-                                onChange={(name) => onChange(replaceRow(rows, { ...row, name }))}
+                                onChange={(next) => onChange(replaceRow(rows, next))}
                                 onRemove={() => onChange(removeRow(rows, row.key))}
                             />
                         </li>
@@ -41,7 +45,7 @@ export function GradeLevelSections({
                     type="button"
                     variant="ghost-primary"
                     size="sm"
-                    onClick={() => onChange([...rows, newRow()])}
+                    onClick={() => onChange([...rows, newSectionRow()])}
                 >
                     <PlusIcon />
                     Add a section

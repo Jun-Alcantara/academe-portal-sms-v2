@@ -3,7 +3,13 @@ import { Alert } from '@/components/ui';
 import { SchoolYearPicker, type SchoolYearOption } from './Fees/SchoolYearPicker';
 import { SchoolShell } from './SchoolShell';
 import { ReadOnlySections } from './Sections/ReadOnlySections';
-import type { GradeLevel, LevelWithSections, SectionInput, ShownYear } from './Sections/types';
+import type {
+    AdviserOption,
+    GradeLevel,
+    LevelWithSections,
+    SectionInput,
+    ShownYear,
+} from './Sections/types';
 import { YearSectionsEditor } from './Sections/YearSectionsEditor';
 
 interface Props {
@@ -17,6 +23,8 @@ interface Props {
     sections: SectionInput[];
     /** The year's sections under archived levels, shown and never posted back. */
     archivedSections: LevelWithSections[];
+    /** Who can be picked as an adviser: the school's staff who are not deactivated. */
+    advisers: AdviserOption[];
     saveUrl: string | null;
     logoutUrl: string;
 }
@@ -41,6 +49,7 @@ export default function Sections({
     gradeLevels,
     sections,
     archivedSections,
+    advisers,
     saveUrl,
     logoutUrl,
 }: Props) {
@@ -73,21 +82,15 @@ export default function Sections({
                             add them.
                         </Alert>
                     ) : editable ? (
-                        <>
-                            <Alert tone="info" title="Advisers come later">
-                                A section&rsquo;s adviser is picked once your teachers have
-                                accounts. Inviting staff is its own screen.
-                            </Alert>
-
-                            {/* Keyed by year, so switching years never carries edits across. */}
-                            <YearSectionsEditor
-                                key={schoolYear.id}
-                                yearName={schoolYear.name}
-                                gradeLevels={gradeLevels}
-                                sections={sections}
-                                saveUrl={saveUrl}
-                            />
-                        </>
+                        /* Keyed by year, so switching years never carries edits across. */
+                        <YearSectionsEditor
+                            key={schoolYear.id}
+                            yearName={schoolYear.name}
+                            gradeLevels={gradeLevels}
+                            sections={sections}
+                            advisers={advisers}
+                            saveUrl={saveUrl}
+                        />
                     ) : (
                         <ClosedYear name={schoolYear.name} levels={byLevel(gradeLevels, sections)} />
                     )}

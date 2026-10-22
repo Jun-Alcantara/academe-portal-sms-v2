@@ -8,6 +8,7 @@ use App\Models\GradeLevel;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\SchoolYears\ShownSchoolYear;
+use App\Sections\AdviserOptions;
 use App\Setup\SyncSections;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,8 @@ use Inertia\Response;
  * It opens on the running year. The upcoming year can be prepared here
  * before it starts, and a closed year is shown as it was, unchangeable.
  *
- * Advisers are not set here yet. That waits for staff accounts.
+ * Each section can have an adviser, picked from the school's staff. A closed
+ * year shows the adviser it had.
  */
 class SectionController extends Controller
 {
@@ -44,7 +46,7 @@ class SectionController extends Controller
             ->partition(fn (GradeLevel $level) => $level->isInUse());
 
         // In the order they were made. Sections have no order of their own.
-        $sections = $schoolYear === null ? collect() : $schoolYear->sections()->orderBy('id')->get();
+        $sections = $schoolYear === null ? collect() : $schoolYear->sections()->with('adviser')->orderBy('id')->get();
 
         return Inertia::render('School/Sections', [
             'schoolYear' => $schoolYear === null ? null : [
@@ -76,9 +78,13 @@ class SectionController extends Controller
                     'id' => $section->id,
                     'grade_level_id' => $section->grade_level_id,
                     'name' => $section->name,
+                    'adviser' => AdviserOptions::describe($section->adviser),
                 ])
                 ->values(),
             'archivedSections' => $this->archivedSections($archived, $sections),
+
+            // Who can be picked. A section's own adviser rides on the section.
+            'advisers' => AdviserOptions::for($school),
 
             'saveUrl' => $schoolYear === null ? null : route('school.sections.update', $schoolYear),
             'logoutUrl' => route('school.logout'),
@@ -102,7 +108,7 @@ class SectionController extends Controller
      *
      * @param  Collection<int, GradeLevel>  $archived
      * @param  Collection<int, Section>  $sections
-     * @return Collection<int, array{id: int, name: string, sections: Collection<int, array{id: int, name: string}>}>
+     * @return Collection<int, array{id: int, name: string, sections: Collection<int, array{id: int, name: string, adviser: array{id: int, name: string, deactivated: bool}|null}>}>
      */
     private function archivedSections(Collection $archived, Collection $sections): Collection
     {
@@ -114,7 +120,11 @@ class SectionController extends Controller
                 'id' => $level->id,
                 'name' => $level->name,
                 'sections' => $byLevel->get($level->id)
-                    ->map(fn (Section $section) => ['id' => $section->id, 'name' => $section->name])
+                    ->map(fn (Section $section) => [
+                        'id' => $section->id,
+                        'name' => $section->name,
+                        'adviser' => AdviserOptions::describe($section->adviser),
+                    ])
                     ->values(),
             ])
             ->values();

@@ -37,10 +37,11 @@ class Section extends Model
     }
 
     /**
-     * The teacher advising this section this year, once there is one.
+     * The staff member advising this section this year, if any.
      *
-     * Always null for now: no teacher has an account until staff invites
-     * exist, so setup never asks. Picking advisers is part of the staff work.
+     * Null until one is picked on the Sections screen. Setup never asks.
+     * The person may have been deactivated since, and the section still
+     * names them, so a past year keeps saying who advised it.
      *
      * @return BelongsTo<User, $this>
      */

@@ -2,10 +2,10 @@ import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
-import { groupByLevel, type SectionsByLevel } from '../SectionEditor';
 import { GradeLevelSections } from './GradeLevelSections';
 import { errorsByRow, toPicture } from './picture';
-import type { GradeLevel, SectionInput } from './types';
+import { groupRows, type RowsByLevel } from './rows';
+import type { AdviserOption, GradeLevel, SectionInput } from './types';
 
 /**
  * The sections of one school year that may still change, under each grade
@@ -19,15 +19,17 @@ export function YearSectionsEditor({
     yearName,
     gradeLevels,
     sections,
+    advisers,
     saveUrl,
 }: {
     yearName: string;
     gradeLevels: GradeLevel[];
     sections: SectionInput[];
+    advisers: AdviserOption[];
     saveUrl: string;
 }) {
-    const saved = useMemo(() => groupByLevel(gradeLevels, sections), [gradeLevels, sections]);
-    const [rows, setRows] = useState<SectionsByLevel>(saved);
+    const saved = useMemo(() => groupRows(gradeLevels, sections), [gradeLevels, sections]);
+    const [rows, setRows] = useState<RowsByLevel>(saved);
     const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
     const [listError, setListError] = useState<string | undefined>();
     const [processing, setProcessing] = useState(false);
@@ -51,7 +53,7 @@ export function YearSectionsEditor({
                 // New sections come back with ids, so the rows are rebuilt from what was saved.
                 onSuccess: (page) => {
                     setRows(
-                        groupByLevel(
+                        groupRows(
                             page.props.gradeLevels as GradeLevel[],
                             page.props.sections as SectionInput[],
                         ),
@@ -85,6 +87,7 @@ export function YearSectionsEditor({
                         key={level.id}
                         level={level}
                         rows={rows[level.id] ?? []}
+                        advisers={advisers}
                         onChange={(next) => setRows({ ...rows, [level.id]: next })}
                         errorFor={(key) => rowErrors[key]}
                     />

@@ -1,4 +1,4 @@
-import type { SectionsByLevel } from '../SectionEditor';
+import type { RowsByLevel } from './rows';
 import type { GradeLevel, SectionPayload } from './types';
 
 /**
@@ -13,14 +13,19 @@ import type { GradeLevel, SectionPayload } from './types';
  */
 export function toPicture(
     gradeLevels: GradeLevel[],
-    rows: SectionsByLevel,
+    rows: RowsByLevel,
 ): { rowKeys: string[]; sections: SectionPayload[] } {
     const picked = gradeLevels.flatMap((level) =>
         (rows[level.id] ?? [])
             .filter((row) => row.id !== null || row.name.trim() !== '')
             .map((row) => ({
                 key: row.key,
-                section: { id: row.id, grade_level_id: level.id, name: row.name.trim() },
+                section: {
+                    id: row.id,
+                    grade_level_id: level.id,
+                    name: row.name.trim(),
+                    adviser_id: row.adviserId,
+                },
             })),
     );
 
