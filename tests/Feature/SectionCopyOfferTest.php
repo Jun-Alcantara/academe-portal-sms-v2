@@ -159,6 +159,21 @@ class SectionCopyOfferTest extends TestCase
                 ->where('copyOffer.sections.0.adviser', null));
     }
 
+    public function test_the_offer_leaves_out_the_levels_of_an_archived_group(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $upcoming = $this->upcomingYear($school);
+        $this->section($school, $running, 'Grade 7', 'Rizal');
+        $this->section($school, $running, 'Grade 12', 'Luna');
+        $this->within($school, fn () => $this->level($school, 'Grade 12')->levelCategory->update(['archived_at' => now()]));
+
+        $this->open($school, $admin, $upcoming)
+            ->assertInertia(fn ($page) => $page
+                ->has('copyOffer.sections', 1)
+                ->where('copyOffer.sections.0.name', 'Rizal'));
+    }
+
     public function test_saving_ticked_plus_new_gives_exactly_those_and_this_year_is_unchanged(): void
     {
         [$school, $admin] = $this->openSchool();

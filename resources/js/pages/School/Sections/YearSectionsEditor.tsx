@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
+import { CopyOfferNote } from './CopyOfferNote';
 import { GradeLevelSections } from './GradeLevelSections';
 import { errorsByRow, toPicture } from './picture';
 import { groupRows, redrawLevels, type RowsByLevel } from './rows';
@@ -56,6 +57,8 @@ export function YearSectionsEditor({
 
     const changed = JSON.stringify(rows) !== JSON.stringify(saved);
     useUnsavedChangesGuard(changed ? 1 : 0, 'change to these sections');
+    // The note only fits while offered rows are on screen, not after they were saved or removed.
+    const holdingOfferedRows = Object.values(rows).some((list) => list.some((row) => row.offered));
 
     const save = () => {
         const { rowKeys, sections: picture } = toPicture(gradeLevels, rows);
@@ -93,6 +96,12 @@ export function YearSectionsEditor({
                 save();
             }}
         >
+            {holdingOfferedRows && copyOffer !== null && (
+                <div className="mb-4">
+                    <CopyOfferNote offer={copyOffer} yearName={yearName} />
+                </div>
+            )}
+
             {listError && (
                 <div className="mb-4">
                     <Alert tone="error" title="These sections were not saved">

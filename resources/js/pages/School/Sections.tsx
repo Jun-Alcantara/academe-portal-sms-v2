@@ -3,7 +3,6 @@ import { Alert } from '@/components/ui';
 import { SchoolYearPicker, type SchoolYearOption } from './Fees/SchoolYearPicker';
 import { SchoolShell } from './SchoolShell';
 import { ClosedYear } from './Sections/ClosedYear';
-import { CopyOfferNote } from './Sections/CopyOfferNote';
 import { ReadOnlySections } from './Sections/ReadOnlySections';
 import type {
     AdviserOption,
@@ -88,21 +87,16 @@ export default function Sections({
                             add them.
                         </Alert>
                     ) : editable ? (
-                        <>
-                            {copyOffer !== null && (
-                                <CopyOfferNote offer={copyOffer} yearName={schoolYear.name} />
-                            )}
-                            {/* Keyed by year, so switching years never carries edits across. */}
-                            <YearSectionsEditor
-                                key={schoolYear.id}
-                                yearName={schoolYear.name}
-                                gradeLevels={gradeLevels}
-                                sections={sections}
-                                advisers={advisers}
-                                saveUrl={saveUrl}
-                                copyOffer={copyOffer}
-                            />
-                        </>
+                        /* Keyed by year, so switching years never carries edits across. */
+                        <YearSectionsEditor
+                            key={schoolYear.id}
+                            yearName={schoolYear.name}
+                            gradeLevels={gradeLevels}
+                            sections={sections}
+                            advisers={advisers}
+                            saveUrl={saveUrl}
+                            copyOffer={copyOffer}
+                        />
                     ) : (
                         <ClosedYear
                             name={schoolYear.name}

@@ -33,6 +33,7 @@ export function SectionRow({
                     <Checkbox
                         id={`copy-${row.key}`}
                         checked={row.ticked}
+                        title={`Tick to copy ${row.name || 'this section'}, untick to leave it out`}
                         label={<span className="sr-only">Copy {row.name || 'this section'}</span>}
                         onChange={(event) => onChange({ ...row, ticked: event.target.checked })}
                     />
