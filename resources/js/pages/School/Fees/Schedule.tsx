@@ -184,7 +184,11 @@ export default function Schedule({
                                         <CopyFromGradeLevel
                                             level={selected}
                                             sources={gradeLevels
-                                                .filter((level) => level.id !== selected.id)
+                                                .filter(
+                                                    (level) =>
+                                                        level.id !== selected.id &&
+                                                        ! level.archived,
+                                                )
                                                 .map((level) => ({
                                                     ...level,
                                                     rowCount: editor.rowsFor(level.id).length,

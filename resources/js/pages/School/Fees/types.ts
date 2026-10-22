@@ -242,6 +242,8 @@ export function toDueDatesPayload(plans: DueDatePlanRow[]): Record<number, strin
 export interface GradeLevelProp {
     id: number;
     name: string;
+    /** No longer taught. Its list in this year is shown, but not editable. */
+    archived: boolean;
 }
 
 /** One payment of a plan, and the day it falls due in the year on screen. */

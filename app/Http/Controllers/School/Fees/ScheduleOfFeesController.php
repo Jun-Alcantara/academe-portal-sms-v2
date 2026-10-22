@@ -16,8 +16,10 @@ use App\Models\PlanPayment;
 use App\Models\School;
 use App\Models\SchoolYear;
 use App\Tenancy\CurrentSchool;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -60,9 +62,7 @@ class ScheduleOfFeesController extends Controller
             ->mapWithKeys(fn ($row) => [$row->plan_payment_id => $row->due_on->toDateString()]);
 
         return Inertia::render('School/Fees/Schedule', [
-            'gradeLevels' => $school->gradeLevels()->inTeachingOrder()->get()
-                ->map(fn (GradeLevel $level) => ['id' => $level->id, 'name' => $level->name])
-                ->values(),
+            'gradeLevels' => $this->gradeLevelsFor($school, $schoolYear),
 
             // Everything a grade level could be made to pay for, which
             // is what the Add button chooses from. A fee item with priced
@@ -153,6 +153,33 @@ class ScheduleOfFeesController extends Controller
         return back()->with('status', $copied === 0
             ? "There was nothing to copy into {$schoolYear->name}."
             : "{$copied} ".($copied === 1 ? 'row was' : 'rows were')." copied into {$schoolYear->name}. Check the prices before you rely on them.");
+    }
+
+    /**
+     * The grade levels on screen: every one in use, plus an archived one
+     * that already has a price list in this year.
+     *
+     * An archived level is never offered a new list, but one it already
+     * has stays visible, flagged so the screen shows it and does not let
+     * it be edited.
+     *
+     * @return Collection<int, array{id: int, name: string, archived: bool}>
+     */
+    private function gradeLevelsFor(School $school, ?SchoolYear $schoolYear): Collection
+    {
+        $withList = $schoolYear === null
+            ? []
+            : $schoolYear->feeSchedules()->pluck('grade_level_id')->all();
+
+        return $school->gradeLevels()->inTeachingOrder()
+            ->where(fn (Builder $query) => $query->inUse()->orWhereIn('grade_levels.id', $withList))
+            ->get()
+            ->map(fn (GradeLevel $level) => [
+                'id' => $level->id,
+                'name' => $level->name,
+                'archived' => ! $level->isInUse(),
+            ])
+            ->values();
     }
 
     /**
