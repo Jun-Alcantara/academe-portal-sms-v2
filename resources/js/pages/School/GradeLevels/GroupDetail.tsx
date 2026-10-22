@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Field, Input, MasterDetailPane } from '@/components/ui';
-import type { GroupRow } from './gradeLevelRows';
+import type { GroupRow } from './levelRows';
 
 /**
  * The right-hand half of the Grade levels screen: the open group, the terms

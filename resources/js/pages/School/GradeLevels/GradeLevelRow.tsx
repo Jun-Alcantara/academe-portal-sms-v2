@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Input, Select } from '@/components/ui';
-import type { LevelRow } from './gradeLevelRows';
+import type { LevelRow } from './levelRows';
 
 /**
  * One grade level in a group: its place in the whole order, its name, and a

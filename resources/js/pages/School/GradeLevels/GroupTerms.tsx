@@ -1,5 +1,5 @@
 import { Field, Select } from '@/components/ui';
-import type { GroupRow } from './gradeLevelRows';
+import type { GroupRow } from './levelRows';
 import type { TermSetOption } from './types';
 
 /**

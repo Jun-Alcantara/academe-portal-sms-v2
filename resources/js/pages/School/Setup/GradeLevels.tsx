@@ -1,20 +1,27 @@
-import { router } from '@inertiajs/react';
-import { useState } from 'react';
-import { MasterDetail, MasterDetailEmpty } from '@/components/ui';
-import { GradeOrderNote } from '../GradeOrderNote';
-import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
-import { GradeLevelGroupList } from './GradeLevelGroupList';
-import { newRow, replaceRow, toPayload, toRows } from '../rows';
-import { SetupShell, type WizardProps } from './SetupShell';
-import { StepActions } from './StepActions';
-import { useRowSelection } from '../useRowSelection';
+import { router } from "@inertiajs/react";
+import { useState } from "react";
+import { MasterDetail, MasterDetailEmpty, openOverlay } from "@/components/ui";
+import { GradeOrderNote } from "../GradeOrderNote";
+import {
+    GradeLevelGroupDetail,
+    type CategoryRow,
+} from "./GradeLevelGroupDetail";
+import { GradeLevelGroupList } from "./GradeLevelGroupList";
+import {
+    RemovedLevelsConfirm,
+    type RemovedLevel,
+} from "./RemovedLevelsConfirm";
+import { newRow, replaceRow, toPayload, toRows, type Row } from "../rows";
+import { SetupShell, type WizardProps } from "./SetupShell";
+import { StepActions } from "./StepActions";
+import { useRowSelection } from "../useRowSelection";
 
 interface Props extends WizardProps {
     categories: {
         id: number;
         name: string;
         term_set_id: number | null;
-        grade_levels: { id: number; name: string }[];
+        grade_levels: { id: number; name: string; sections_count: number }[];
     }[];
     termSets: { id: number; name: string }[];
 }
@@ -28,11 +35,18 @@ interface Props extends WizardProps {
  * list names the range it covers, so the whole sequence stays readable while
  * only one group is open.
  */
-export default function GradeLevels({ categories, termSets, ...wizard }: Props) {
+export default function GradeLevels({
+    categories,
+    termSets,
+    ...wizard
+}: Props) {
     const [rows, setRows] = useState<CategoryRow[]>(() =>
         categories.map((category) => ({
             ...toRows([category])[0],
-            termSetId: category.term_set_id === null ? '' : String(category.term_set_id),
+            termSetId:
+                category.term_set_id === null
+                    ? ""
+                    : String(category.term_set_id),
             gradeLevels: toRows(category.grade_levels),
         })),
     );
@@ -47,7 +61,8 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
             {
                 categories: rows.map((row) => ({
                     ...toPayload([row])[0],
-                    term_set_id: row.termSetId === '' ? null : Number(row.termSetId),
+                    term_set_id:
+                        row.termSetId === "" ? null : Number(row.termSetId),
                     grade_levels: toPayload(row.gradeLevels),
                 })),
             },
@@ -56,13 +71,19 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
     };
 
     const selected = selection.selected;
+    const removedWithSections = removedLevels(categories, rows);
 
     return (
         <SetupShell {...wizard}>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
-                    submit();
+
+                    if (removedWithSections.length > 0) {
+                        openOverlay(CONFIRM_ID);
+                    } else {
+                        submit();
+                    }
                 }}
             >
                 <GradeOrderNote />
@@ -79,7 +100,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                                 onAdd={() =>
                                     selection.add({
                                         ...newRow(),
-                                        termSetId: '',
+                                        termSetId: "",
                                         gradeLevels: [newRow()],
                                     })
                                 }
@@ -88,8 +109,9 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                         detail={
                             selected === null ? (
                                 <MasterDetailEmpty>
-                                    Add a group to begin: Elementary, Junior High School, and so
-                                    on. The grade levels go inside it.
+                                    Add a group to begin: Elementary, Junior
+                                    High School, and so on. The grade levels go
+                                    inside it.
                                 </MasterDetailEmpty>
                             ) : (
                                 <GradeLevelGroupDetail
@@ -102,17 +124,49 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                                     index={rows.indexOf(selected)}
                                     termSets={termSets}
                                     errors={errors}
-                                    autoFocusName={selected.key === selection.focusKey}
-                                    onChange={(next) => setRows(replaceRow(rows, next))}
-                                    onRemove={() => selection.remove(selected.key)}
+                                    autoFocusName={
+                                        selected.key === selection.focusKey
+                                    }
+                                    onChange={(next) =>
+                                        setRows(replaceRow(rows, next))
+                                    }
+                                    onRemove={() =>
+                                        selection.remove(selected.key)
+                                    }
                                 />
                             )
                         }
                     />
                 </div>
 
-                <StepActions processing={processing} error={errors.categories} />
+                <StepActions
+                    processing={processing}
+                    error={errors.categories}
+                />
             </form>
+
+            <RemovedLevelsConfirm
+                id={CONFIRM_ID}
+                levels={removedWithSections}
+                onConfirm={submit}
+            />
         </SetupShell>
     );
+}
+
+const CONFIRM_ID = "removed-grade-levels-confirm";
+
+/** Saved grade levels with sections that are no longer in any group. */
+function removedLevels(
+    categories: Props["categories"],
+    rows: CategoryRow[],
+): RemovedLevel[] {
+    const kept = new Set(
+        rows.flatMap((row) => row.gradeLevels.map((level: Row) => level.id)),
+    );
+
+    return categories
+        .flatMap((category) => category.grade_levels)
+        .filter((level) => level.sections_count > 0 && !kept.has(level.id))
+        .map((level) => ({ name: level.name, sections: level.sections_count }));
 }

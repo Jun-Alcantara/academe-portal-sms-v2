@@ -10,7 +10,7 @@ import {
     levelArchiveId,
     moveLevel,
     type GroupRow,
-} from './gradeLevelRows';
+} from './levelRows';
 import { GroupDetail } from './GroupDetail';
 import { GroupTerms } from './GroupTerms';
 import type { TermSetOption } from './types';

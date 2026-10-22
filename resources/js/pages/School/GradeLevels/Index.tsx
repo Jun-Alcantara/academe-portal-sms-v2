@@ -5,7 +5,7 @@ import { SchoolShell } from '../SchoolShell';
 import { GradeLevelGroupList } from '../Setup/GradeLevelGroupList';
 import { StepActions } from '../Setup/StepActions';
 import { ArchivedGradeLevels } from './ArchivedGradeLevels';
-import { newGroupRow } from './gradeLevelRows';
+import { newGroupRow } from './levelRows';
 import { OpenGroup } from './OpenGroup';
 import type { ArchivedGroupProp, ArchivedLevelProp, GroupProp, TermSetOption } from './types';
 import { useGradeLevelEditor } from './useGradeLevelEditor';

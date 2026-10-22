@@ -11,7 +11,7 @@ import {
     numberLevels,
     type GroupRow,
     type LevelRow,
-} from './gradeLevelRows';
+} from './levelRows';
 
 /**
  * The levels of the open group, in the order students move through them.

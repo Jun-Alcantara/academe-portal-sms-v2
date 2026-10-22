@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
 import { useRowSelection } from '../useRowSelection';
-import { toGroupPayload, toGroupRows } from './gradeLevelRows';
+import { toGroupPayload, toGroupRows } from './levelRows';
 import type { GroupProp } from './types';
 
 /**

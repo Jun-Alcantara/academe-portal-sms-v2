@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, Modal, usePrelineInit } from '@/components/ui';
-import type { ArchiveInfo } from './gradeLevelRows';
+import type { ArchiveInfo } from './levelRows';
 
 /**
  * The button that opens an archive confirm. Kept apart from the confirm
