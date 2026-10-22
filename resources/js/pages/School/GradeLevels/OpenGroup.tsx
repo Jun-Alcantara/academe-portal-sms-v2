@@ -12,7 +12,7 @@ import {
     type GroupRow,
 } from './gradeLevelRows';
 import { GroupDetail } from './GroupDetail';
-import { TermSetChangeNote } from './TermSetChangeNote';
+import { GroupTerms } from './GroupTerms';
 import type { TermSetOption } from './types';
 import type { useGradeLevelEditor } from './useGradeLevelEditor';
 
@@ -67,19 +67,20 @@ export function OpenGroup({
         <>
             <GroupDetail
                 row={group}
-                termSets={termSets}
+                terms={
+                    <GroupTerms
+                        row={group}
+                        termSets={termSets}
+                        error={groupErrors.term_set_id}
+                        years={years}
+                        onChange={(next) => setRows(replaceRow(rows, next))}
+                    />
+                }
                 errors={groupErrors}
                 autoFocusName={group.key === selection.focusKey}
                 onChange={(next) => setRows(replaceRow(rows, next))}
                 action={action}
             >
-                <TermSetChangeNote
-                    group={group}
-                    termSets={termSets}
-                    runningYearName={years.running}
-                    upcomingYearName={years.upcoming}
-                />
-
                 <GradeLevelRows
                     group={group}
                     groups={rows}
