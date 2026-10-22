@@ -9,6 +9,7 @@ use App\Models\GradeLevel;
 use App\Models\LevelCategory;
 use App\Models\Section;
 use App\Models\TermSet;
+use App\SchoolYears\RecordTermSets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Response;
@@ -74,12 +75,16 @@ class FinishController extends SetupStepController
         ]);
     }
 
-    public function store(): RedirectResponse
+    public function store(RecordTermSets $recorder): RedirectResponse
     {
         $school = $this->school();
 
-        DB::transaction(function () use ($school) {
-            $school->schoolYears()->firstOrFail()->update(['status' => SchoolYearStatus::Active]);
+        DB::transaction(function () use ($school, $recorder) {
+            $schoolYear = $school->schoolYears()->firstOrFail();
+            $schoolYear->update(['status' => SchoolYearStatus::Active]);
+
+            // The first year starts here, so this is where it keeps its terms.
+            $recorder->record($school, $schoolYear);
 
             $school->update([
                 'status' => SchoolStatus::Active,

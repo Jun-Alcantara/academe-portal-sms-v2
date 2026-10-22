@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\SchoolYearStatus;
 use App\Models\School;
 use App\Models\SchoolYear;
+use App\SchoolYears\RecordTermSets;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -28,8 +29,25 @@ class SchoolYearFactory extends Factory
         ];
     }
 
+    /**
+     * The running year. It records its groups' term sets as it is made, as
+     * a year that really started would have.
+     */
     public function active(): static
     {
-        return $this->state(fn () => ['status' => SchoolYearStatus::Active]);
+        return $this->state(fn () => ['status' => SchoolYearStatus::Active])
+            ->afterCreating(fn (SchoolYear $schoolYear) => $this->recordTermSets($schoolYear));
+    }
+
+    /** A year that has ended, with its term sets recorded the same way. */
+    public function closed(): static
+    {
+        return $this->state(fn () => ['status' => SchoolYearStatus::Closed])
+            ->afterCreating(fn (SchoolYear $schoolYear) => $this->recordTermSets($schoolYear));
+    }
+
+    private function recordTermSets(SchoolYear $schoolYear): void
+    {
+        app(RecordTermSets::class)->record($schoolYear->school, $schoolYear);
     }
 }

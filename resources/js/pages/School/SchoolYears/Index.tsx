@@ -8,6 +8,7 @@ import type { SchoolYearRow } from './types';
 
 interface Props {
     schoolYears: SchoolYearRow[];
+    /** What a year being added has to answer for. Each existing year carries its own. */
     termSets: TermSet[];
     canAddSchoolYear: boolean;
     storeUrl: string;
@@ -60,7 +61,7 @@ export default function SchoolYears({
                     <SchoolYearForm
                         title={editing === 'new' ? 'Add a school year' : `Edit ${editing.name}`}
                         action={editing === 'new' ? storeUrl : editing.updateUrl}
-                        termSets={termSets}
+                        termSets={editing === 'new' ? termSets : editing.termSets}
                         draft={draftFrom(editing)}
                         submitLabel={editing === 'new' ? 'Add school year' : 'Save changes'}
                         onDone={() => setEditing(null)}

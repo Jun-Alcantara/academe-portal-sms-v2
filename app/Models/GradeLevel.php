@@ -50,6 +50,16 @@ class GradeLevel extends Model
     }
 
     /**
+     * This level's price list in each school year that has one.
+     *
+     * @return HasMany<FeeSchedule, $this>
+     */
+    public function feeSchedules(): HasMany
+    {
+        return $this->hasMany(FeeSchedule::class);
+    }
+
+    /**
      * Every grade level the school teaches, lowest to highest.
      *
      * Categories in their order, then the levels inside each in theirs. This

@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\SchoolStatus;
 use App\Enums\SetupStep;
+use App\SchoolYears\MissingTermSetRecord;
 use Database\Factories\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -209,26 +211,80 @@ class School extends Model
     }
 
     /**
-     * Every term the school's grade levels actually run on, in order.
+     * The grade level groups a school year has to answer for, in order.
      *
-     * A term set nothing points at is a term set nobody teaches in, so the
-     * school year step does not ask for its dates. This is what decides
-     * which terms a year has to answer for.
+     * Every group in use, plus any archived group that still has sections or
+     * a price list in that year: those sections are still taught, so their
+     * terms still need dates. With no year, only the groups in use.
+     *
+     * @return Collection<int, LevelCategory>
+     */
+    public function groupsCountingFor(?SchoolYear $schoolYear): Collection
+    {
+        return $this->levelCategories()
+            ->where(fn (Builder $groups) => $groups
+                ->inUse()
+                ->when($schoolYear !== null, fn (Builder $groups) => $groups->orWhereHas(
+                    'gradeLevels',
+                    fn (Builder $levels) => $levels->where(fn (Builder $levels) => $levels
+                        ->whereHas('sections', fn (Builder $sections) => $sections->where('school_year_id', $schoolYear->id))
+                        ->orWhereHas('feeSchedules', fn (Builder $schedules) => $schedules->where('school_year_id', $schoolYear->id))),
+                )))
+            ->get();
+    }
+
+    /**
+     * Every term a school year has to answer for, in order.
+     *
+     * A term set nothing points at is a term set nobody teaches in, so its
+     * dates are not asked for. Which term sets count depends on the year:
+     *
+     * - With no year (a year being added, or setup), the groups in use now.
+     * - An upcoming year follows the groups as they are now, so a term set
+     *   change reaches it straight away. See groupsCountingFor.
+     * - A running or closed year keeps the term sets recorded when it
+     *   started, so a later change cannot rewrite the dates it was taught on.
      *
      * @return Collection<int, Term>
+     *
+     * @throws MissingTermSetRecord when a started year has no record at all
      */
-    public function termsInUse(): Collection
+    public function termsInUse(?SchoolYear $schoolYear = null): Collection
     {
-        $termSetIds = $this->levelCategories()
-            ->whereNotNull('term_set_id')
-            ->pluck('term_set_id')
-            ->unique();
-
         return $this->terms()
-            ->whereIn('term_set_id', $termSetIds)
+            ->whereIn('term_set_id', $this->termSetIdsFor($schoolYear))
             ->orderBy('term_set_id')
             ->orderBy('position')
             ->get();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function termSetIdsFor(?SchoolYear $schoolYear): array
+    {
+        if ($schoolYear !== null && $schoolYear->hasStarted()) {
+            $recorded = $schoolYear->levelCategoryTermSets()->pluck('term_set_id');
+
+            /*
+             * Every started year has a row per group, null term sets
+             * included, so no rows at all means the record is missing.
+             * Reading that as "no terms" would let the next save of the year
+             * delete every date it has.
+             */
+            if ($recorded->isEmpty()) {
+                throw MissingTermSetRecord::for($schoolYear);
+            }
+
+            return $recorded->filter()->unique()->values()->all();
+        }
+
+        return $this->groupsCountingFor($schoolYear)
+            ->pluck('term_set_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**
