@@ -1,11 +1,14 @@
 import { Alert, Button, ReorderableList } from '@/components/ui';
-import { PlusIcon } from '../icons';
+import { PlusIcon, TrashIcon } from '../icons';
 import { removeRow, replaceRow } from '../rows';
 import type { TermSetOption } from './types';
+import { ArchiveTrigger } from './ArchiveWithAttached';
 import { GradeLevelRow } from './GradeLevelRow';
 import {
     groupWithOtherTerms,
+    levelArchiveId,
     newLevelRow,
+    numberLevels,
     type GroupRow,
     type LevelRow,
 } from './gradeLevelRows';
@@ -15,13 +18,15 @@ import {
  *
  * Reordering happens inside the group only. A level changes group through
  * its Move to picker, which never offers a group that is not on the page.
+ * A saved level is never removed here, only archived; its confirm is drawn
+ * outside the list, by whoever renders this.
  */
 export function GradeLevelRows({
     group,
     groups,
     termSets,
-    numbers,
     errors,
+    archiveLocked,
     onChange,
     onMove,
 }: {
@@ -29,12 +34,40 @@ export function GradeLevelRows({
     /** Every group on the page, which is what Move to chooses from. */
     groups: GroupRow[];
     termSets: TermSetOption[];
-    numbers: Record<string, number>;
     /** Only this group's own errors, as `errorsForGroup` returns them. */
     errors: Record<string, string>;
+    /** Set while there are unsaved changes, which archiving would lose. */
+    archiveLocked: boolean;
     onChange: (levels: LevelRow[]) => void;
     onMove: (levelKey: string, targetKey: string) => void;
 }) {
+    const numbers = numberLevels(groups);
+
+    const actionFor = (level: LevelRow) => {
+        const name = level.name.trim() === '' ? 'this grade level' : level.name;
+
+        return level.id === null ? (
+            <Button
+                type="button"
+                variant="ghost-destructive"
+                size="sm"
+                iconOnly
+                aria-label={`Remove ${name}`}
+                onClick={() => onChange(removeRow(group.gradeLevels, level.key))}
+            >
+                <TrashIcon />
+            </Button>
+        ) : (
+            <ArchiveTrigger
+                target={levelArchiveId(level.id)}
+                label={`Archive ${name}`}
+                disabled={archiveLocked}
+            >
+                Archive
+            </ArchiveTrigger>
+        );
+    };
+
     const termsName = (row: GroupRow) =>
         termSets.find((termSet) => String(termSet.id) === row.termSetId)?.name ?? 'no terms yet';
 
@@ -85,11 +118,7 @@ export function GradeLevelRows({
                         status={statusFor(level, index)}
                         onChange={(next) => onChange(replaceRow(group.gradeLevels, next))}
                         onMove={(targetKey) => onMove(level.key, targetKey)}
-                        onRemove={
-                            level.id === null
-                                ? () => onChange(removeRow(group.gradeLevels, level.key))
-                                : undefined
-                        }
+                        action={actionFor(level)}
                     />
                 )}
             </ReorderableList>

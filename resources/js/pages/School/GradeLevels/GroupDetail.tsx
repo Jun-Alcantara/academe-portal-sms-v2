@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Field, Input, MasterDetailPane, Select } from '@/components/ui';
-import { TrashIcon } from '../icons';
+import { Field, Input, MasterDetailPane, Select } from '@/components/ui';
 import type { GroupRow } from './gradeLevelRows';
 import type { TermSetOption } from './types';
 
@@ -15,7 +14,7 @@ export function GroupDetail({
     errors,
     autoFocusName,
     onChange,
-    onRemove,
+    action,
     children,
 }: {
     row: GroupRow;
@@ -25,22 +24,15 @@ export function GroupDetail({
     /** Set for a group that was just added, so the cursor lands in the name. */
     autoFocusName: boolean;
     onChange: (row: GroupRow) => void;
-    /** Left off for a saved group, which this screen never removes. */
-    onRemove?: () => void;
+    /**
+     * Shown at the top of the pane: removing a group added here, or
+     * archiving a saved one, which this screen never deletes.
+     */
+    action: ReactNode;
     children: ReactNode;
 }) {
     return (
-        <MasterDetailPane
-            title={row.name.trim() === '' ? 'New group' : row.name}
-            actions={
-                onRemove && (
-                    <Button type="button" variant="ghost-destructive" size="sm" onClick={onRemove}>
-                        <TrashIcon />
-                        Remove this group
-                    </Button>
-                )
-            }
-        >
+        <MasterDetailPane title={row.name.trim() === '' ? 'New group' : row.name} actions={action}>
             <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field

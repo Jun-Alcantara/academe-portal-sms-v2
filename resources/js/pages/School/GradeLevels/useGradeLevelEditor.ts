@@ -7,7 +7,8 @@ import type { GroupProp } from './types';
 
 /**
  * The state behind the Grade levels screen: the rows being edited, which
- * group is open, what the server said back, and the save itself.
+ * group is open, what the server said back, the save itself, and the
+ * archive and restore actions.
  */
 export function useGradeLevelEditor(categories: GroupProp[], submitUrl: string) {
     const [rows, setRows] = useState(() => toGroupRows(categories));
@@ -15,39 +16,50 @@ export function useGradeLevelEditor(categories: GroupProp[], submitUrl: string) 
     const selection = useRowSelection(rows, setRows);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const dirty = JSON.stringify(toGroupPayload(rows)) !== saved;
 
-    useUnsavedChangesGuard(
-        JSON.stringify(toGroupPayload(rows)) === saved ? 0 : 1,
-        'change to the grade levels',
-    );
+    useUnsavedChangesGuard(dirty ? 1 : 0, 'change to the grade levels');
 
-    const submit = () => {
+    /*
+     * Start again from what the server now holds. A group added here has an
+     * id only now, and posting it again without one would make a second
+     * copy. The same group stays open if it is still there, or the one now
+     * in its place.
+     */
+    const startFrom = (fresh: GroupProp[]) => {
         const place = rows.findIndex((row) => row.key === selection.selectedKey);
+        const next = toGroupRows(fresh);
+        const same = next.find((row) => row.key === selection.selectedKey);
 
-        setProcessing(true);
-        router.post(
-            submitUrl,
-            { categories: toGroupPayload(rows) },
-            {
-                preserveScroll: true,
-                onError: setErrors,
-                onSuccess: (page) => {
-                    /*
-                     * Start again from what the server now holds. A group
-                     * added here has an id only now, and posting it again
-                     * without one would make a second copy.
-                     */
-                    const fresh = toGroupRows(page.props.categories as GroupProp[]);
-
-                    setErrors({});
-                    setRows(fresh);
-                    setSaved(JSON.stringify(toGroupPayload(fresh)));
-                    selection.select((fresh[place] ?? fresh[0])?.key ?? null);
-                },
-                onFinish: () => setProcessing(false),
-            },
-        );
+        setErrors({});
+        setRows(next);
+        setSaved(JSON.stringify(toGroupPayload(next)));
+        selection.select((same ?? next[place] ?? next[0])?.key ?? null);
     };
 
-    return { rows, setRows, selection, errors, processing, submit };
+    const post = (url: string, data: { categories?: ReturnType<typeof toGroupPayload> }) => {
+        setProcessing(true);
+        router.post(url, data, {
+            preserveScroll: true,
+            onError: setErrors,
+            onSuccess: (page) => startFrom(page.props.categories as GroupProp[]),
+            onFinish: () => setProcessing(false),
+        });
+    };
+
+    return {
+        rows,
+        setRows,
+        selection,
+        errors,
+        processing,
+        /** Whether anything on screen differs from what was last saved. */
+        dirty,
+        submit: () => post(submitUrl, { categories: toGroupPayload(rows) }),
+        /**
+         * Archive or restore one row. Only offered with nothing unsaved, so
+         * rebuilding the rows from the answer loses no one's edits.
+         */
+        act: (url: string) => post(url, {}),
+    };
 }

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Input, Select } from '@/components/ui';
-import { TrashIcon } from '../icons';
+import { Input, Select } from '@/components/ui';
 import type { LevelRow } from './gradeLevelRows';
 
 /**
@@ -17,7 +16,7 @@ export function GradeLevelRow({
     status,
     onChange,
     onMove,
-    onRemove,
+    action,
 }: {
     level: LevelRow;
     /** Its place in the whole order, 1 to n across every group. */
@@ -28,8 +27,11 @@ export function GradeLevelRow({
     status?: ReactNode;
     onChange: (level: LevelRow) => void;
     onMove: (targetKey: string) => void;
-    /** Left off for a saved level, which this screen never deletes. */
-    onRemove?: () => void;
+    /**
+     * What can be done to the row as a whole: removing one added here, or
+     * archiving a saved one, which this screen never deletes.
+     */
+    action: ReactNode;
 }) {
     const name = level.name.trim() === '' ? 'this grade level' : level.name;
 
@@ -59,20 +61,7 @@ export function GradeLevelRow({
                     </div>
                 )}
 
-                {onRemove && (
-                    <span className="shrink-0">
-                        <Button
-                            type="button"
-                            variant="ghost-destructive"
-                            size="sm"
-                            iconOnly
-                            aria-label={`Remove ${name}`}
-                            onClick={onRemove}
-                        >
-                            <TrashIcon />
-                        </Button>
-                    </span>
-                )}
+                <span className="shrink-0">{action}</span>
             </div>
 
             {status && <div className="mt-1.5 ps-8">{status}</div>}

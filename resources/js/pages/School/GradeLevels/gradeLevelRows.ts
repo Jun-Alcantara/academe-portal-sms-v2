@@ -1,6 +1,13 @@
 import { newRow, toPayload, toRows, type Row } from '../rows';
 import type { CategoryRow } from '../Setup/GradeLevelGroupDetail';
-import type { GroupProp } from './types';
+import type { ArchiveProps, GroupProp } from './types';
+
+/** How a saved row can be archived. Null for a row added here. */
+export interface ArchiveInfo {
+    url: string;
+    refusal: string | null;
+    attached: string[];
+}
 
 /** One grade level being edited. */
 export interface LevelRow extends Row {
@@ -9,6 +16,7 @@ export interface LevelRow extends Row {
      * here. Moving it to another group is what can make its terms change.
      */
     homeGroupKey: string | null;
+    archive: ArchiveInfo | null;
 }
 
 /** One group being edited, with the terms it was last saved against. */
@@ -16,6 +24,16 @@ export interface GroupRow extends CategoryRow {
     gradeLevels: LevelRow[];
     /** The set the running year started this group on, if there is one. */
     runningTermSetId: number | null;
+    archive: ArchiveInfo | null;
+    upcomingKeepsTerms: boolean;
+}
+
+/** Archive confirms are named by the saved id, which never changes. */
+export const levelArchiveId = (id: number) => `archive-level-${id}`;
+export const groupArchiveId = (id: number) => `archive-group-${id}`;
+
+function archiveInfo(row: ArchiveProps): ArchiveInfo {
+    return { url: row.archive_url, refusal: row.archive_refusal, attached: row.attached };
 }
 
 /** Groups as they came from the server, ready to edit. */
@@ -27,9 +45,12 @@ export function toGroupRows(groups: GroupProp[]): GroupRow[] {
             ...row,
             termSetId: group.term_set_id === null ? '' : String(group.term_set_id),
             runningTermSetId: group.running_term_set_id,
-            gradeLevels: toRows(group.grade_levels).map((level) => ({
+            archive: archiveInfo(group),
+            upcomingKeepsTerms: group.upcoming_keeps_terms,
+            gradeLevels: toRows(group.grade_levels).map((level, index) => ({
                 ...level,
                 homeGroupKey: row.key,
+                archive: archiveInfo(group.grade_levels[index]),
             })),
         };
     });
@@ -41,13 +62,15 @@ export function newGroupRow(): GroupRow {
         ...newRow(),
         termSetId: '',
         runningTermSetId: null,
-        gradeLevels: [{ ...newRow(), homeGroupKey: null }],
+        archive: null,
+        upcomingKeepsTerms: false,
+        gradeLevels: [newLevelRow()],
     };
 }
 
 /** A level added to a group that is already open. */
 export function newLevelRow(): LevelRow {
-    return { ...newRow(), homeGroupKey: null };
+    return { ...newRow(), homeGroupKey: null, archive: null };
 }
 
 /**

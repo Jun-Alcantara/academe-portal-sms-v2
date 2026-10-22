@@ -1,25 +1,19 @@
 import { Head } from '@inertiajs/react';
-import { MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { GradeOrderNote } from '../GradeOrderNote';
-import { replaceRow } from '../rows';
 import { SchoolShell } from '../SchoolShell';
 import { GradeLevelGroupList } from '../Setup/GradeLevelGroupList';
 import { StepActions } from '../Setup/StepActions';
-import { GradeLevelRows } from './GradeLevelRows';
-import {
-    canRemoveGroup,
-    errorsForGroup,
-    moveLevel,
-    newGroupRow,
-    numberLevels,
-} from './gradeLevelRows';
-import { GroupDetail } from './GroupDetail';
-import { TermSetChangeNote } from './TermSetChangeNote';
-import type { GroupProp, TermSetOption } from './types';
+import { ArchivedGradeLevels } from './ArchivedGradeLevels';
+import { newGroupRow } from './gradeLevelRows';
+import { OpenGroup } from './OpenGroup';
+import type { ArchivedGroupProp, ArchivedLevelProp, GroupProp, TermSetOption } from './types';
 import { useGradeLevelEditor } from './useGradeLevelEditor';
 
 interface Props {
     categories: GroupProp[];
+    archivedGroups: ArchivedGroupProp[];
+    archivedLevels: ArchivedLevelProp[];
     termSets: TermSetOption[];
     /** The last grade level in use, where students graduate. */
     graduatingGrade: string | null;
@@ -35,10 +29,14 @@ interface Props {
  * Laid out like the setup step: the groups down the left, the open one
  * beside it. A group can be added, renamed, reordered and put on other terms,
  * and its levels can be added, renamed and reordered. A level changes group
- * only through Move to. Nothing here removes anything that was saved.
+ * only through Move to. Nothing here deletes anything that was saved: a
+ * saved row is archived instead, and what is archived is listed below,
+ * apart, with a way back.
  */
 export default function GradeLevels({
     categories,
+    archivedGroups,
+    archivedLevels,
     termSets,
     graduatingGrade,
     runningYearName,
@@ -46,13 +44,9 @@ export default function GradeLevels({
     submitUrl,
     logoutUrl,
 }: Props) {
-    const { rows, setRows, selection, errors, processing, submit } = useGradeLevelEditor(
-        categories,
-        submitUrl,
-    );
-
+    const editor = useGradeLevelEditor(categories, submitUrl);
+    const { rows, setRows, selection, errors, processing, dirty } = editor;
     const selected = selection.selected;
-    const groupErrors = errorsForGroup(errors, selected ? rows.indexOf(selected) : -1);
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -70,10 +64,16 @@ export default function GradeLevels({
                     className="mt-6"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        submit();
+                        editor.submit();
                     }}
                 >
                     <GradeOrderNote graduatingGrade={graduatingGrade} />
+
+                    {errors.archive && (
+                        <div className="mt-4">
+                            <Alert tone="error" title={errors.archive} />
+                        </div>
+                    )}
 
                     <div className="mt-4">
                         <MasterDetail
@@ -93,45 +93,19 @@ export default function GradeLevels({
                                         Add a group to begin. The grade levels go inside it.
                                     </MasterDetailEmpty>
                                 ) : (
-                                    <GroupDetail
+                                    <OpenGroup
                                         /* Keyed, so the name field focuses itself on
                                            a group that was just added, and only on
                                            that one. */
                                         key={selected.key}
-                                        row={selected}
+                                        editor={editor}
+                                        group={selected}
                                         termSets={termSets}
-                                        errors={groupErrors}
-                                        autoFocusName={selected.key === selection.focusKey}
-                                        onChange={(next) => setRows(replaceRow(rows, next))}
-                                        onRemove={
-                                            canRemoveGroup(selected)
-                                                ? () => selection.remove(selected.key)
-                                                : undefined
-                                        }
-                                    >
-                                        <TermSetChangeNote
-                                            group={selected}
-                                            termSets={termSets}
-                                            runningYearName={runningYearName}
-                                            upcomingYearName={upcomingYearName}
-                                        />
-
-                                        <GradeLevelRows
-                                            group={selected}
-                                            groups={rows}
-                                            termSets={termSets}
-                                            numbers={numberLevels(rows)}
-                                            errors={groupErrors}
-                                            onChange={(gradeLevels) =>
-                                                setRows(
-                                                    replaceRow(rows, { ...selected, gradeLevels }),
-                                                )
-                                            }
-                                            onMove={(levelKey, targetKey) =>
-                                                setRows(moveLevel(rows, levelKey, targetKey))
-                                            }
-                                        />
-                                    </GroupDetail>
+                                        years={{
+                                            running: runningYearName,
+                                            upcoming: upcomingYearName,
+                                        }}
+                                    />
                                 )
                             }
                         />
@@ -143,6 +117,13 @@ export default function GradeLevels({
                         label="Save grade levels"
                     />
                 </form>
+
+                <ArchivedGradeLevels
+                    groups={archivedGroups}
+                    levels={archivedLevels}
+                    locked={dirty || processing}
+                    onRestore={editor.act}
+                />
             </div>
         </SchoolShell>
     );

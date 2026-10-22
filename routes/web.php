@@ -11,6 +11,7 @@ use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
+use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
@@ -207,6 +208,12 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
             Route::middleware('can:'.Permission::ManageGradeLevelsAndSections->value)->group(function () {
                 Route::get('grade-levels', [GradeLevelController::class, 'index'])->name('grade_levels');
                 Route::post('grade-levels', [GradeLevelController::class, 'save'])->name('grade_levels.save');
+
+                // Archived, never deleted: there is no address that removes one.
+                Route::post('grade-levels/levels/{gradeLevel}/archive', [GradeLevelArchiveController::class, 'archiveLevel'])->name('grade_levels.levels.archive');
+                Route::post('grade-levels/levels/{gradeLevel}/restore', [GradeLevelArchiveController::class, 'restoreLevel'])->name('grade_levels.levels.restore');
+                Route::post('grade-levels/groups/{levelCategory}/archive', [GradeLevelArchiveController::class, 'archiveGroup'])->name('grade_levels.groups.archive');
+                Route::post('grade-levels/groups/{levelCategory}/restore', [GradeLevelArchiveController::class, 'restoreGroup'])->name('grade_levels.groups.restore');
 
                 Route::get('sections', [SectionController::class, 'index'])->name('sections');
                 Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
