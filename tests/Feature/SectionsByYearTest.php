@@ -103,7 +103,7 @@ class SectionsByYearTest extends TestCase
      */
     private function save(School $school, User $user, SchoolYear $schoolYear, array $sections): TestResponse
     {
-        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $sections));
+        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $schoolYear->id, $sections));
     }
 
     public function test_the_screen_opens_on_the_running_year(): void
@@ -473,6 +473,7 @@ class SectionsByYearTest extends TestCase
 
         $this->actingAs($admin)->post($school->url("sections/{$running->id}"), [
             'grade_level_ids' => collect($page['gradeLevels'])->pluck('id')->all(),
+            'sections_version' => $page['sectionsVersion'],
             'sections' => $picture,
         ])->assertSessionHasErrors(['sections' => SyncSections::OUT_OF_DATE]);
 
@@ -522,5 +523,118 @@ class SectionsByYearTest extends TestCase
         ])->assertForbidden();
 
         $this->assertSame([], $this->namesIn($school, $running));
+    }
+
+    /**
+     * Two tabs of the Sections screen open on the same year. Each post
+     * carries the version of the sections its page was drawn from.
+     *
+     * @return array{0: string, 1: list<array<string, mixed>>}
+     */
+    private function drawPage(School $school, User $user, SchoolYear $schoolYear): array
+    {
+        $page = $this->actingAs($user)->get($school->url("sections?year={$schoolYear->id}"))->inertiaProps();
+
+        return [$page['sectionsVersion'], $page['sections']];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $sections
+     */
+    private function saveFrom(School $school, User $user, SchoolYear $schoolYear, string $version, array $sections): TestResponse
+    {
+        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), [
+            'grade_level_ids' => $this->within($school, fn () => $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all()),
+            'sections_version' => $version,
+            'sections' => $sections,
+        ]);
+    }
+
+    public function test_a_page_left_open_while_a_section_was_added_elsewhere_is_refused_and_keeps_that_section(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $this->section($school, $running, 'Grade 7', 'Rizal');
+        $grade7 = $this->level($school, 'Grade 7')->id;
+
+        [$firstVersion, $firstPicture] = $this->drawPage($school, $admin, $running);
+        [$secondVersion, $secondPicture] = $this->drawPage($school, $admin, $running);
+
+        // The second tab adds Mabini.
+        $this->saveFrom($school, $admin, $running, $secondVersion, [
+            ...$secondPicture,
+            ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Mabini'],
+        ])->assertSessionHasNoErrors();
+
+        // The first tab never saw Mabini, so its picture would remove it.
+        $firstPicture[0]['name'] = 'Bonifacio';
+
+        $this->saveFrom($school, $admin, $running, $firstVersion, $firstPicture)
+            ->assertSessionHasErrors(['sections' => SyncSections::OUT_OF_DATE]);
+
+        $this->assertSame(['Grade 7 / Rizal', 'Grade 7 / Mabini'], $this->namesIn($school, $running));
+
+        // Reloaded, the same change saves and Mabini stays.
+        [$version, $picture] = $this->drawPage($school, $admin, $running);
+        $picture[0]['name'] = 'Bonifacio';
+
+        $this->saveFrom($school, $admin, $running, $version, $picture)->assertSessionHasNoErrors();
+
+        $this->assertSame(['Grade 7 / Bonifacio', 'Grade 7 / Mabini'], $this->namesIn($school, $running));
+    }
+
+    public function test_a_page_left_open_while_a_section_was_renamed_or_given_an_adviser_elsewhere_is_refused(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $rizal = $this->section($school, $running, 'Grade 7', 'Rizal');
+        [$version, $picture] = $this->drawPage($school, $admin, $running);
+
+        $this->within($school, fn () => $rizal->update(['name' => 'Mabini']));
+
+        $this->saveFrom($school, $admin, $running, $version, $picture)
+            ->assertSessionHasErrors(['sections' => SyncSections::OUT_OF_DATE]);
+
+        [$version, $picture] = $this->drawPage($school, $admin, $running);
+
+        $this->within($school, fn () => $rizal->update(['adviser_id' => $admin->id]));
+
+        $this->saveFrom($school, $admin, $running, $version, $picture)
+            ->assertSessionHasErrors(['sections' => SyncSections::OUT_OF_DATE]);
+
+        $this->within($school, function () use ($rizal, $admin) {
+            $this->assertSame('Mabini', $rizal->fresh()->name);
+            $this->assertSame($admin->id, $rizal->fresh()->adviser_id);
+        });
+    }
+
+    public function test_a_save_that_does_not_say_which_sections_it_was_drawn_from_is_refused(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $this->section($school, $running, 'Grade 7', 'Rizal');
+
+        $this->actingAs($admin)->post($school->url("sections/{$running->id}"), [
+            'grade_level_ids' => $this->within($school, fn () => $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all()),
+            'sections' => [],
+        ])->assertSessionHasErrors('sections_version');
+
+        $this->assertSame(['Grade 7 / Rizal'], $this->namesIn($school, $running));
+    }
+
+    public function test_another_years_sections_changing_does_not_make_this_page_out_of_date(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $running = $this->runningYear($school);
+        $upcoming = $this->upcomingYear($school);
+        $this->section($school, $running, 'Grade 7', 'Rizal');
+        [$version, $picture] = $this->drawPage($school, $admin, $running);
+
+        $this->section($school, $upcoming, 'Grade 7', 'Mabini');
+        $picture[0]['name'] = 'Bonifacio';
+
+        $this->saveFrom($school, $admin, $running, $version, $picture)->assertSessionHasNoErrors();
+
+        $this->assertSame(['Grade 7 / Bonifacio'], $this->namesIn($school, $running));
     }
 }

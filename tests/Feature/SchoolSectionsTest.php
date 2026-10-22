@@ -60,10 +60,9 @@ class SchoolSectionsTest extends TestCase
      */
     private function saveOnScreen(School $school, User $user, array $sections): TestResponse
     {
-        return $this->actingAs($user)->post(
-            $school->url('sections/'.$this->within($school, fn () => $school->activeSchoolYear()->value('id'))),
-            $this->sectionsPayload($school, $sections),
-        );
+        $yearId = $this->within($school, fn () => $school->activeSchoolYear()->value('id'));
+
+        return $this->actingAs($user)->post($school->url("sections/{$yearId}"), $this->sectionsPayload($school, $yearId, $sections));
     }
 
     public function test_sections_can_be_added_under_each_grade_level(): void

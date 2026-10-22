@@ -45,8 +45,9 @@ class SaveSectionsRequest extends FormRequest
      * draws one in the editor, so a post that names it was not drawn by
      * the screen.
      *
-     * The screen also says which grade levels it was drawn with. Whether
-     * those are still the levels in use is checked in after().
+     * The screen also says which grade levels it was drawn with, and which
+     * version of the year's sections. Whether both are still current is
+     * checked in after().
      *
      * @return array<string, array<int, mixed>>
      */
@@ -59,6 +60,7 @@ class SaveSectionsRequest extends FormRequest
         return [
             'grade_level_ids' => ['present', 'array'],
             'grade_level_ids.*' => ['integer'],
+            'sections_version' => ['required', 'string'],
             'sections' => ['present', 'array'],
             'sections.*.id' => ['present', 'nullable', 'integer', 'distinct', Rule::in($sectionIds)],
             'sections.*.grade_level_id' => ['required', 'integer', Rule::in($levelIds)],
@@ -90,6 +92,18 @@ class SaveSectionsRequest extends FormRequest
                 }
 
                 if (! app(SyncSections::class)->isCurrent(app(CurrentSchool::class)->getOrFail(), $drawnWith)) {
+                    $validator->errors()->add('sections', SyncSections::OUT_OF_DATE);
+                }
+            },
+            /*
+             * A page left open while the year's sections were saved from
+             * somewhere else, such as a second tab, would undo that save:
+             * a section added there is missing here, so it would be removed.
+             */
+            function (Validator $validator) {
+                $drawnFrom = $this->input('sections_version');
+
+                if (is_string($drawnFrom) && $drawnFrom !== app(SyncSections::class)->version($this->schoolYear())) {
                     $validator->errors()->add('sections', SyncSections::OUT_OF_DATE);
                 }
             },
@@ -165,6 +179,7 @@ class SaveSectionsRequest extends FormRequest
             'sections.*.grade_level_id.in' => 'That grade level is no longer in use. Reload the page and make your change again.',
             'sections.*.id.in' => 'That section is no longer in this school year. Reload the page and make your change again.',
             'sections.*.id.distinct' => SyncSections::OUT_OF_DATE,
+            'sections_version.required' => SyncSections::OUT_OF_DATE,
         ];
     }
 

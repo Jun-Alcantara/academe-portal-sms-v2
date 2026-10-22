@@ -1,9 +1,12 @@
-import { Head } from '@inertiajs/react';
-import { Alert } from '@/components/ui';
-import { SchoolYearPicker, type SchoolYearOption } from './Fees/SchoolYearPicker';
-import { SchoolShell } from './SchoolShell';
-import { ClosedYear } from './Sections/ClosedYear';
-import { ReadOnlySections } from './Sections/ReadOnlySections';
+import { Head } from "@inertiajs/react";
+import { Alert } from "@/components/ui";
+import {
+    SchoolYearPicker,
+    type SchoolYearOption,
+} from "./Fees/SchoolYearPicker";
+import { SchoolShell } from "./SchoolShell";
+import { ClosedYear } from "./Sections/ClosedYear";
+import { ReadOnlySections } from "./Sections/ReadOnlySections";
 import type {
     AdviserOption,
     CopyOffer,
@@ -11,8 +14,8 @@ import type {
     LevelWithSections,
     SectionInput,
     ShownYear,
-} from './Sections/types';
-import { YearSectionsEditor } from './Sections/YearSectionsEditor';
+} from "./Sections/types";
+import { YearSectionsEditor } from "./Sections/YearSectionsEditor";
 
 interface Props {
     /** The year on screen, or null at a school with no school year yet. */
@@ -29,14 +32,17 @@ interface Props {
     advisers: AdviserOption[];
     /** The running year's sections, offered to an upcoming year that has none. */
     copyOffer: CopyOffer | null;
+    /** A fingerprint of the year's sections, sent back on save. Null with no year. */
+    sectionsVersion: string | null;
     saveUrl: string | null;
     logoutUrl: string;
 }
 
-const descriptions: Record<ShownYear['status'], (name: string) => string> = {
+const descriptions: Record<ShownYear["status"], (name: string) => string> = {
     active: (name) => `The sections running in ${name}.`,
     upcoming: (name) => `Get the sections of ${name} ready before it starts.`,
-    closed: (name) => `The sections ${name} had. A closed year is kept as it was.`,
+    closed: (name) =>
+        `The sections ${name} had. A closed year is kept as it was.`,
 };
 
 /**
@@ -55,10 +61,15 @@ export default function Sections({
     archivedSections,
     advisers,
     copyOffer,
+    sectionsVersion,
     saveUrl,
     logoutUrl,
 }: Props) {
-    const editable = schoolYear !== null && schoolYear.allowsChanges && saveUrl !== null;
+    const editable =
+        schoolYear !== null &&
+        schoolYear.allowsChanges &&
+        saveUrl !== null &&
+        sectionsVersion !== null;
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -67,24 +78,31 @@ export default function Sections({
             <div className="mx-auto max-w-3xl">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h1 className="text-foreground text-xl font-semibold">Sections</h1>
+                        <h1 className="text-foreground text-xl font-semibold">
+                            Sections
+                        </h1>
                         <p className="text-muted-foreground mt-1 text-sm">
                             {schoolYear === null
-                                ? 'The sections of each school year.'
-                                : descriptions[schoolYear.status](schoolYear.name)}
+                                ? "The sections of each school year."
+                                : descriptions[schoolYear.status](
+                                      schoolYear.name,
+                                  )}
                         </p>
                     </div>
 
                     {schoolYear !== null && (
-                        <SchoolYearPicker current={schoolYear} years={schoolYears} />
+                        <SchoolYearPicker
+                            current={schoolYear}
+                            years={schoolYears}
+                        />
                     )}
                 </div>
 
                 <div className="mt-6 space-y-6">
                     {schoolYear === null ? (
                         <Alert tone="info" title="No school year yet">
-                            Sections belong to a school year. Once one is set up, this is where you
-                            add them.
+                            Sections belong to a school year. Once one is set
+                            up, this is where you add them.
                         </Alert>
                     ) : editable ? (
                         /* Keyed by year, so switching years never carries edits across. */
@@ -96,6 +114,7 @@ export default function Sections({
                             advisers={advisers}
                             saveUrl={saveUrl}
                             copyOffer={copyOffer}
+                            sectionsVersion={sectionsVersion}
                         />
                     ) : (
                         <ClosedYear
@@ -111,11 +130,15 @@ export default function Sections({
                                 Archived grade levels
                             </h2>
                             <p className="text-muted-foreground mt-1 mb-3 text-sm">
-                                These grade levels are archived, so their sections in{' '}
-                                {schoolYear.name} are kept exactly as they were. Restore a grade
-                                level on the Grade levels screen to change its sections again.
+                                These grade levels are archived, so their
+                                sections in {schoolYear.name} are kept exactly
+                                as they were. Restore a grade level on the Grade
+                                levels screen to change its sections again.
                             </p>
-                            <ReadOnlySections levels={archivedSections} archived />
+                            <ReadOnlySections
+                                levels={archivedSections}
+                                archived
+                            />
                         </section>
                     )}
                 </div>

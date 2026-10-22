@@ -30,6 +30,12 @@ use Illuminate\Validation\ValidationException;
  * refused as out of date. The setup step does not say: nothing can be
  * archived or restored until setup is over.
  *
+ * The same goes for a page left open while the year's sections changed
+ * elsewhere, say in a second tab. Its picture would remove a section added
+ * there, or undo a rename or an adviser picked there. So the screen also
+ * sends the version of the sections it was drawn from, and a picture drawn
+ * from any other version is refused as out of date.
+ *
  * An adviser is written only when a row carries the adviser_id key. The
  * setup step never sends one, so its sections keep whatever they had.
  */
@@ -40,13 +46,14 @@ class SyncSections
     /**
      * @param  list<array{id: int|null, grade_level_id: int, name: string, adviser_id?: int|null}>  $sections
      * @param  array<int, mixed>|null  $drawnWith  the grade level ids the page was drawn with, or null from the setup step
+     * @param  string|null  $drawnFrom  the version of the sections the page was drawn from, or null from the setup step
      *
      * @throws ValidationException when the picture is out of date, or the database still finds two sections of one level sharing a name
      */
-    public function sync(School $school, SchoolYear $schoolYear, array $sections, ?array $drawnWith = null): void
+    public function sync(School $school, SchoolYear $schoolYear, array $sections, ?array $drawnWith = null, ?string $drawnFrom = null): void
     {
         try {
-            DB::transaction(fn () => $this->write($school, $schoolYear, $sections, $drawnWith));
+            DB::transaction(fn () => $this->write($school, $schoolYear, $sections, $drawnWith, $drawnFrom));
         } catch (UniqueConstraintViolationException) {
             /*
              * The requests already refuse a repeated name, compared the way
@@ -75,6 +82,29 @@ class SyncSections
     }
 
     /**
+     * A short fingerprint of every section the year has now: which ones,
+     * under which grade level, by what name, with which adviser. Any change
+     * to any of them gives a different version.
+     *
+     * Sections under archived levels count too. They cannot change, and
+     * leaving them in means restoring a level does not change the version,
+     * so a page redrawn after that refusal can still be saved.
+     */
+    public function version(SchoolYear $schoolYear): string
+    {
+        $rows = $schoolYear->sections()->orderBy('id')
+            ->get(['id', 'grade_level_id', 'name', 'adviser_id'])
+            ->map(fn (Section $section) => [
+                (int) $section->id,
+                (int) $section->grade_level_id,
+                $section->name,
+                $section->adviser_id === null ? null : (int) $section->adviser_id,
+            ]);
+
+        return sha1(json_encode($rows->all()));
+    }
+
+    /**
      * Looked up through the school, so a grade level belonging to another
      * school is never counted.
      *
@@ -100,7 +130,7 @@ class SyncSections
      * @param  list<array{id: int|null, grade_level_id: int, name: string, adviser_id?: int|null}>  $sections
      * @param  array<int, mixed>|null  $drawnWith
      */
-    private function write(School $school, SchoolYear $schoolYear, array $sections, ?array $drawnWith): void
+    private function write(School $school, SchoolYear $schoolYear, array $sections, ?array $drawnWith, ?string $drawnFrom): void
     {
         /*
          * The lock every archive and restore of a grade level takes (see
@@ -118,6 +148,11 @@ class SyncSections
         abort_unless($year->allowsChanges(), 403, 'A closed school year cannot be changed.');
 
         if ($drawnWith !== null && ! $this->isCurrent($school, $drawnWith)) {
+            throw ValidationException::withMessages(['sections' => self::OUT_OF_DATE]);
+        }
+
+        // Asked again here, under the year's lock, for a save from another tab landing in between.
+        if ($drawnFrom !== null && $drawnFrom !== $this->version($year)) {
             throw ValidationException::withMessages(['sections' => self::OUT_OF_DATE]);
         }
 

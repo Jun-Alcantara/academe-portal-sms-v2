@@ -186,7 +186,7 @@ class GradeLevelManagementTest extends TestCase
 
         $this->actingAs($admin)->post(
             $school->url("sections/{$yearId}"),
-            $this->sectionsPayload($school, [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']]),
+            $this->sectionsPayload($school, $yearId, [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']]),
         )->assertSessionHasNoErrors();
 
         $priceList = $this->within($school, fn () => FeeSchedule::factory()->create([
@@ -216,9 +216,11 @@ class GradeLevelManagementTest extends TestCase
         [$school, $admin] = $this->openSchool();
         $grade10 = $this->level($school, 'Grade 10');
 
+        $yearId = $this->within($school, fn () => $school->activeSchoolYear()->value('id'));
+
         $this->actingAs($admin)->post(
-            $school->url('sections/'.$this->within($school, fn () => $school->activeSchoolYear()->value('id'))),
-            $this->sectionsPayload($school, [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']]),
+            $school->url("sections/{$yearId}"),
+            $this->sectionsPayload($school, $yearId, [['id' => null, 'grade_level_id' => $grade10->id, 'name' => 'Rizal']]),
         )->assertSessionHasNoErrors();
 
         $priceList = $this->within($school, fn () => FeeSchedule::factory()->create([

@@ -73,7 +73,7 @@ class SectionAdvisersTest extends TestCase
      */
     private function save(School $school, User $user, SchoolYear $schoolYear, array $sections): TestResponse
     {
-        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $sections));
+        return $this->actingAs($user)->post($school->url("sections/{$schoolYear->id}"), $this->sectionsPayload($school, $schoolYear->id, $sections));
     }
 
     private function adviserOf(School $school, Section $section): ?int

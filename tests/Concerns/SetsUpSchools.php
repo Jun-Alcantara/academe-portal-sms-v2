@@ -6,6 +6,7 @@ use App\Enums\SetupStep;
 use App\Models\School;
 use App\Models\SetupTemplate;
 use App\Models\User;
+use App\Setup\SyncSections;
 use App\Staff\SchoolRoles;
 use App\Tenancy\CurrentSchool;
 use Database\Seeders\SetupTemplateSeeder;
@@ -167,17 +168,21 @@ trait SetsUpSchools
 
     /**
      * A year's sections as the Sections screen posts them, drawn with the
-     * grade levels in use now.
+     * grade levels in use now and the year's sections as they are now.
      *
      * @param  list<array<string, mixed>>  $sections
-     * @return array{grade_level_ids: list<int>, sections: list<array<string, mixed>>}
+     * @return array{grade_level_ids: list<int>, sections_version: string, sections: list<array<string, mixed>>}
      */
-    private function sectionsPayload(School $school, array $sections): array
+    private function sectionsPayload(School $school, int $schoolYearId, array $sections): array
     {
-        return [
-            'grade_level_ids' => $this->within($school, fn () => $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all()),
+        return $this->within($school, fn () => [
+            'grade_level_ids' => $school->gradeLevels()->inUse()->pluck('grade_levels.id')->all(),
+            // A year of another school has no version here; such a post is meant to find nothing.
+            'sections_version' => ($year = $school->schoolYears()->find($schoolYearId)) === null
+                ? 'not-this-school'
+                : app(SyncSections::class)->version($year),
             'sections' => $sections,
-        ];
+        ]);
     }
 
     /** A school year covering every term the school actually uses. */

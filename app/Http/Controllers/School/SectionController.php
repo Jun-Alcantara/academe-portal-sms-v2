@@ -93,6 +93,9 @@ class SectionController extends Controller
             // Only an empty upcoming year is offered the running year's sections.
             'copyOffer' => CopyOffer::for($school, $schoolYear),
 
+            // Sent back on save, so a page left open while the sections changed elsewhere is refused.
+            'sectionsVersion' => $schoolYear === null ? null : $this->sync->version($schoolYear),
+
             'saveUrl' => $schoolYear === null ? null : route('school.sections.update', $schoolYear),
             'logoutUrl' => route('school.logout'),
         ]);
@@ -105,6 +108,7 @@ class SectionController extends Controller
             $schoolYear,
             $request->validated('sections'),
             $request->validated('grade_level_ids'),
+            $request->validated('sections_version'),
         );
 
         return back()->with('status', "Your sections for {$schoolYear->name} have been saved.");

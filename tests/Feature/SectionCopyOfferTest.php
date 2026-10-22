@@ -186,7 +186,7 @@ class SectionCopyOfferTest extends TestCase
 
         // The screen sends the ticked copy and a new one, and drops the unticked row.
         $this->actingAs($admin)
-            ->post($school->url("sections/{$upcoming->id}"), $this->sectionsPayload($school, [
+            ->post($school->url("sections/{$upcoming->id}"), $this->sectionsPayload($school, $upcoming->id, [
                 ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Rizal', 'adviser_id' => $teacher->id],
                 ['id' => null, 'grade_level_id' => $grade7, 'name' => 'Mabini', 'adviser_id' => null],
             ]))
