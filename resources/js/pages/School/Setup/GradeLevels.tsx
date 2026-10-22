@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { GradeOrderNote } from '../GradeOrderNote';
 import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
 import { GradeLevelGroupList } from './GradeLevelGroupList';
 import { newRow, replaceRow, toPayload, toRows } from '../rows';
@@ -64,11 +65,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                     submit();
                 }}
             >
-                <Alert tone="info" title="Lowest at the top">
-                    The order of the groups, and of the levels inside them, is how the system
-                    works out a student&rsquo;s next grade level, across groups as well as
-                    within one. The very last level is where they graduate.
-                </Alert>
+                <GradeOrderNote />
 
                 <div className="mt-4">
                     <MasterDetail

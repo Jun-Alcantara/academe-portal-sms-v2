@@ -11,6 +11,7 @@ use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
+use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
@@ -195,11 +196,18 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
             Route::get('/', SchoolDashboardController::class)->name('dashboard');
 
             /*
-             * Sections outside the wizard. The sections step can be skipped,
-             * so without this a school that skipped it would have no way to
-             * ever add one.
+             * Grade levels and sections outside the wizard. Without these a
+             * school could never fix its grade order once setup was over,
+             * and one that skipped the sections step could never add one.
+             *
+             * Saving grade levels never removes anything. Archiving is an
+             * address of its own, for the same reason removing a fee item
+             * is: only the server may say what still relies on a row.
              */
             Route::middleware('can:'.Permission::ManageGradeLevelsAndSections->value)->group(function () {
+                Route::get('grade-levels', [GradeLevelController::class, 'index'])->name('grade_levels');
+                Route::post('grade-levels', [GradeLevelController::class, 'save'])->name('grade_levels.save');
+
                 Route::get('sections', [SectionController::class, 'index'])->name('sections');
                 Route::post('sections', [SectionController::class, 'update'])->name('sections.update');
             });

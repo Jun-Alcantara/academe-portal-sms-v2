@@ -26,7 +26,16 @@ export interface CurrentSchool {
 
 /** One menu entry. The address is built from a named route on the server. */
 export interface SchoolMenuItem {
-    key: 'dashboard' | 'school_years' | 'sections' | 'fees.items' | 'fees.plans' | 'fees.schedule' | 'staff' | 'roles';
+    key:
+        | 'dashboard'
+        | 'school_years'
+        | 'grade_levels'
+        | 'sections'
+        | 'fees.items'
+        | 'fees.plans'
+        | 'fees.schedule'
+        | 'staff'
+        | 'roles';
     href: string;
 }
 
