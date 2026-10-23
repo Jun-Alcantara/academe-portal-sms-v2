@@ -1,4 +1,4 @@
-import { Button, Modal } from "@/components/ui";
+import { Button, Modal } from '@/components/ui';
 
 export interface RemovedLevel {
     name: string;
@@ -29,11 +29,7 @@ export function RemovedLevelsConfirm({
                     <Button variant="secondary" data-hs-overlay={`#${id}`}>
                         Keep editing
                     </Button>
-                    <Button
-                        variant="destructive"
-                        data-hs-overlay={`#${id}`}
-                        onClick={onConfirm}
-                    >
+                    <Button variant="destructive" data-hs-overlay={`#${id}`} onClick={onConfirm}>
                         Delete and continue
                     </Button>
                 </>
@@ -42,8 +38,8 @@ export function RemovedLevelsConfirm({
             <ul className="list-disc space-y-0.5 ps-5">
                 {levels.map((level) => (
                     <li key={level.name}>
-                        {level.name}: {level.sections}{" "}
-                        {level.sections === 1 ? "section" : "sections"}
+                        {level.name}: {level.sections}{' '}
+                        {level.sections === 1 ? 'section' : 'sections'}
                     </li>
                 ))}
             </ul>
