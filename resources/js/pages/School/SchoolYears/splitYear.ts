@@ -38,3 +38,31 @@ export function splitYear(
         ends_on: toIso(first + Math.floor(((index + 1) * length) / count) - 1),
     }));
 }
+
+/**
+ * Every term redrawn for a new span of the year, each set of terms divided
+ * evenly on its own. Terms in no set given here are left as they are.
+ *
+ * Terms are redrawn rather than kept, because ones left from the old span
+ * would sit partly outside the new one.
+ */
+export function splitTerms<Term extends { term_id: number }>(
+    termSets: { terms: { term_id: number }[] }[],
+    terms: Term[],
+    startsOn: string,
+    endsOn: string,
+): Term[] {
+    const split = new Map(
+        termSets.flatMap((set) => {
+            const spans = splitYear(startsOn, endsOn, set.terms.length);
+
+            return set.terms.map((term, index) => [term.term_id, spans[index]] as const);
+        }),
+    );
+
+    return terms.map((term) => {
+        const span = split.get(term.term_id);
+
+        return span ? { ...term, ...span } : term;
+    });
+}
