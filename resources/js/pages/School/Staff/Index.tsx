@@ -1,11 +1,15 @@
 import { Head, router } from '@inertiajs/react';
-import { Avatar, Badge, Button, Table, type Column } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { Avatar, Badge, Button, SearchInput, Table, type Column } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { StaffStatusBadge } from './StaffStatusBadge';
 import type { StaffRow } from './types';
 
 interface IndexProps {
     staff: StaffRow[];
+    /** What the list is narrowed to, as the server understood it. */
+    search: string;
+    listUrl: string;
     inviteUrl: string;
     logoutUrl: string;
 }
@@ -15,7 +19,31 @@ interface IndexProps {
  * in. Nobody is ever removed from this list. A deactivated account stays,
  * because its name is on everything it did.
  */
-export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {
+export default function Index({ staff, search, listUrl, inviteUrl, logoutUrl }: IndexProps) {
+    const [typed, setTyped] = useState(search);
+
+    /*
+     * Asked of the server once typing pauses, not on every key, and only the
+     * list is reloaded, so the box keeps its focus and the page holds still.
+     */
+    useEffect(() => {
+        if (typed.trim() === search) {
+            return;
+        }
+
+        const timer = setTimeout(
+            () =>
+                router.get(listUrl, typed.trim() ? { search: typed.trim() } : {}, {
+                    only: ['staff', 'search'],
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                }),
+            300,
+        );
+
+        return () => clearTimeout(timer);
+    }, [typed, search, listUrl]);
 
     const columns: Column<StaffRow>[] = [
         {
@@ -76,10 +104,18 @@ export default function Index({ staff, inviteUrl, logoutUrl }: IndexProps) {
 
             <div className="mt-6">
                 <Table
+                    toolbar={
+                        <SearchInput
+                            aria-label="Search staff"
+                            placeholder="Search by name or email"
+                            value={typed}
+                            onChange={(event) => setTyped(event.target.value)}
+                        />
+                    }
                     columns={columns}
                     rows={staff}
                     rowKey={(person) => String(person.id)}
-                    empty="Nobody has been invited yet."
+                    empty={search ? 'Nobody matches that.' : 'Nobody has been invited yet.'}
                 />
             </div>
         </SchoolShell>

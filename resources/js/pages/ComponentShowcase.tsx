@@ -26,9 +26,11 @@ import {
     FileInput,
     FilterBar,
     ImagePicker,
+    ImageUpload,
     FileAttach,
     type AttachedFile,
     Input,
+    SearchInput,
     MasterDetail,
     MasterDetailEmpty,
     MasterDetailPane,
@@ -269,6 +271,7 @@ export default function ComponentShowcase() {
     usePrelineInit();
 
     const [page, setPage] = useState(1);
+    const [newLogo, setNewLogo] = useState<File | null>(null);
     const [attached, setAttached] = useState<AttachedFile | null>(null);
     const [levels, setLevels] = useState(DEMO_LEVELS);
     const [termSet, setTermSet] = useState(DEMO_TERM_SETS[0].name);
@@ -513,6 +516,32 @@ export default function ComponentShowcase() {
                                         help="Created on approval."
                                     >
                                         <Input id="f-number" disabled defaultValue="SJ-2026-0001" />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="Field, side layout"
+                                note="label in a column on the left, for a short form in a narrow card. Stacks on a phone"
+                            >
+                                <div className="space-y-4">
+                                    <Field
+                                        label="School name"
+                                        htmlFor="f-side-name"
+                                        layout="side"
+                                        required
+                                    >
+                                        <Input id="f-side-name" placeholder="San Jose Academy" />
+                                    </Field>
+
+                                    <Field
+                                        label="School prefix"
+                                        htmlFor="f-side-prefix"
+                                        layout="side"
+                                        error="That prefix is already used by another school."
+                                        required
+                                    >
+                                        <Input id="f-side-prefix" hasError defaultValue="SJ" />
                                     </Field>
                                 </div>
                             </Specimen>
@@ -799,6 +828,40 @@ export default function ComponentShowcase() {
                             </Specimen>
 
                             <Specimen
+                                name="ImageUpload"
+                                note="for a picture that does not exist yet, such as a new school's logo. Empty, then filled with what was chosen"
+                            >
+                                <Field
+                                    label="Logo"
+                                    htmlFor="showcase-new-logo"
+                                    help="PNG or JPG, up to 3 MB."
+                                >
+                                    <ImageUpload
+                                        id="showcase-new-logo"
+                                        file={newLogo}
+                                        label="A school's logo"
+                                        onChange={setNewLogo}
+                                    />
+                                </Field>
+                            </Specimen>
+
+                            <Specimen name="ImageUpload" note="refused">
+                                <Field
+                                    label="Logo"
+                                    htmlFor="showcase-new-logo-error"
+                                    error="The logo is required."
+                                >
+                                    <ImageUpload
+                                        id="showcase-new-logo-error"
+                                        file={null}
+                                        label="A school's logo"
+                                        hasError
+                                        onChange={() => {}}
+                                    />
+                                </Field>
+                            </Specimen>
+
+                            <Specimen
                                 name="FileAttach"
                                 note="one document, such as a birth certificate: empty, then the file's name and size with Replace and Remove. Choose a file to see it"
                             >
@@ -875,36 +938,38 @@ export default function ComponentShowcase() {
                             description="How rows of records are shown, narrowed down and paged through."
                         >
                             <Specimen
-                                name="FilterBar + Table + Pagination"
-                                note="type in Search. Only the rows reload, everything around them holds still"
+                                name="Table with a FilterBar + Pagination"
+                                note="search and filters sit inside the table's card. Type in Search: only the rows reload, everything around them holds still"
                             >
-                                <FilterBar>
-                                    <Field label="Search" htmlFor="t-search">
-                                        <Input
-                                            id="t-search"
-                                            value={search}
-                                            onChange={(event) => setSearch(event.target.value)}
-                                            placeholder="Try: grade 9, maria, overdue"
-                                        />
-                                    </Field>
-                                    <Field label="Status" htmlFor="t-status">
-                                        <Select
-                                            id="t-status"
-                                            defaultValue=""
-                                            placeholder="Any status"
-                                            options={[
-                                                { value: 'enrolled', label: 'Enrolled' },
-                                                { value: 'pending', label: 'Pending' },
-                                                { value: 'overdue', label: 'Overdue' },
-                                            ]}
-                                        />
-                                    </Field>
-                                    <Button variant="secondary" onClick={() => setSearch('')}>
-                                        Clear
-                                    </Button>
-                                </FilterBar>
-
                                 <Table
+                                    toolbar={
+                                        <FilterBar>
+                                            <SearchInput
+                                                aria-label="Search students"
+                                                value={search}
+                                                onChange={(event) => setSearch(event.target.value)}
+                                                placeholder="Try: grade 9, maria, overdue"
+                                            />
+                                            <div className="w-44">
+                                                <Select
+                                                    aria-label="Status"
+                                                    defaultValue=""
+                                                    placeholder="Any status"
+                                                    options={[
+                                                        { value: 'enrolled', label: 'Enrolled' },
+                                                        { value: 'pending', label: 'Pending' },
+                                                        { value: 'overdue', label: 'Overdue' },
+                                                    ]}
+                                                />
+                                            </div>
+                                            <Button
+                                                variant="secondary"
+                                                onClick={() => setSearch('')}
+                                            >
+                                                Clear
+                                            </Button>
+                                        </FilterBar>
+                                    }
                                     columns={COLUMNS}
                                     rows={rows}
                                     rowKey={(row) => row.id}

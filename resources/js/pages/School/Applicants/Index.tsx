@@ -47,18 +47,17 @@ export default function Index(props: Props) {
             </p>
 
             <div className="mt-6">
-                <ApplicantFilters
-                    search={search}
-                    year={props.filters.year}
-                    schoolYears={props.schoolYears}
-                    onSearchChange={setSearch}
-                    onSearch={() => visit({ search })}
-                    onYearChange={(year) => visit({ year })}
-                />
-            </div>
-
-            <div className="mt-4">
                 <Table
+                    toolbar={
+                        <ApplicantFilters
+                            search={search}
+                            year={props.filters.year}
+                            schoolYears={props.schoolYears}
+                            onSearchChange={setSearch}
+                            onSearch={() => visit({ search })}
+                            onYearChange={(year) => visit({ year })}
+                        />
+                    }
                     columns={columns}
                     rows={props.applications}
                     rowKey={(row) => String(row.id)}

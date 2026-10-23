@@ -14,6 +14,7 @@ use App\Staff\StaffPresenter;
 use App\Staff\StaffRules;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
@@ -34,10 +35,13 @@ class StaffController extends Controller
         private StaffPresenter $presenter,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $search = trim($request->string('search')->toString());
+
         $staff = app(CurrentSchool::class)->getOrFail()
             ->users()
+            ->when($search !== '', fn ($query) => $query->matching($search))
             ->with('roles')
             ->withExists(['invites as has_live_invite' => fn ($query) => $query->outstanding()])
             ->orderBy('name')
@@ -46,6 +50,8 @@ class StaffController extends Controller
 
         return Inertia::render('School/Staff/Index', [
             'staff' => $staff,
+            'search' => $search,
+            'listUrl' => route('school.staff'),
             'inviteUrl' => route('school.staff.create'),
             'logoutUrl' => route('school.logout'),
         ]);

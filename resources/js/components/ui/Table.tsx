@@ -19,6 +19,8 @@ interface TableProps<Row> {
     loadingLabel?: string;
     /** Shown in place of the rows when there are none. */
     empty?: ReactNode;
+    /** Search and filters, drawn inside the card above the table. Usually a FilterBar. */
+    toolbar?: ReactNode;
 }
 
 /** A table of rows with headings. Handles its own empty and loading states. */
@@ -29,67 +31,79 @@ export function Table<Row>({
     loading,
     loadingLabel = 'Loading…',
     empty,
+    toolbar,
 }: TableProps<Row>) {
     return (
-        <div className="ring-card-line overflow-x-auto rounded-xl ring-1">
-            <table className="min-w-full">
-                <thead className="bg-primary">
-                    <tr>
-                        {columns.map((column) => (
-                            <th
-                                key={column.key}
-                                scope="col"
-                                className={`text-primary-foreground px-4 py-2.5 text-xs font-semibold tracking-wide uppercase ${
-                                    column.numeric ? 'text-end' : 'text-start'
-                                }`}
-                            >
-                                {column.header}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-
-                <tbody className="divide-table-line bg-card divide-y">
-                    {loading ? (
-                        <SkeletonRows columns={columns.length} label={loadingLabel} />
-                    ) : rows.length === 0 ? (
-                        <tr>
-                            <td colSpan={columns.length} className="px-4 py-10 text-center">
-                                <p className="text-muted-foreground text-sm">
-                                    {empty ?? 'Nothing to show yet.'}
-                                </p>
-                            </td>
+        /* The card is the container; the table inside it is open at the
+           sides and square, closed only by a line above and below. */
+        <div className="bg-card ring-card-line rounded-2xl p-5 shadow-xs ring-1">
+            {toolbar && <div className="mb-4">{toolbar}</div>}
+            <div className="border-table-line overflow-x-auto border-y">
+                <table className="min-w-full">
+                    {/* Quiet headings and a line between every column, so the
+                    eye runs along a row and down a column without the
+                    heading band competing with the data. */}
+                    <thead className="bg-card border-table-line border-b">
+                        <tr className="divide-table-line divide-x">
+                            {columns.map((column) => (
+                                <th
+                                    key={column.key}
+                                    scope="col"
+                                    className={`text-muted-foreground px-4 py-3 text-sm font-normal whitespace-nowrap ${
+                                        column.numeric ? 'text-end' : 'text-start'
+                                    }`}
+                                >
+                                    {column.header}
+                                </th>
+                            ))}
                         </tr>
-                    ) : (
-                        rows.map((row) => (
-                            <tr key={rowKey(row)} className="hover:bg-muted-hover transition-colors">
-                                {columns.map((column) => (
-                                    <td
-                                        key={column.key}
-                                        className={`text-foreground px-4 py-3 text-sm ${
-                                            column.numeric ? 'text-end tabular-nums' : 'text-start'
-                                        }`}
-                                    >
-                                        {column.cell(row)}
-                                    </td>
-                                ))}
+                    </thead>
+
+                    <tbody className="divide-table-line bg-card divide-y">
+                        {loading ? (
+                            <SkeletonRows columns={columns.length} label={loadingLabel} />
+                        ) : rows.length === 0 ? (
+                            <tr>
+                                <td colSpan={columns.length} className="px-4 py-10 text-center">
+                                    <p className="text-muted-foreground text-sm">
+                                        {empty ?? 'Nothing to show yet.'}
+                                    </p>
+                                </td>
                             </tr>
-                        ))
-                    )}
-                </tbody>
-            </table>
+                        ) : (
+                            rows.map((row) => (
+                                <tr
+                                    key={rowKey(row)}
+                                    className="divide-table-line hover:bg-muted-hover divide-x transition-colors"
+                                >
+                                    {columns.map((column) => (
+                                        <td
+                                            key={column.key}
+                                            className={`text-foreground px-4 py-4 text-sm ${
+                                                column.numeric
+                                                    ? 'text-end tabular-nums'
+                                                    : 'text-start'
+                                            }`}
+                                        >
+                                            {column.cell(row)}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))
+                        )}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }
 
-
-/** The row of controls that sits above a table and narrows what it shows. */
+/**
+ * The row of controls that narrows what a table shows. Passed to the table as
+ * its `toolbar`, so it sits inside the same card rather than in a box of its own.
+ */
 export function FilterBar({ children }: { children: ReactNode }) {
-    return (
-        <div className="bg-card ring-card-line mb-3 flex flex-wrap items-end gap-3 rounded-xl p-3 ring-1">
-            {children}
-        </div>
-    );
+    return <div className="flex flex-wrap items-center gap-3">{children}</div>;
 }
 
 /**
@@ -102,9 +116,9 @@ function SkeletonRows({ columns, label }: { columns: number; label: string }) {
     return (
         <>
             {[0, 1, 2].map((row) => (
-                <tr key={row}>
+                <tr key={row} className="divide-table-line divide-x">
                     {Array.from({ length: columns }).map((_, cell) => (
-                        <td key={cell} className="px-4 py-3">
+                        <td key={cell} className="px-4 py-4">
                             {/* The text colour at low opacity, so the bars are
                                 dark on a light card and light on a dark one.
                                 `bg-muted` resolves to the same colour as the

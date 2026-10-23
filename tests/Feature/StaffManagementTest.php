@@ -82,6 +82,33 @@ class StaffManagementTest extends TestCase
                 }));
     }
 
+    public function test_the_staff_list_can_be_searched_by_name_or_email_in_any_word_order(): void
+    {
+        $this->person($this->school, ['Cashier'], ['name' => 'Juan Dela Cruz', 'email' => 'juan@school.test']);
+        $this->person($this->school, ['Registrar'], ['name' => 'Maria Santos', 'email' => 'registrar@school.test']);
+
+        $names = fn (string $search) => collect(
+            $this->actingAs($this->admin)
+                ->get($this->school->url('staff?search='.urlencode($search)))
+                ->assertOk()
+                ->inertiaProps('staff'),
+        )->pluck('name')->all();
+
+        $this->assertSame(['Juan Dela Cruz'], $names('cruz juan'));
+        $this->assertSame(['Maria Santos'], $names('registrar@'));
+        $this->assertSame([], $names('nobody'));
+    }
+
+    public function test_a_search_never_reaches_another_schools_staff(): void
+    {
+        $other = $this->openSchool('other');
+        $this->person($other, [School::ADMIN_ROLE], ['name' => 'Elsewhere Person']);
+
+        $this->actingAs($this->admin)->get($this->school->url('staff?search=Elsewhere'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('staff', 0)->where('search', 'Elsewhere'));
+    }
+
     public function test_changing_roles_is_recorded_with_before_and_after(): void
     {
         $ana = $this->person($this->school, ['Cashier']);

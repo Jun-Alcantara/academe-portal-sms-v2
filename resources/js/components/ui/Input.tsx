@@ -10,6 +10,32 @@ export function Input({ hasError, ...rest }: InputProps) {
     return <input className={singleLineClasses(hasError)} {...rest} />;
 }
 
+/**
+ * A search box: filled, with a magnifying glass, and no label of its own, so
+ * pass `aria-label`. Grows to fill the row it sits in.
+ */
+export function SearchInput({ hasError, ...rest }: Omit<InputProps, 'type'>) {
+    return (
+        <div className="relative max-w-xl min-w-0 grow basis-64">
+            <svg
+                className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input type="search" className={`${singleLineClasses(hasError)} ps-9`} {...rest} />
+        </div>
+    );
+}
+
 /** A date. Uses the browser's own date picker, so no extra library is needed. */
 export function DateInput({ hasError, ...rest }: InputProps) {
     return <input type="date" className={singleLineClasses(hasError)} {...rest} />;
