@@ -4,6 +4,10 @@ use App\Enums\Permission;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
+use App\Http\Controllers\Admission\OnlineAdmissionController;
+use App\Http\Controllers\Admission\PlaceController;
+use App\Http\Controllers\School\AdmissionController;
+use App\Http\Controllers\School\ApplicantController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
 use App\Http\Controllers\School\Fees\DueDateController;
@@ -29,6 +33,7 @@ use App\Http\Controllers\School\Staff\StaffAccessController;
 use App\Http\Controllers\School\Staff\StaffAvatarController;
 use App\Http\Controllers\School\Staff\StaffController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
+use App\Http\Middleware\EnsureSchoolIsOpen;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
 use App\Http\Middleware\EnsureUserBelongsToSchool;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
@@ -130,6 +135,22 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         // signed in should be doing.
         Route::get('invite/{token}', [InvitationController::class, 'show'])->name('invitation');
         Route::post('invite/{token}', [InvitationController::class, 'store'])->name('invitation.store');
+    });
+
+    /*
+     * The public admission form. No sign-in, and not "guest" either: a
+     * staff member checking their own school's form must see what parents
+     * see. Dark until the school has finished setup.
+     *
+     * Sending is limited per hour from one place (see AppServiceProvider),
+     * and the address lists are limited per minute, since both are open to
+     * anyone on the internet.
+     */
+    Route::middleware(EnsureSchoolIsOpen::class)->prefix('online-admission')->name('admission')->group(function () {
+        Route::get('/', [OnlineAdmissionController::class, 'show']);
+        Route::post('/', [OnlineAdmissionController::class, 'store'])->middleware('throttle:admission')->name('.submit');
+        Route::get('received', [OnlineAdmissionController::class, 'received'])->name('.received');
+        Route::get('places', PlaceController::class)->middleware('throttle:120,1')->name('.places');
     });
 
     Route::middleware([
@@ -310,6 +331,25 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::post('plans/due-dates', [DueDateController::class, 'update'])->name('due_dates.save');
                     Route::post('plans/due-dates/copy', [DueDateController::class, 'copy'])->name('due_dates.copy');
                 });
+
+            /*
+             * Admission from the school's side. Which years take
+             * applications and how the form behaves is one permission;
+             * reading what came in is another, because a registrar who
+             * reviews applicants need not be able to close admission.
+             */
+            Route::middleware('can:'.Permission::ManageAdmissionForm->value)
+                ->prefix('admission')
+                ->name('admission.settings')
+                ->group(function () {
+                    Route::get('/', [AdmissionController::class, 'index']);
+                    Route::post('/', [AdmissionController::class, 'save'])->name('.save');
+                    Route::post('years/{schoolYear}', [AdmissionController::class, 'switch'])->name('.year');
+                });
+
+            Route::middleware('can:'.Permission::ReviewApplicants->value)
+                ->get('applicants', [ApplicantController::class, 'index'])
+                ->name('applicants');
 
             /*
              * Roles are the School Admin's alone, because changing one changes

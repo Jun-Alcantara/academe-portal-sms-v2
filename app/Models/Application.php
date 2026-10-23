@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ApplicationStatus;
+use App\Enums\StudentCategory;
+use App\Tenancy\BelongsToSchool;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * One application for one student to one school year.
+ *
+ * Every answer is in `answers`, keyed by field. The columns beside it are
+ * copies of the answers the system itself reads. No account is made when a
+ * parent applies; that comes with approval.
+ */
+#[Fillable([
+    'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id',
+    'reference', 'sequence', 'status', 'student_category',
+    'student_first_name', 'student_last_name', 'student_gender', 'student_birthdate',
+    'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers', 'privacy_accepted_at',
+])]
+class Application extends Model
+{
+    use BelongsToSchool, HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => ApplicationStatus::class,
+            'student_category' => StudentCategory::class,
+            'student_birthdate' => 'date',
+            'answers' => 'array',
+            'privacy_accepted_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<SchoolYear, $this>
+     */
+    public function schoolYear(): BelongsTo
+    {
+        return $this->belongsTo(SchoolYear::class);
+    }
+
+    /**
+     * @return BelongsTo<GradeLevel, $this>
+     */
+    public function gradeLevel(): BelongsTo
+    {
+        return $this->belongsTo(GradeLevel::class);
+    }
+
+    /**
+     * @return BelongsTo<PaymentPlan, $this>
+     */
+    public function paymentPlan(): BelongsTo
+    {
+        return $this->belongsTo(PaymentPlan::class);
+    }
+
+    public function studentName(): string
+    {
+        return "{$this->student_first_name} {$this->student_last_name}";
+    }
+
+    public function guardianName(): string
+    {
+        return "{$this->guardian_first_name} {$this->guardian_last_name}";
+    }
+
+    /**
+     * Applications whose reference, student or guardian matches what staff
+     * typed. Each word has to match somewhere, so "Juan Cruz" finds Juan
+     * dela Cruz.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeMatching(Builder $query, string $search): void
+    {
+        foreach (preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word).'%';
+
+            $query->where(fn (Builder $query) => $query
+                ->where('reference', 'like', $like)
+                ->orWhere('student_first_name', 'like', $like)
+                ->orWhere('student_last_name', 'like', $like)
+                ->orWhere('guardian_first_name', 'like', $like)
+                ->orWhere('guardian_last_name', 'like', $like));
+        }
+    }
+}

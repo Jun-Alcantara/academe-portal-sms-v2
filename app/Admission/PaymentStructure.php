@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Admission;
+
+use App\Models\FeeSchedulePrice;
+use App\Models\GradeLevel;
+use App\Models\PaymentPlan;
+use App\Models\PlanPayment;
+use App\Models\School;
+use App\Models\SchoolYear;
+use Illuminate\Support\Collection;
+
+/**
+ * Whether a school year's prices and due dates are complete enough to take
+ * applications, and which choices a parent may be offered.
+ *
+ * Read from saved data only. The schedule of fees and due dates screens
+ * have their own versions that count unsaved drafts; those are for the
+ * screen, and this is the one that decides.
+ *
+ * Two questions, from one reading:
+ * - What is missing (missing()). Opening admission is refused while
+ *   anything is, and an open year shows the same list as a warning.
+ * - What a parent may pick (offered()). A payment plan is complete for a
+ *   grade level when the school still offers it, every one of its
+ *   payments has a due date in the year, and the grade level has a price
+ *   on it. A grade level is offered when it has at least one complete
+ *   plan. Anything else is left off the form, whether or not admission is
+ *   already open.
+ */
+class PaymentStructure
+{
+    /**
+     * @return list<array{message: string, url: string}>
+     */
+    public function missing(School $school, SchoolYear $schoolYear): array
+    {
+        $reading = $this->read($school, $schoolYear);
+        $missing = [];
+
+        foreach ($reading['gradeLevels'] as $level) {
+            if (! isset($reading['pricedPlans'][$level->id])) {
+                $missing[] = [
+                    'message' => "{$level->name} has no prices yet.",
+                    'url' => route('school.fees.schedule', ['year' => $schoolYear->id]),
+                ];
+            }
+        }
+
+        foreach ($reading['plans'] as $plan) {
+            if ($plan->payments->isEmpty()) {
+                $missing[] = [
+                    'message' => "{$plan->name} has no payments yet.",
+                    'url' => route('school.fees.plans'),
+                ];
+
+                continue;
+            }
+
+            // One line per plan, however many of its payments lack a date.
+            $undated = $plan->payments
+                ->reject(fn (PlanPayment $payment) => isset($reading['dated'][$payment->id]))
+                ->pluck('name');
+
+            if ($undated->isNotEmpty()) {
+                $missing[] = [
+                    'message' => $undated->count() === 1
+                        ? "{$plan->name}: {$undated->first()} has no due date."
+                        : "{$plan->name}: {$undated->join(', ', ' and ')} have no due dates.",
+                    'url' => route('school.fees.due_dates', ['year' => $schoolYear->id]),
+                ];
+            }
+        }
+
+        if ($reading['gradeLevels']->isEmpty()) {
+            $missing[] = [
+                'message' => 'There are no grade levels in use.',
+                'url' => route('school.grade_levels'),
+            ];
+        }
+
+        if ($reading['plans']->isEmpty()) {
+            $missing[] = [
+                'message' => 'There are no payment plans yet.',
+                'url' => route('school.fees.plans'),
+            ];
+        }
+
+        return $missing;
+    }
+
+    /**
+     * Each grade level a parent may apply for, with the plans complete for
+     * it, in teaching order. A grade level with no complete plan is left
+     * out altogether.
+     *
+     * @return Collection<int, array{level: GradeLevel, plans: Collection<int, PaymentPlan>}>
+     */
+    public function offered(School $school, SchoolYear $schoolYear): Collection
+    {
+        $reading = $this->read($school, $schoolYear);
+
+        $complete = $reading['plans']->filter(fn (PaymentPlan $plan) => $plan->payments->isNotEmpty()
+            && $plan->payments->every(fn (PlanPayment $payment) => isset($reading['dated'][$payment->id])));
+
+        return $reading['gradeLevels']
+            ->map(fn (GradeLevel $level) => [
+                'level' => $level,
+                'plans' => $complete
+                    ->filter(fn (PaymentPlan $plan) => isset($reading['pricedPlans'][$level->id][$plan->id]))
+                    ->values(),
+            ])
+            ->filter(fn (array $offer) => $offer['plans']->isNotEmpty())
+            ->values();
+    }
+
+    /**
+     * Everything both questions are answered from, in four queries.
+     *
+     * @return array{
+     *     gradeLevels: Collection<int, GradeLevel>,
+     *     plans: Collection<int, PaymentPlan>,
+     *     dated: array<int, true>,
+     *     pricedPlans: array<int, array<int, true>>,
+     * }
+     */
+    private function read(School $school, SchoolYear $schoolYear): array
+    {
+        $dated = [];
+
+        foreach ($schoolYear->planPayments()->pluck('plan_payment_id') as $paymentId) {
+            $dated[$paymentId] = true;
+        }
+
+        /*
+         * Which plans each grade level has at least one price on this
+         * year. Through the school, so another school's prices are never
+         * counted.
+         */
+        $pricedPlans = [];
+
+        $pairs = $school->feeSchedulePrices()
+            ->join('fee_schedule_items', 'fee_schedule_items.id', '=', 'fee_schedule_prices.fee_schedule_item_id')
+            ->join('fee_schedules', 'fee_schedules.id', '=', 'fee_schedule_items.fee_schedule_id')
+            ->where('fee_schedules.school_year_id', $schoolYear->id)
+            ->distinct()
+            ->get(['fee_schedules.grade_level_id', 'fee_schedule_prices.payment_plan_id']);
+
+        foreach ($pairs as $pair) {
+            /* @var FeeSchedulePrice $pair */
+            $pricedPlans[$pair->grade_level_id][$pair->payment_plan_id] = true;
+        }
+
+        return [
+            'gradeLevels' => $school->gradeLevels()->inUse()->inTeachingOrder()->with('levelCategory')->get(),
+            'plans' => $school->paymentPlans()->inUse()->with('payments')->get(),
+            'dated' => $dated,
+            'pricedPlans' => $pricedPlans,
+        ];
+    }
+}

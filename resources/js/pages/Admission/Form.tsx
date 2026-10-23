@@ -1,0 +1,125 @@
+import { Head } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import { Alert, Button } from '@/components/ui';
+import { SchoolMasthead } from '../School/SchoolMasthead';
+import type { Choice } from './answerParts';
+import { FormGroupCard } from './FormGroupCard';
+import { PlanChoice } from './PlanChoice';
+import { PrivacyConsent } from './PrivacyConsent';
+import type { FormGroup, OpenYear } from './types';
+import { useAdmissionForm } from './useAdmissionForm';
+import { useChoices } from './useChoices';
+
+interface Props {
+    schoolName: string;
+    logoUrl: string;
+    privacyText: string | null;
+    parentsPickPlan: boolean;
+    groups: FormGroup[];
+    years: OpenYear[];
+    studentCategories: Choice[];
+    submitUrl: string;
+    placesUrl: string;
+}
+
+/**
+ * The school's admission form, on its own address, for a parent to fill in
+ * without an account.
+ *
+ * Drawn entirely from what the school set: its own fields in its own order,
+ * and only the school years, grade levels and payment plans that are open
+ * and complete. The server checks the answers against the same things.
+ */
+export default function Form(props: Props) {
+    const { groups, years, parentsPickPlan } = props;
+    const { form, answer } = useAdmissionForm(groups, years);
+    const choices = useChoices(groups, years, form.data.answers, props.studentCategories);
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.post(props.submitUrl, { preserveScroll: true });
+    };
+
+    const errors = form.errors as Record<string, string>;
+    const hasErrors = Object.keys(errors).length > 0;
+
+    return (
+        <div className="bg-background min-h-screen px-4 py-8 sm:px-6">
+            <Head title={`Online admission · ${props.schoolName}`} />
+
+            <div className="mx-auto max-w-3xl">
+                <SchoolMasthead
+                    schoolName={props.schoolName}
+                    logoUrl={props.logoUrl}
+                    tagline="Online admission"
+                />
+
+                {years.length === 0 ? (
+                    <Alert tone="info" title="Admission is closed">
+                        {props.schoolName} is not taking applications online right now. Please check
+                        again later, or contact the school.
+                    </Alert>
+                ) : (
+                    <form onSubmit={submit} className="space-y-5" noValidate>
+                        {errors.form && <Alert tone="error" title={errors.form} />}
+
+                        {groups.map((group) => (
+                            <FormGroupCard
+                                key={group.key}
+                                group={group}
+                                answers={form.data.answers}
+                                errors={errors}
+                                choicesFor={choices.choicesFor}
+                                placesUrl={props.placesUrl}
+                                onAnswer={answer}
+                            />
+                        ))}
+
+                        {parentsPickPlan && (
+                            <PlanChoice
+                                gradeLevel={choices.gradeLevel}
+                                plans={choices.year?.plans ?? []}
+                                fees={
+                                    choices.gradeLevel
+                                        ? choices.year?.fees[choices.gradeLevel.id]
+                                        : undefined
+                                }
+                                selected={form.data.payment_plan_id}
+                                error={errors.payment_plan_id}
+                                onPick={(planId) => form.setData('payment_plan_id', planId)}
+                            />
+                        )}
+
+                        {hasErrors && (
+                            <Alert tone="error" title="Some answers need another look">
+                                Nothing was sent yet. Check the fields marked in red, then send the
+                                application again.
+                            </Alert>
+                        )}
+
+                        {props.privacyText && (
+                            <PrivacyConsent
+                                schoolName={props.schoolName}
+                                text={props.privacyText}
+                                accepted={form.data.privacy_accepted}
+                                error={errors.privacy_accepted}
+                                onChange={(accepted) => form.setData('privacy_accepted', accepted)}
+                            />
+                        )}
+
+                        <div className="[&>button]:w-full sm:[&>button]:w-auto">
+                            <Button
+                                type="submit"
+                                size="lg"
+                                loading={form.processing}
+                                disabled={Boolean(props.privacyText) && !form.data.privacy_accepted}
+                            >
+                                Send application
+                            </Button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </div>
+    );
+}

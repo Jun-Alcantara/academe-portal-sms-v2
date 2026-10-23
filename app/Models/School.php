@@ -15,7 +15,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id'])]
+#[Fillable([
+    'subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id',
+    'admission_privacy_text', 'admission_parents_pick_plan',
+])]
 class School extends Model
 {
     /**
@@ -36,6 +39,7 @@ class School extends Model
         return [
             'status' => SchoolStatus::class,
             'setup_step' => SetupStep::class,
+            'admission_parents_pick_plan' => 'boolean',
         ];
     }
 
@@ -208,6 +212,34 @@ class School extends Model
     public function feeSchedulePrices(): HasMany
     {
         return $this->hasMany(FeeSchedulePrice::class);
+    }
+
+    /**
+     * The groups of the school's admission form, in order.
+     *
+     * @return HasMany<AdmissionFormGroup, $this>
+     */
+    public function admissionFormGroups(): HasMany
+    {
+        return $this->hasMany(AdmissionFormGroup::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Every question on the school's admission form, across its groups.
+     *
+     * @return HasMany<AdmissionFormField, $this>
+     */
+    public function admissionFormFields(): HasMany
+    {
+        return $this->hasMany(AdmissionFormField::class);
+    }
+
+    /**
+     * @return HasMany<Application, $this>
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
     }
 
     /**

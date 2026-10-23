@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Http\Requests\Admission\SubmitApplicationRequest;
 use App\Models\School;
 use App\Models\User;
 use App\Tenancy\CurrentSchool;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\Models\Role;
@@ -59,6 +63,18 @@ class AppServiceProvider extends ServiceProvider
         Route::bind('role', fn (string $id) => Role::query()
             ->where('school_id', app(CurrentSchool::class)->getOrFail()->id)
             ->findOrFail($id));
+
+        /*
+         * The public admission form, per school and per place it is sent
+         * from. Generous enough for a family applying for several children,
+         * and a parent who reaches it is told to wait rather than shown an
+         * error page.
+         */
+        RateLimiter::for('admission', fn (Request $request) => Limit::perHour(10)
+            ->by(app(CurrentSchool::class)->getOrFail()->id.'|'.$request->ip())
+            ->response(fn () => back()->withErrors([
+                SubmitApplicationRequest::FORM_ERROR => 'Too many applications have been sent from here in the last hour. Please try again later.',
+            ])));
 
         Route::bind('staff', fn (string $id) => app(CurrentSchool::class)->getOrFail()
             ->users()

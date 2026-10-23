@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * in the database rather than by everything that writes here remembering to
  * check. See the school_years migration.
  */
-#[Fillable(['school_id', 'name', 'starts_on', 'ends_on', 'status'])]
+#[Fillable(['school_id', 'name', 'starts_on', 'ends_on', 'status', 'admission_open'])]
 class SchoolYear extends Model
 {
     use BelongsToSchool, HasFactory;
@@ -32,6 +32,7 @@ class SchoolYear extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'status' => SchoolYearStatus::class,
+            'admission_open' => 'boolean',
         ];
     }
 
@@ -79,6 +80,14 @@ class SchoolYear extends Model
     }
 
     /**
+     * @return HasMany<Application, $this>
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
+    }
+
+    /**
      * The term set each grade level group followed in this year, written
      * down when the year started. Empty for a year that has not started,
      * which follows the groups as they are now.
@@ -106,6 +115,26 @@ class SchoolYear extends Model
     public function allowsChanges(): bool
     {
         return $this->status->allowsChanges();
+    }
+
+    /**
+     * The year the school year starts in, which names its reference and
+     * student numbers: 2026 for 2026-2027.
+     */
+    public function startYear(): int
+    {
+        return (int) $this->starts_on->format('Y');
+    }
+
+    /**
+     * Years taking applications. A closed year never is: closing turns
+     * admission off, and this asks again in case anything ever forgot.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeTakingApplications(Builder $query): void
+    {
+        $query->where('admission_open', true)->where('status', '!=', SchoolYearStatus::Closed);
     }
 
     /**

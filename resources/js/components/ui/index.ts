@@ -28,6 +28,7 @@ export type { Column } from './Table';
 export { PriceGrid } from './PriceGrid';
 export type { PriceGridColumn, PriceGridPayment, PriceGridRow } from './priceTable';
 export { PriceCards } from './PriceCards';
+export type { PlanPick } from './PlanColumn';
 export { Pagination } from './Pagination';
 export { Modal, Drawer } from './Modal';
 export { Tooltip } from './Tooltip';
