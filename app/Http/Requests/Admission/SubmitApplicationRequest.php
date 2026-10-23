@@ -14,6 +14,7 @@ use App\Models\SchoolYear;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -34,6 +35,11 @@ class SubmitApplicationRequest extends FormRequest
     public const FORM_ERROR = 'form';
 
     public const CLOSED = 'Admission for that school year has closed. Reload the page to see what is open now.';
+
+    public const TOO_MANY = 'Too many applications have been sent from here in the last hour. Please try again later.';
+
+    /** Applications that may go through per hour from one place. Failed sends do not count. */
+    public const SENT_PER_HOUR = 10;
 
     /** @var Collection<string, AdmissionFormField>|null */
     private ?Collection $fields = null;
@@ -75,6 +81,11 @@ class SubmitApplicationRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator) {
+                if (RateLimiter::tooManyAttempts($this->sentKey(), self::SENT_PER_HOUR)) {
+                    $validator->errors()->add(self::FORM_ERROR, self::TOO_MANY);
+                }
+            },
             function (Validator $validator) {
                 if ($this->chosenYear() === null) {
                     $validator->errors()->add(self::FORM_ERROR, self::CLOSED);
@@ -139,7 +150,7 @@ class SubmitApplicationRequest extends FormRequest
         $this->fields ??= app(AdmissionForm::class)->fields($this->school());
         $answers = (array) $this->input('answers', []);
 
-        return $this->fields->filter(fn (AdmissionFormField $field) => AdmissionForm::isShown($field, $answers));
+        return $this->fields->filter(fn (AdmissionFormField $field) => AdmissionForm::isShown($field, $answers, $this->fields));
     }
 
     /**
@@ -253,6 +264,20 @@ class SubmitApplicationRequest extends FormRequest
     {
         return is_array($answer) && collect(['region', 'province', 'city', 'barangay'])
             ->contains(fn (string $part) => is_string($answer[$part] ?? null) && $answer[$part] !== '');
+    }
+
+    /**
+     * Counts an application that went through, towards the hourly limit.
+     * Called once it is saved, so a parent fixing mistakes is never held up.
+     */
+    public function countSent(): void
+    {
+        RateLimiter::hit($this->sentKey(), 3600);
+    }
+
+    private function sentKey(): string
+    {
+        return 'admission-sent:'.$this->school()->id.'|'.$this->ip();
     }
 
     private function school(): School

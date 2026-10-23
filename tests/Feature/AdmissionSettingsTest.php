@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Admission\SwitchAdmission;
 use App\Enums\SchoolYearStatus;
+use App\Models\FeeSchedulePrice;
 use App\Models\SchoolYear;
 use App\SchoolYears\CloseSchoolYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,6 +115,38 @@ class AdmissionSettingsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('years.0.open', true)
                 ->where('years.0.missing.0.message', 'Monthly: June and July have no due dates.'));
+    }
+
+    public function test_a_grade_level_left_off_the_form_is_always_named_in_the_warnings(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+
+        // Grade 3's only extra price is on a hidden plan; Grade 4's is on a plan with no due dates.
+        $this->within($school, fn () => FeeSchedulePrice::query()
+            ->whereHas('scheduleItem.schedule', fn ($query) => $query->whereIn('grade_level_id', [
+                $this->level($school, 'Grade 3')->id,
+                $this->level($school, 'Grade 4')->id,
+            ]))
+            ->delete());
+        $hidden = $this->plan($school, $year, 'Old plan');
+        $this->price($school, $year, $this->level($school, 'Grade 3'), $hidden);
+        $this->within($school, fn () => $hidden->update(['hidden_at' => now()]));
+        $undated = $this->plan($school, $year, 'Monthly', ['June'], dated: false);
+        $this->price($school, $year, $this->level($school, 'Grade 4'), $undated);
+
+        $missing = collect($this->actingAs($admin)->get($school->url('admission'))->inertiaProps('years.0.missing'))->pluck('message');
+
+        $this->assertContains('Grade 3 has no prices yet.', $missing);
+        $this->assertContains('Grade 4 is not offered until one of its payment plans is complete.', $missing);
+        $this->assertContains('Monthly: June has no due date.', $missing);
+
+        $offered = collect($this->get($school->url('online-admission'))->inertiaProps('years.0.levels'))
+            ->flatMap(fn ($level) => $level['gradeLevels'])->pluck('name');
+        $this->assertNotContains('Grade 3', $offered);
+        $this->assertNotContains('Grade 4', $offered);
     }
 
     public function test_the_settings_are_saved(): void

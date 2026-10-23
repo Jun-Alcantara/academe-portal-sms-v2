@@ -11,6 +11,7 @@ const widths: Record<'full' | 'half', string> = {
 /** One group of the form, its fields two to a row on a wide screen and one on a phone. */
 export function FormGroupCard({
     group,
+    asked,
     answers,
     errors,
     choicesFor,
@@ -18,6 +19,8 @@ export function FormGroupCard({
     onAnswer,
 }: {
     group: FormGroup;
+    /** The key of every field the form asks, for show-only-if rules. */
+    asked: Set<string>;
     answers: Answers;
     errors: Record<string, string>;
     /** The school's own lists, for the fields that choose from them. */
@@ -25,7 +28,7 @@ export function FormGroupCard({
     placesUrl: string;
     onAnswer: (key: string, value: Answer) => void;
 }) {
-    const shown = group.fields.filter((field) => isShown(field, answers));
+    const shown = group.fields.filter((field) => isShown(field, answers, asked));
 
     if (shown.length === 0) {
         return null;

@@ -75,6 +75,27 @@ class AdmissionOffer
     }
 
     /**
+     * What a draft's preview draws: the years taking applications, or,
+     * while none is, every year not closed, so there is still something to
+     * look at.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forPreview(School $school): array
+    {
+        $years = $this->years($school);
+
+        if ($years->isEmpty()) {
+            $years = $school->schoolYears()->where('status', '!=', SchoolYearStatus::Closed)->orderBy('starts_on')->get();
+        }
+
+        return $years
+            ->map(fn (SchoolYear $year) => $this->yearForPage($school, $year, $school->admission_parents_pick_plan))
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function yearForPage(School $school, SchoolYear $year, bool $withPrices): array

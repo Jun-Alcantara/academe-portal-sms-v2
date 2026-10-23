@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Calendar, type FormatDateString } from 'vanilla-calendar-pro';
+import { Calendar, type FormatDateString, type Range } from 'vanilla-calendar-pro';
 import { singleLineClasses } from './Field';
 
 /** Dates travel as "2026-06-01": what the calendar emits, and what the server stores. */
@@ -54,6 +54,10 @@ function asText(dates: IsoDate[]): string {
         ? asReadable(first)
         : `${asReadable(first)} to ${asReadable(last)}`;
 }
+
+/** One string for a selection and its limits, so a change can be told from a re-render. */
+const keyOf = (selected: IsoDate[], min?: IsoDate, max?: IsoDate) =>
+    [selected.join(','), min ?? '', max ?? ''].join('|');
 
 interface SharedProps {
     /** Unique on the page. */
@@ -152,6 +156,16 @@ function CalendarInput({
      */
     const latestOnPick = useRef(onPick);
     latestOnPick.current = onPick;
+    const calendarRef = useRef<Calendar | null>(null);
+    /*
+     * What the caller is holding, as of the last time the two agreed. A pick
+     * sets it to what the caller is about to hold, so the change coming back
+     * is recognised as the calendar's own and left alone; anything else is
+     * a value set from outside, such as a term filled in from its year.
+     */
+    const lastSeen = useRef(keyOf(selected, min, max));
+    const limits = useRef({ min, max });
+    limits.current = { min, max };
 
     useEffect(() => {
         const element = input.current;
@@ -183,7 +197,13 @@ function CalendarInput({
             selectedTheme: 'light',
             onClickDate(self) {
                 const dates = ends(self.context.selectedDates);
+                const held = mode === 'single' || dates.length >= 2 ? dates : [];
 
+                lastSeen.current = keyOf(
+                    held.length > 2 ? [held[0], held[held.length - 1]] : held,
+                    limits.current.min,
+                    limits.current.max,
+                );
                 element.value = asText(dates);
                 latestOnPick.current(dates);
 
@@ -203,8 +223,12 @@ function CalendarInput({
         });
 
         calendar.init();
+        calendarRef.current = calendar;
 
-        return () => calendar.destroy();
+        return () => {
+            calendarRef.current = null;
+            calendar.destroy();
+        };
         /*
          * Built once per field. The value goes in at construction and comes
          * back through the callback; re-running this would throw an open
@@ -212,6 +236,31 @@ function CalendarInput({
          */
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    const key = keyOf(selected, min, max);
+
+    useEffect(() => {
+        const element = input.current;
+
+        if (element === null || calendarRef.current === null || key === lastSeen.current) {
+            return;
+        }
+
+        lastSeen.current = key;
+        element.value = asText(selected);
+
+        const [year, month] = (selected[0] ?? min ?? '').split('-').map(Number);
+
+        calendarRef.current.set({
+            selectedDates: forCalendar(selected),
+            dateMin: forCalendar([min ?? '1970-01-01'])[0],
+            dateMax: forCalendar([max ?? '2470-12-31'])[0],
+            // Opens on the month the dates are in, not the month it was last left on.
+            ...(year ? { selectedYear: year, selectedMonth: (month - 1) as Range<12> } : {}),
+        });
+        // `key` stands for `selected`, `min` and `max`, which are new arrays every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [key]);
 
     return (
         <input

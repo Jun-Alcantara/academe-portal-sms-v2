@@ -18,7 +18,9 @@ interface Props {
     groups: FormGroup[];
     years: OpenYear[];
     studentCategories: Choice[];
-    submitUrl: string;
+    /** A draft's preview: drawn the same, but nothing can be sent. */
+    preview: boolean;
+    submitUrl: string | null;
     placesUrl: string;
 }
 
@@ -33,11 +35,15 @@ interface Props {
 export default function Form(props: Props) {
     const { groups, years, parentsPickPlan } = props;
     const { form, answer } = useAdmissionForm(groups, years);
+    const asked = new Set(groups.flatMap((group) => group.fields.map((field) => field.key)));
     const choices = useChoices(groups, years, form.data.answers, props.studentCategories);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.post(props.submitUrl, { preserveScroll: true });
+
+        if (props.submitUrl !== null && !props.preview) {
+            form.post(props.submitUrl, { preserveScroll: true });
+        }
     };
 
     const errors = form.errors as Record<string, string>;
@@ -54,6 +60,14 @@ export default function Form(props: Props) {
                     tagline="Online admission"
                 />
 
+                {props.preview && (
+                    <div className="mb-5">
+                        <Alert tone="warning" title="This is a preview of a draft">
+                            Parents do not see these changes yet, and nothing can be sent from this page.
+                        </Alert>
+                    </div>
+                )}
+
                 {years.length === 0 ? (
                     <Alert tone="info" title="Admission is closed">
                         {props.schoolName} is not taking applications online right now. Please check
@@ -67,6 +81,7 @@ export default function Form(props: Props) {
                             <FormGroupCard
                                 key={group.key}
                                 group={group}
+                                asked={asked}
                                 answers={form.data.answers}
                                 errors={errors}
                                 choicesFor={choices.choicesFor}
@@ -112,7 +127,10 @@ export default function Form(props: Props) {
                                 type="submit"
                                 size="lg"
                                 loading={form.processing}
-                                disabled={Boolean(props.privacyText) && !form.data.privacy_accepted}
+                                disabled={
+                                    props.preview ||
+                                    (Boolean(props.privacyText) && !form.data.privacy_accepted)
+                                }
                             >
                                 Send application
                             </Button>

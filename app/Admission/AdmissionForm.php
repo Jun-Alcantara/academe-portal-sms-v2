@@ -13,6 +13,11 @@ use Illuminate\Support\Collection;
  *
  * Both the page and the server's check read it from here, so the two can
  * never disagree about what is asked or required.
+ *
+ * The form also exists as a "picture": every group and every question in
+ * it, on or off, in the shape the form builder edits and a draft is kept
+ * in. The live form and a draft are drawn for parents the same way, from a
+ * picture, so a draft's preview is exactly what saving it would put live.
  */
 class AdmissionForm
 {
@@ -50,29 +55,79 @@ class AdmissionForm
     }
 
     /**
-     * The form in the shape the page draws it.
+     * The live form, every question on or off, as the builder edits it.
      *
-     * @return list<array<string, mixed>>
+     * @return list<array{key: string, label: string, custom: bool, fields: list<array<string, mixed>>}>
      */
-    public function forPage(School $school): array
+    public function picture(School $school): array
     {
-        return $this->groups($school)
+        $this->provisioner->provision($school);
+
+        return $school->admissionFormGroups()->with('fields')->get()
             ->map(fn (AdmissionFormGroup $group) => [
                 'key' => $group->key,
                 'label' => $group->label,
+                'custom' => $group->is_custom,
                 'fields' => $group->fields
                     ->map(fn (AdmissionFormField $field) => [
                         'key' => $field->key,
                         'label' => $field->label,
                         'type' => $field->type->value,
                         'options' => $field->options ?? [],
-                        'helpText' => $field->help_text,
+                        'helpText' => $field->help_text ?? '',
                         'width' => $field->width,
                         'required' => $field->mustBeAnswered(),
+                        'enabled' => $field->isAsked(),
+                        'system' => $field->is_system,
+                        'custom' => $field->is_custom,
                         'showIf' => $field->show_if,
                     ])
-                    ->values(),
+                    ->values()
+                    ->all(),
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The live form in the shape the public page draws it.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forPage(School $school): array
+    {
+        return self::pageFrom($this->picture($school));
+    }
+
+    /**
+     * Any picture, live or draft, in the shape the public page draws it:
+     * only the questions that are on, and only the groups left with one.
+     *
+     * @param  list<array<string, mixed>>  $picture
+     * @return list<array<string, mixed>>
+     */
+    public static function pageFrom(array $picture): array
+    {
+        return collect($picture)
+            ->map(fn (array $group) => [
+                'key' => $group['key'],
+                'label' => $group['label'],
+                'fields' => collect($group['fields'])
+                    ->filter(fn (array $field) => $field['enabled'] || $field['system'])
+                    ->map(fn (array $field) => [
+                        'key' => $field['key'],
+                        'label' => $field['label'],
+                        'type' => $field['type'],
+                        'options' => $field['options'],
+                        'helpText' => $field['helpText'] === '' ? null : $field['helpText'],
+                        'width' => $field['width'],
+                        'required' => $field['required'] || $field['system'],
+                        'showIf' => $field['showIf'],
+                    ])
+                    ->values()
+                    ->all(),
+            ])
+            ->filter(fn (array $group) => $group['fields'] !== [])
             ->values()
             ->all();
     }
@@ -82,16 +137,20 @@ class AdmissionForm
      * show-only-if rule is hidden until the field it depends on has the
      * value it names; a hidden field is neither required nor kept.
      *
-     * The page asks the same question the same way; see showIf in the
-     * admission form's script.
+     * A rule that depends on a field the form does not ask can never be
+     * met, so it is ignored and the field shows as if it had none.
+     *
+     * The page asks the same question the same way; see isShown in the
+     * admission form's types.
      *
      * @param  array<string, mixed>  $answers
+     * @param  Collection<string, AdmissionFormField>  $asked  every field the form asks, by key
      */
-    public static function isShown(AdmissionFormField $field, array $answers): bool
+    public static function isShown(AdmissionFormField $field, array $answers, Collection $asked): bool
     {
         $rule = $field->show_if;
 
-        if (! is_array($rule) || ! isset($rule['field'])) {
+        if (! is_array($rule) || ! isset($rule['field']) || ! $asked->has($rule['field'])) {
             return true;
         }
 

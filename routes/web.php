@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
 use App\Http\Controllers\Admission\OnlineAdmissionController;
 use App\Http\Controllers\Admission\PlaceController;
+use App\Http\Controllers\Admission\PreviewController;
 use App\Http\Controllers\School\AdmissionController;
+use App\Http\Controllers\School\AdmissionFormController;
 use App\Http\Controllers\School\ApplicantController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
@@ -142,15 +144,18 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
      * staff member checking their own school's form must see what parents
      * see. Dark until the school has finished setup.
      *
-     * Sending is limited per hour from one place (see AppServiceProvider),
-     * and the address lists are limited per minute, since both are open to
-     * anyone on the internet.
+     * Applications that go through are limited per hour from one place (see
+     * SubmitApplicationRequest), every send more loosely (AppServiceProvider),
+     * and the address lists per minute, since all are open to anyone.
      */
     Route::middleware(EnsureSchoolIsOpen::class)->prefix('online-admission')->name('admission')->group(function () {
         Route::get('/', [OnlineAdmissionController::class, 'show']);
         Route::post('/', [OnlineAdmissionController::class, 'store'])->middleware('throttle:admission')->name('.submit');
         Route::get('received', [OnlineAdmissionController::class, 'received'])->name('.received');
         Route::get('places', PlaceController::class)->middleware('throttle:120,1')->name('.places');
+
+        // A draft of the form, by its own link. Never the live form; nothing can be sent from it.
+        Route::get('preview/{token}', PreviewController::class)->middleware('throttle:60,1')->name('.preview');
     });
 
     Route::middleware([
@@ -345,6 +350,17 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::get('/', [AdmissionController::class, 'index']);
                     Route::post('/', [AdmissionController::class, 'save'])->name('.save');
                     Route::post('years/{schoolYear}', [AdmissionController::class, 'switch'])->name('.year');
+                });
+
+            // The form builder. Save goes live; a draft is kept aside with a preview link of its own.
+            Route::middleware('can:'.Permission::ManageAdmissionForm->value)
+                ->prefix('admission/form')
+                ->name('admission.form')
+                ->group(function () {
+                    Route::get('/', [AdmissionFormController::class, 'edit']);
+                    Route::post('/', [AdmissionFormController::class, 'save'])->name('.save');
+                    Route::post('draft', [AdmissionFormController::class, 'saveDraft'])->name('.draft');
+                    Route::post('draft/discard', [AdmissionFormController::class, 'discard'])->name('.discard');
                 });
 
             Route::middleware('can:'.Permission::ReviewApplicants->value)

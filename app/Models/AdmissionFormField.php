@@ -12,11 +12,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * One question on a school's admission form.
  *
  * A system field is always on and always required, whatever its flags say,
- * so a stray write can never switch one off. See isAsked and isRequiredNow.
+ * so a stray write can never switch one off. See isAsked and mustBeAnswered.
+ *
+ * A question the school added (is_custom) can be removed; it is marked
+ * removed rather than deleted, so old answers keep their label. One from
+ * the default form can only be turned off.
  */
 #[Fillable([
     'school_id', 'admission_form_group_id', 'key', 'label', 'type', 'options', 'help_text',
-    'width', 'position', 'is_system', 'is_required', 'is_enabled', 'show_if',
+    'width', 'position', 'is_system', 'is_custom', 'is_required', 'is_enabled', 'show_if', 'removed_at',
 ])]
 class AdmissionFormField extends Model
 {
@@ -32,6 +36,8 @@ class AdmissionFormField extends Model
             'options' => 'array',
             'show_if' => 'array',
             'is_system' => 'boolean',
+            'is_custom' => 'boolean',
+            'removed_at' => 'datetime',
             'is_required' => 'boolean',
             'is_enabled' => 'boolean',
         ];

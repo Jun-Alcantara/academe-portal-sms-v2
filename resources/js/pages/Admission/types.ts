@@ -95,9 +95,13 @@ export interface AddressAnswer {
 export type Answer = string | boolean | string[] | AddressAnswer | null;
 export type Answers = Record<string, Answer>;
 
-/** The same question the server asks in AdmissionForm::isShown. */
-export function isShown(field: FormField, answers: Answers): boolean {
-    if (field.showIf === null) {
+/**
+ * The same question the server asks in AdmissionForm::isShown. A rule that
+ * depends on a field the form does not ask can never be met, so it is
+ * ignored and the field shows as if it had none.
+ */
+export function isShown(field: FormField, answers: Answers, asked: Set<string>): boolean {
+    if (field.showIf === null || !asked.has(field.showIf.field)) {
         return true;
     }
 

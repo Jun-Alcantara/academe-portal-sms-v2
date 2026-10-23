@@ -38,10 +38,20 @@ class PaymentStructure
         $reading = $this->read($school, $schoolYear);
         $missing = [];
 
+        $complete = $this->completePlans($reading);
+
         foreach ($reading['gradeLevels'] as $level) {
-            if (! isset($reading['pricedPlans'][$level->id])) {
+            $priced = $reading['pricedPlans'][$level->id] ?? [];
+
+            if ($priced === []) {
                 $missing[] = [
                     'message' => "{$level->name} has no prices yet.",
+                    'url' => route('school.fees.schedule', ['year' => $schoolYear->id]),
+                ];
+            } elseif ($complete->every(fn (PaymentPlan $plan) => ! isset($priced[$plan->id]))) {
+                // Priced, but only on plans that are not complete, so it is left off the form.
+                $missing[] = [
+                    'message' => "{$level->name} is not offered until one of its payment plans is complete.",
                     'url' => route('school.fees.schedule', ['year' => $schoolYear->id]),
                 ];
             }
@@ -100,8 +110,7 @@ class PaymentStructure
     {
         $reading = $this->read($school, $schoolYear);
 
-        $complete = $reading['plans']->filter(fn (PaymentPlan $plan) => $plan->payments->isNotEmpty()
-            && $plan->payments->every(fn (PlanPayment $payment) => isset($reading['dated'][$payment->id])));
+        $complete = $this->completePlans($reading);
 
         return $reading['gradeLevels']
             ->map(fn (GradeLevel $level) => [
@@ -112,6 +121,18 @@ class PaymentStructure
             ])
             ->filter(fn (array $offer) => $offer['plans']->isNotEmpty())
             ->values();
+    }
+
+    /**
+     * The plans still offered whose every payment has a due date this year.
+     *
+     * @param  array{plans: Collection<int, PaymentPlan>, dated: array<int, true>}  $reading
+     * @return Collection<int, PaymentPlan>
+     */
+    private function completePlans(array $reading): Collection
+    {
+        return $reading['plans']->filter(fn (PaymentPlan $plan) => $plan->payments->isNotEmpty()
+            && $plan->payments->every(fn (PlanPayment $payment) => isset($reading['dated'][$payment->id])));
     }
 
     /**
@@ -138,11 +159,14 @@ class PaymentStructure
          * counted.
          */
         $pricedPlans = [];
+        $plans = $school->paymentPlans()->inUse()->with('payments')->get();
 
         $pairs = $school->feeSchedulePrices()
             ->join('fee_schedule_items', 'fee_schedule_items.id', '=', 'fee_schedule_prices.fee_schedule_item_id')
             ->join('fee_schedules', 'fee_schedules.id', '=', 'fee_schedule_items.fee_schedule_id')
             ->where('fee_schedules.school_year_id', $schoolYear->id)
+            // A price on a hidden plan is one no parent can choose, so it does not count.
+            ->whereIn('fee_schedule_prices.payment_plan_id', $plans->modelKeys())
             ->distinct()
             ->get(['fee_schedules.grade_level_id', 'fee_schedule_prices.payment_plan_id']);
 
@@ -153,7 +177,7 @@ class PaymentStructure
 
         return [
             'gradeLevels' => $school->gradeLevels()->inUse()->inTeachingOrder()->with('levelCategory')->get(),
-            'plans' => $school->paymentPlans()->inUse()->with('payments')->get(),
+            'plans' => $plans,
             'dated' => $dated,
             'pricedPlans' => $pricedPlans,
         ];

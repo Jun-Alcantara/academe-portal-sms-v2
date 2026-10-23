@@ -43,6 +43,7 @@ class OnlineAdmissionController extends Controller
             'groups' => $this->form->forPage($school),
             'years' => $this->offer->forPage($school),
             'studentCategories' => StudentCategory::options(),
+            'preview' => false,
             'submitUrl' => route('school.admission.submit'),
             'placesUrl' => route('school.admission.places'),
         ]);
@@ -59,6 +60,8 @@ class OnlineAdmissionController extends Controller
             $request->filled('payment_plan_id') ? (int) $request->validated('payment_plan_id') : null,
             $request->boolean('privacy_accepted'),
         );
+
+        $request->countSent();
 
         Mail::to($application->guardian_email)->send(new ApplicationReceived($application));
 
