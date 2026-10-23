@@ -46,12 +46,12 @@ class OnlineAdmissionTest extends TestCase
 
         $groups = collect($page['groups']);
         $this->assertSame(
-            ['Applying for', 'Guardian Information', 'Student Information', 'Address', 'Mother Information', 'Father Information'],
+            ['Applying for', 'Guardian Information', 'Student Information', 'Address', 'Mother Information', 'Father Information', 'Documents'],
             $groups->pluck('label')->all(),
         );
 
         $fields = $groups->flatMap(fn ($group) => $group['fields'])->keyBy('key');
-        $this->assertCount(39, $fields);
+        $this->assertCount(41, $fields);
         $this->assertArrayNotHasKey('academic_term_id', $fields);
         $this->assertArrayNotHasKey('peac_esc_grantee', $fields);
         $this->assertSame('address', $fields['address']['type']);

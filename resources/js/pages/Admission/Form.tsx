@@ -22,6 +22,8 @@ interface Props {
     preview: boolean;
     submitUrl: string | null;
     placesUrl: string;
+    /** Null on a draft's preview, which takes no documents. */
+    documentsUrl: string | null;
 }
 
 /**
@@ -86,6 +88,7 @@ export default function Form(props: Props) {
                                 errors={errors}
                                 choicesFor={choices.choicesFor}
                                 placesUrl={props.placesUrl}
+                                documentsUrl={props.preview ? null : props.documentsUrl}
                                 onAnswer={answer}
                             />
                         ))}

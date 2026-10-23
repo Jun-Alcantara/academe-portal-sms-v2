@@ -90,6 +90,29 @@ class AdmissionForm
     }
 
     /**
+     * A draft with any standard group it is missing added from the live
+     * form, at the end. A draft kept from before a group joined the default
+     * form (such as Documents) would otherwise be refused on save for
+     * leaving out a group that cannot be removed.
+     *
+     * @param  list<array<string, mixed>>  $draft
+     * @param  list<array<string, mixed>>  $live
+     * @return list<array<string, mixed>>
+     */
+    public static function withLiveGroups(array $draft, array $live): array
+    {
+        $drafted = array_column($draft, 'key');
+
+        return [
+            ...$draft,
+            ...array_values(array_filter(
+                $live,
+                fn (array $group) => ! $group['custom'] && ! in_array($group['key'], $drafted, true),
+            )),
+        ];
+    }
+
+    /**
      * The live form in the shape the public page draws it.
      *
      * @return list<array<string, mixed>>

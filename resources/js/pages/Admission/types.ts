@@ -13,6 +13,7 @@ export type FieldType =
     | 'checkbox'
     | 'radio'
     | 'address'
+    | 'file'
     | 'school_year'
     | 'level_category'
     | 'grade_level'
@@ -92,7 +93,14 @@ export interface AddressAnswer {
     street: string;
 }
 
-export type Answer = string | boolean | string[] | AddressAnswer | null;
+/** A document uploaded and held for this form. The server only reads the token. */
+export interface FileAnswer {
+    token: string;
+    name: string;
+    size: number;
+}
+
+export type Answer = string | boolean | string[] | AddressAnswer | FileAnswer | null;
 export type Answers = Record<string, Answer>;
 
 /**

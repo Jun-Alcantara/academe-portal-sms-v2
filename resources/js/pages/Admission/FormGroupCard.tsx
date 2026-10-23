@@ -16,6 +16,7 @@ export function FormGroupCard({
     errors,
     choicesFor,
     placesUrl,
+    documentsUrl,
     onAnswer,
 }: {
     group: FormGroup;
@@ -26,6 +27,7 @@ export function FormGroupCard({
     /** The school's own lists, for the fields that choose from them. */
     choicesFor: (type: FieldType) => Choice[] | undefined;
     placesUrl: string;
+    documentsUrl: string | null;
     onAnswer: (key: string, value: Answer) => void;
 }) {
     const shown = group.fields.filter((field) => isShown(field, answers, asked));
@@ -45,6 +47,7 @@ export function FormGroupCard({
                             error={errors[`answers.${field.key}`]}
                             choices={choicesFor(field.type)}
                             placesUrl={placesUrl}
+                            documentsUrl={documentsUrl}
                             onChange={(value) => onAnswer(field.key, value)}
                         />
                     </div>

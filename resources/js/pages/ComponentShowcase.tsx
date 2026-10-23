@@ -27,6 +27,8 @@ import {
     FilterBar,
     ImagePicker,
     ImageUpload,
+    FileAttach,
+    type AttachedFile,
     Input,
     SearchInput,
     MasterDetail,
@@ -270,6 +272,7 @@ export default function ComponentShowcase() {
 
     const [page, setPage] = useState(1);
     const [newLogo, setNewLogo] = useState<File | null>(null);
+    const [attached, setAttached] = useState<AttachedFile | null>(null);
     const [levels, setLevels] = useState(DEMO_LEVELS);
     const [termSet, setTermSet] = useState(DEMO_TERM_SETS[0].name);
     const [day, setDay] = useState('');
@@ -856,6 +859,60 @@ export default function ComponentShowcase() {
                                         onChange={() => {}}
                                     />
                                 </Field>
+                            </Specimen>
+
+                            <Specimen
+                                name="FileAttach"
+                                note="one document, such as a birth certificate: empty, then the file's name and size with Replace and Remove. Choose a file to see it"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="PSA Birth Certificate"
+                                        htmlFor="showcase-attach"
+                                        help="JPG, PNG or PDF, up to 10MB."
+                                        required
+                                    >
+                                        <FileAttach
+                                            id="showcase-attach"
+                                            file={attached}
+                                            onChoose={(file) => setAttached({ name: file.name, size: file.size })}
+                                            onRemove={() => setAttached(null)}
+                                        />
+                                    </Field>
+                                    <Field label="Report Card" htmlFor="showcase-attach-uploading">
+                                        <FileAttach
+                                            id="showcase-attach-uploading"
+                                            file={null}
+                                            progress={45}
+                                            onChoose={() => {}}
+                                            onRemove={() => {}}
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Good Moral Certificate"
+                                        htmlFor="showcase-attach-done"
+                                    >
+                                        <FileAttach
+                                            id="showcase-attach-done"
+                                            file={{ name: 'good-moral-2026.pdf', size: 482_000 }}
+                                            onChoose={() => {}}
+                                            onRemove={() => {}}
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Medical Certificate"
+                                        htmlFor="showcase-attach-error"
+                                        error="Only JPG, PNG and PDF files can be attached."
+                                    >
+                                        <FileAttach
+                                            id="showcase-attach-error"
+                                            file={null}
+                                            hasError
+                                            onChoose={() => {}}
+                                            onRemove={() => {}}
+                                        />
+                                    </Field>
+                                </div>
                             </Specimen>
 
                             <Specimen name="ImagePicker" note="refused, e.g. a file over the limit">

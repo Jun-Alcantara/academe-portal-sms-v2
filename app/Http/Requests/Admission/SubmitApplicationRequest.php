@@ -8,6 +8,7 @@ use App\Admission\Places;
 use App\Enums\AdmissionFieldType;
 use App\Enums\StudentCategory;
 use App\Models\AdmissionFormField;
+use App\Models\ApplicationDocument;
 use App\Models\GradeLevel;
 use App\Models\School;
 use App\Models\SchoolYear;
@@ -112,7 +113,43 @@ class SubmitApplicationRequest extends FormRequest
                     }
                 }
             },
+            function (Validator $validator) {
+                foreach ($this->shownFields() as $field) {
+                    if ($field->type !== AdmissionFieldType::File) {
+                        continue;
+                    }
+
+                    $token = self::tokenOf($this->answer($field->key));
+
+                    if ($token === null) {
+                        if ($field->mustBeAnswered()) {
+                            $validator->errors()->add("answers.{$field->key}", "Attach the {$field->label}.");
+                        }
+
+                        continue;
+                    }
+
+                    $held = ApplicationDocument::query()->held()
+                        ->where('token', $token)
+                        ->where('field_key', $field->key)
+                        ->exists();
+
+                    if (! $held) {
+                        $validator->errors()->add("answers.{$field->key}", 'This file has expired. Attach it again.');
+                    }
+                }
+            },
         ];
+    }
+
+    /**
+     * The token of an attached file, or null when nothing is attached.
+     */
+    public static function tokenOf(mixed $answer): ?string
+    {
+        $token = is_array($answer) ? ($answer['token'] ?? null) : null;
+
+        return is_string($token) && $token !== '' ? $token : null;
     }
 
     /**
@@ -190,6 +227,8 @@ class SubmitApplicationRequest extends FormRequest
                 "{$name}.barangay" => ['nullable', 'string', 'max:20'],
                 "{$name}.street" => [$field->mustBeAnswered() ? 'required' : 'nullable', 'string', 'max:255'],
             ],
+            // Whether it is attached, and held for this question, is checked in after().
+            AdmissionFieldType::File => [$name => ['nullable', 'array'], "{$name}.token" => ['nullable', 'string', 'size:40']],
             AdmissionFieldType::SchoolYear => [$name => ['required', 'integer']],
             AdmissionFieldType::LevelCategory => [$name => ['required', 'integer', Rule::in($this->levelCategoryIds())]],
             AdmissionFieldType::GradeLevel => [$name => ['required', 'integer', Rule::in($this->gradeLevelIds())]],

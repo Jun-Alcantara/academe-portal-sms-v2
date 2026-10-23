@@ -3,6 +3,7 @@ import { Input, Select } from '@/components/ui';
 import { AddressField } from './AddressField';
 import { inputId, Wrapped, type AnswerProps as Props } from './answerParts';
 import { CheckboxAnswer, RadioAnswer } from './ChoiceAnswers';
+import { FileAnswer } from './FileAnswer';
 import type { AddressAnswer, Answer, FieldType } from './types';
 
 /** One question of the form, drawn by what kind of answer it takes. */
@@ -67,6 +68,7 @@ const renderers: Record<FieldType, (props: Props) => ReactNode> = {
     radio: RadioAnswer,
     checkbox: CheckboxAnswer,
     address: AddressAnswerField,
+    file: FileAnswer,
     school_year: SelectAnswer,
     level_category: SelectAnswer,
     grade_level: SelectAnswer,

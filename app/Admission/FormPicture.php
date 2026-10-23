@@ -32,8 +32,8 @@ use Illuminate\Support\Collection;
  */
 class FormPicture
 {
-    /** The kinds of question a school can add. File comes with documents. */
-    public const ADDABLE_TYPES = ['text', 'select', 'checkbox', 'radio', 'address'];
+    /** The kinds of question a school can add. */
+    public const ADDABLE_TYPES = ['text', 'select', 'checkbox', 'radio', 'address', 'file'];
 
     public const NEW_KEY = '/^custom_[a-z0-9]{12}$/';
 

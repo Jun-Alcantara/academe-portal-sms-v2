@@ -42,6 +42,7 @@ export const TYPE_LABELS: Record<string, string> = {
     radio: 'One of several',
     checkbox: 'Tick boxes',
     address: 'Address',
+    file: 'File upload',
     school_year: 'School year',
     level_category: 'Level',
     grade_level: 'Grade level',

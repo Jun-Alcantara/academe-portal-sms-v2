@@ -46,6 +46,7 @@ class OnlineAdmissionController extends Controller
             'preview' => false,
             'submitUrl' => route('school.admission.submit'),
             'placesUrl' => route('school.admission.places'),
+            'documentsUrl' => route('school.admission.documents'),
         ]);
     }
 

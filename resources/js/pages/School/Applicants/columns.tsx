@@ -13,6 +13,8 @@ export interface ApplicantRow {
     guardianEmail: string;
     submittedOn: string;
     status: string;
+    /** Each opens through a link made fresh on the click, which works for five minutes. */
+    documents: { id: number; label: string; name: string; url: string }[];
 }
 
 /** The Applicants list's columns: who, for what, how they pay, and who to contact. */
@@ -54,6 +56,31 @@ export const columns: Column<ApplicantRow>[] = [
                 <p className="text-muted-foreground truncate text-xs">{row.guardianEmail}</p>
             </div>
         ),
+    },
+    {
+        key: 'documents',
+        header: 'Documents',
+        cell: (row) =>
+            row.documents.length === 0 ? (
+                <span className="text-muted-foreground text-sm">None</span>
+            ) : (
+                <ul className="space-y-0.5">
+                    {row.documents.map((document) => (
+                        <li key={document.id}>
+                            {/* A new tab, so the list stays where it was. */}
+                            <a
+                                href={document.url}
+                                target="_blank"
+                                rel="noopener"
+                                title={document.name}
+                                className="text-primary text-sm hover:underline"
+                            >
+                                {document.label}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            ),
     },
     { key: 'submitted', header: 'Sent', cell: (row) => row.submittedOn },
     { key: 'status', header: 'Status', cell: (row) => <Badge tone="info">{row.status}</Badge> },

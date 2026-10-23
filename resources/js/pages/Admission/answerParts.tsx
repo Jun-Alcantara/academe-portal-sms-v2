@@ -15,6 +15,8 @@ export interface AnswerProps {
     /** The choices of a field whose list comes from the school, such as its grade levels. */
     choices?: Choice[];
     placesUrl: string;
+    /** Where a document is uploaded. Null on a draft's preview, which takes none. */
+    documentsUrl: string | null;
     onChange: (value: Answer) => void;
 }
 
