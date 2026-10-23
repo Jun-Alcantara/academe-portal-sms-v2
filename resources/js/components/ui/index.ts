@@ -10,6 +10,8 @@ export { Card, Divider } from './Card';
 export { Field, controlClasses } from './Field';
 export { Input, DateInput, Textarea, FileInput } from './Input';
 export { ImagePicker } from './ImagePicker';
+export { FileAttach, formatSize } from './FileAttach';
+export type { AttachedFile } from './FileAttach';
 export { Avatar, initialsOf } from './Avatar';
 export type { AvatarSize } from './Avatar';
 export { AvatarPicker } from './AvatarPicker';

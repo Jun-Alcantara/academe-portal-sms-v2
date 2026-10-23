@@ -40,6 +40,8 @@ class PreviewController extends Controller
             'preview' => true,
             'submitUrl' => null,
             'placesUrl' => route('school.admission.places'),
+            // A preview takes no documents: nothing from it is ever sent.
+            'documentsUrl' => null,
         ]);
     }
 }
