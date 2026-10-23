@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Alert, Card } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { SettingsCard } from './SettingsCard';
@@ -9,6 +9,9 @@ interface Props {
     years: AdmissionYear[];
     settings: AdmissionSettings;
     formUrl: string;
+    builderUrl: string;
+    /** Changes to the form saved aside, not yet live. */
+    hasDraft: boolean;
     saveUrl: string;
     logoutUrl: string;
 }
@@ -20,7 +23,15 @@ interface Props {
  * A year opens only once its prices and due dates are complete. The server
  * decides that; this screen shows the same list it decides from.
  */
-export default function Index({ years, settings, formUrl, saveUrl, logoutUrl }: Props) {
+export default function Index({
+    years,
+    settings,
+    formUrl,
+    builderUrl,
+    hasDraft,
+    saveUrl,
+    logoutUrl,
+}: Props) {
     const refusal = usePage().props.errors.admission;
 
     return (
@@ -63,6 +74,27 @@ export default function Index({ years, settings, formUrl, saveUrl, logoutUrl }: 
                             ))}
                         </div>
                     )}
+                </Card>
+
+                <Card
+                    title="The questions on the form"
+                    description={
+                        hasDraft
+                            ? 'You have a draft of changes that parents do not see yet.'
+                            : 'Turn questions off, make them required, or add your own.'
+                    }
+                    actions={
+                        <Link href={builderUrl}>
+                            <span className="text-primary text-sm font-semibold hover:underline">
+                                {hasDraft ? 'Continue the draft' : 'Edit the form'}
+                            </span>
+                        </Link>
+                    }
+                >
+                    <p className="text-muted-foreground text-sm">
+                        Save puts changes on the form straight away. Save as draft keeps them aside, with a
+                        preview link, until you are ready.
+                    </p>
                 </Card>
 
                 <SettingsCard settings={settings} saveUrl={saveUrl} />

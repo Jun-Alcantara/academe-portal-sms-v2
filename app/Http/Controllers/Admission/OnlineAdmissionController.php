@@ -43,6 +43,7 @@ class OnlineAdmissionController extends Controller
             'groups' => $this->form->forPage($school),
             'years' => $this->offer->forPage($school),
             'studentCategories' => StudentCategory::options(),
+            'preview' => false,
             'submitUrl' => route('school.admission.submit'),
             'placesUrl' => route('school.admission.places'),
         ]);

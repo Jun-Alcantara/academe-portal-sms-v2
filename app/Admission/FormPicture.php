@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Admission;
+
+use App\Enums\AdmissionFieldType;
+use App\Enums\StudentCategory;
+use App\Models\AdmissionFormField;
+use App\Models\School;
+use Illuminate\Support\Collection;
+
+/**
+ * The rules a picture of the admission form has to keep, whether it is
+ * being saved live or as a draft, and the tidy shape it is kept in.
+ *
+ * The builder sends the whole form. What it may change is narrower than
+ * what it sends:
+ * - The groups are the school's own; none is added, dropped or renamed.
+ * - Every question stays in its group, and keeps its type.
+ * - A system question stays on and required, and keeps its choices.
+ * - A question from the default form can be turned off, never removed. A
+ *   question the school added can be removed by leaving it out.
+ * - A new question carries a key the browser made up ("custom_" and twelve
+ *   letters or digits) that the school has never used, so a rule pointing
+ *   at it can be written before it is saved, and no old answer ever
+ *   attaches to it.
+ * - A show-only-if rule points at another question with choices, and at
+ *   one of those choices.
+ */
+class FormPicture
+{
+    /** The kinds of question a school can add. File comes with documents. */
+    public const ADDABLE_TYPES = ['text', 'select', 'checkbox', 'radio', 'address'];
+
+    public const NEW_KEY = '/^custom_[a-z0-9]{12}$/';
+
+    /** The kinds of question a show-only-if rule can depend on. */
+    private const RULE_TARGETS = ['select', 'radio', 'checkbox', 'student_category'];
+
+    public function __construct(private readonly AdmissionForm $form) {}
+
+    /**
+     * A short fingerprint of the live form and the draft, so a builder
+     * left open while either changed elsewhere is refused rather than
+     * undoing that change.
+     */
+    public function version(School $school): string
+    {
+        return sha1(json_encode([
+            $this->form->picture($school),
+            $school->admissionFormDraft()->value('updated_at'),
+        ]));
+    }
+
+    /**
+     * Everything wrong with a picture, as error key => message. Empty when
+     * it can be saved.
+     *
+     * @param  list<array<string, mixed>>  $groups
+     * @return array<string, string>
+     */
+    public function problems(School $school, array $groups): array
+    {
+        $problems = [];
+        $live = $this->liveFields($school);
+        $everUsed = $school->admissionFormFields()->pluck('key')->flip();
+        $liveGroups = $school->admissionFormGroups()->pluck('key')->sort()->values()->all();
+
+        if (collect($groups)->pluck('key')->sort()->values()->all() !== $liveGroups) {
+            return ['form' => 'This page is out of date. Reload it and make your change again.'];
+        }
+
+        $posted = collect($groups)->flatMap(fn (array $group) => collect($group['fields'])
+            ->map(fn (array $field) => $field + ['group' => $group['key']]))
+            ->keyBy('key');
+
+        foreach ($groups as $g => $group) {
+            foreach ($group['fields'] as $f => $field) {
+                $at = "groups.{$g}.fields.{$f}";
+                $existing = $live->get($field['key']);
+
+                $problem = $existing === null
+                    ? $this->newFieldProblem($field, $everUsed)
+                    : $this->existingFieldProblem($field, $existing, $group['key']);
+
+                $problem ??= $this->ruleProblem($field, $posted);
+
+                if ($problem !== null) {
+                    $problems[$problem[0] === '' ? $at : "{$at}.{$problem[0]}"] = $problem[1];
+                }
+            }
+        }
+
+        foreach ($live as $key => $field) {
+            if (! $field->is_custom && ! $posted->has($key)) {
+                $problems['form'] = "\"{$field->label}\" is part of the standard form. Turn it off instead of removing it.";
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The picture as it is kept: trimmed, with the system and custom marks
+     * taken from the live form rather than from what was sent.
+     *
+     * @param  list<array<string, mixed>>  $groups
+     * @return list<array<string, mixed>>
+     */
+    public function tidy(School $school, array $groups): array
+    {
+        $live = $this->liveFields($school);
+        $labels = $school->admissionFormGroups()->pluck('label', 'key');
+
+        return collect($groups)->map(fn (array $group) => [
+            'key' => $group['key'],
+            'label' => $labels[$group['key']],
+            'fields' => collect($group['fields'])->map(function (array $field) use ($live) {
+                $existing = $live->get($field['key']);
+                $system = $existing?->is_system ?? false;
+
+                return [
+                    'key' => $field['key'],
+                    'label' => trim($field['label']),
+                    'type' => $existing?->type->value ?? $field['type'],
+                    'options' => $system ? ($existing->options ?? []) : $this->options($field['options'] ?? []),
+                    'helpText' => trim((string) ($field['helpText'] ?? '')),
+                    'width' => $field['width'],
+                    'required' => $system || (bool) $field['required'],
+                    'enabled' => $system || (bool) $field['enabled'],
+                    'system' => $system,
+                    'custom' => $existing === null || $existing->is_custom,
+                    'showIf' => isset($field['showIf']['field']) ? [
+                        'field' => (string) $field['showIf']['field'],
+                        'equals' => (string) $field['showIf']['equals'],
+                    ] : null,
+                ];
+            })->values()->all(),
+        ])->values()->all();
+    }
+
+    /**
+     * @return Collection<string, AdmissionFormField>
+     */
+    private function liveFields(School $school): Collection
+    {
+        return $school->admissionFormFields()->whereNull('removed_at')->with('group')->get()->keyBy('key');
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @param  Collection<string, int>  $everUsed
+     * @return array{0: string, 1: string}|null
+     */
+    private function newFieldProblem(array $field, Collection $everUsed): ?array
+    {
+        if (! preg_match(self::NEW_KEY, (string) $field['key']) || $everUsed->has($field['key'])) {
+            return ['', 'This page is out of date. Reload it and make your change again.'];
+        }
+
+        if (! in_array($field['type'], self::ADDABLE_TYPES, true)) {
+            return ['type', 'Choose what kind of answer this question takes.'];
+        }
+
+        if (in_array($field['type'], ['select', 'radio'], true) && $this->options($field['options'] ?? []) === []) {
+            return ['options', 'Give at least one choice, separated by commas.'];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @return array{0: string, 1: string}|null
+     */
+    private function existingFieldProblem(array $field, AdmissionFormField $existing, string $groupKey): ?array
+    {
+        if ($existing->group->key !== $groupKey || $field['type'] !== $existing->type->value) {
+            return ['', 'This page is out of date. Reload it and make your change again.'];
+        }
+
+        if ($existing->is_system && (! $field['enabled'] || ! $field['required'])) {
+            return ['', "\"{$existing->label}\" is always asked and always required."];
+        }
+
+        if (in_array($existing->type->value, ['select', 'radio'], true) && ! $existing->is_system && $this->options($field['options'] ?? []) === []) {
+            return ['options', 'Give at least one choice, separated by commas.'];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $field
+     * @param  Collection<string, array<string, mixed>>  $posted
+     * @return array{0: string, 1: string}|null
+     */
+    private function ruleProblem(array $field, Collection $posted): ?array
+    {
+        if (! isset($field['showIf']['field'])) {
+            return null;
+        }
+
+        $target = $posted->get($field['showIf']['field']);
+
+        if ($target === null || $target['key'] === $field['key'] || ! in_array($target['type'], self::RULE_TARGETS, true)) {
+            return ['showIf', 'Choose a question with choices for this one to depend on.'];
+        }
+
+        $choices = $target['type'] === AdmissionFieldType::StudentCategory->value
+            ? array_column(StudentCategory::options(), 'value')
+            : $this->options($target['options'] ?? []);
+
+        if (! in_array((string) ($field['showIf']['equals'] ?? ''), $choices, true)) {
+            return ['showIf', 'Choose one of that question\'s choices.'];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, mixed>  $options
+     * @return list<string>
+     */
+    private function options(array $options): array
+    {
+        return collect($options)
+            ->map(fn ($option) => trim((string) $option))
+            ->filter(fn (string $option) => $option !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+}

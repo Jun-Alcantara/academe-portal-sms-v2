@@ -16,10 +16,16 @@ class AdmissionFormGroup extends Model
     use BelongsToSchool;
 
     /**
+     * The group's questions, in order. Removed ones are left out: they are
+     * kept only so old answers keep their label.
+     *
      * @return HasMany<AdmissionFormField, $this>
      */
     public function fields(): HasMany
     {
-        return $this->hasMany(AdmissionFormField::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(AdmissionFormField::class)
+            ->whereNull('removed_at')
+            ->orderBy('position')
+            ->orderBy('id');
     }
 }

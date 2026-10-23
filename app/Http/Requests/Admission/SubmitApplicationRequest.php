@@ -139,7 +139,7 @@ class SubmitApplicationRequest extends FormRequest
         $this->fields ??= app(AdmissionForm::class)->fields($this->school());
         $answers = (array) $this->input('answers', []);
 
-        return $this->fields->filter(fn (AdmissionFormField $field) => AdmissionForm::isShown($field, $answers));
+        return $this->fields->filter(fn (AdmissionFormField $field) => AdmissionForm::isShown($field, $answers, $this->fields));
     }
 
     /**

@@ -225,13 +225,24 @@ class School extends Model
     }
 
     /**
-     * Every question on the school's admission form, across its groups.
+     * Every question the school's admission form has ever had, across its
+     * groups, removed ones included, so no key is ever handed out twice.
      *
      * @return HasMany<AdmissionFormField, $this>
      */
     public function admissionFormFields(): HasMany
     {
         return $this->hasMany(AdmissionFormField::class);
+    }
+
+    /**
+     * Changes to the admission form saved aside without going live, if any.
+     *
+     * @return HasOne<AdmissionFormDraft, $this>
+     */
+    public function admissionFormDraft(): HasOne
+    {
+        return $this->hasOne(AdmissionFormDraft::class);
     }
 
     /**

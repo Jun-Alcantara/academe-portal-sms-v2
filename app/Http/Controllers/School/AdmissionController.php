@@ -50,6 +50,8 @@ class AdmissionController extends Controller
                 'parentsPickPlan' => $school->admission_parents_pick_plan,
             ],
             'formUrl' => $school->url('online-admission'),
+            'builderUrl' => route('school.admission.form'),
+            'hasDraft' => $school->admissionFormDraft()->exists(),
             'saveUrl' => route('school.admission.settings.save'),
             'logoutUrl' => route('school.logout'),
         ]);

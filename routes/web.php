@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
 use App\Http\Controllers\Admission\OnlineAdmissionController;
 use App\Http\Controllers\Admission\PlaceController;
+use App\Http\Controllers\Admission\PreviewController;
 use App\Http\Controllers\School\AdmissionController;
+use App\Http\Controllers\School\AdmissionFormController;
 use App\Http\Controllers\School\ApplicantController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
@@ -151,6 +153,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         Route::post('/', [OnlineAdmissionController::class, 'store'])->middleware('throttle:admission')->name('.submit');
         Route::get('received', [OnlineAdmissionController::class, 'received'])->name('.received');
         Route::get('places', PlaceController::class)->middleware('throttle:120,1')->name('.places');
+
+        // A draft of the form, by its own link. Never the live form; nothing can be sent from it.
+        Route::get('preview/{token}', PreviewController::class)->middleware('throttle:60,1')->name('.preview');
     });
 
     Route::middleware([
@@ -345,6 +350,17 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::get('/', [AdmissionController::class, 'index']);
                     Route::post('/', [AdmissionController::class, 'save'])->name('.save');
                     Route::post('years/{schoolYear}', [AdmissionController::class, 'switch'])->name('.year');
+                });
+
+            // The form builder. Save goes live; a draft is kept aside with a preview link of its own.
+            Route::middleware('can:'.Permission::ManageAdmissionForm->value)
+                ->prefix('admission/form')
+                ->name('admission.form')
+                ->group(function () {
+                    Route::get('/', [AdmissionFormController::class, 'edit']);
+                    Route::post('/', [AdmissionFormController::class, 'save'])->name('.save');
+                    Route::post('draft', [AdmissionFormController::class, 'saveDraft'])->name('.draft');
+                    Route::post('draft/discard', [AdmissionFormController::class, 'discard'])->name('.discard');
                 });
 
             Route::middleware('can:'.Permission::ReviewApplicants->value)
