@@ -86,7 +86,11 @@ export function AppShell({
                     </aside>
                 )}
 
-                <main className="relative min-w-0 grow overflow-y-auto px-4 py-6 md:px-6">{children}</main>
+                <main className="relative min-w-0 grow overflow-y-auto px-4 py-6 md:px-6">
+                    {/* Capped and centred, so lines and tables stay readable
+                        on a wide screen instead of stretching edge to edge. */}
+                    <div className="mx-auto w-full max-w-7xl">{children}</div>
+                </main>
             </div>
         </div>
     );

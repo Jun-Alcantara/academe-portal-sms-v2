@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, DateRangePicker, Field, Input } from '@/components/ui';
+import { splitTerms } from '../SchoolYears/splitYear';
 import { TermDates, type TermInput } from '../SchoolYears/TermDates';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
@@ -90,6 +91,9 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                 onChange={(start, end) => {
                                     setStartsOn(start);
                                     setEndsOn(end);
+                                    // A first draft of every term, which the
+                                    // school then moves to its real calendar.
+                                    setTerms(splitTerms(termSets, terms, start, end));
                                 }}
                             />
                         </Field>

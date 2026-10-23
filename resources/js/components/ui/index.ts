@@ -8,8 +8,9 @@
 export { Button, ButtonGroup } from './Button';
 export { Card, Divider } from './Card';
 export { Field, controlClasses } from './Field';
-export { Input, DateInput, Textarea, FileInput } from './Input';
+export { Input, DateInput, Textarea, FileInput, SearchInput } from './Input';
 export { ImagePicker } from './ImagePicker';
+export { ImageUpload } from './ImageUpload';
 export { Avatar, initialsOf } from './Avatar';
 export type { AvatarSize } from './Avatar';
 export { AvatarPicker } from './AvatarPicker';

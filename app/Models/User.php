@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -130,5 +131,20 @@ class User extends Authenticatable
     public function belongsToSchool(School $school): bool
     {
         return $this->school_id === $school->id;
+    }
+
+    /**
+     * People whose name or email holds every word searched for, in any order,
+     * so "cruz juan" finds Juan Dela Cruz.
+     */
+    public function scopeMatching(Builder $query, string $search): void
+    {
+        foreach (preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word).'%';
+
+            $query->where(fn (Builder $query) => $query
+                ->where('name', 'like', $like)
+                ->orWhere('email', 'like', $like));
+        }
     }
 }

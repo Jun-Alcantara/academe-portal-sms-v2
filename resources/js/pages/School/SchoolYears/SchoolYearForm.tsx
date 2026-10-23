@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button, Card, DateRangePicker, Field, Input } from '@/components/ui';
-import { splitYear } from './splitYear';
+import { splitTerms } from './splitYear';
 import type { TermInput } from './TermDates';
 import { TermSetCards } from './TermSetCards';
 
@@ -66,30 +66,11 @@ export function SchoolYearForm({
             ),
         );
 
-    /*
-     * A new span for the year redraws every term inside it, each set divided
-     * evenly on its own. The terms are only a first draft from here, and
-     * ones left from the old span would sit partly outside the new one.
-     */
+    /* A new span for the year redraws every term inside it as a first draft. */
     const setYearDates = (from: string, to: string) => {
         setStartsOn(from);
         setEndsOn(to);
-
-        const split = new Map(
-            termSets.flatMap((set) => {
-                const spans = splitYear(from, to, set.terms.length);
-
-                return set.terms.map((term, index) => [term.term_id, spans[index]] as const);
-            }),
-        );
-
-        setTerms(
-            terms.map((term) => {
-                const span = split.get(term.term_id);
-
-                return span ? { ...term, ...span } : term;
-            }),
-        );
+        setTerms(splitTerms(termSets, terms, from, to));
     };
 
     return (

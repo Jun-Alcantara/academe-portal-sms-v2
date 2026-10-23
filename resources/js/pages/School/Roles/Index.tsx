@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { Badge, Button, Table, type Column } from '@/components/ui';
+import { useState } from 'react';
+import { Badge, Button, SearchInput, Table, type Column } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 
 interface RoleRow {
@@ -25,6 +26,15 @@ interface IndexProps {
  * everything, which is what keeps a school from locking itself out.
  */
 export default function Index({ roles, permissionTotal, createUrl, logoutUrl }: IndexProps) {
+    const [search, setSearch] = useState('');
+
+    /* A school has a handful of roles, all already on the page, so they are
+       narrowed right here rather than asked of the server. Every word typed
+       has to appear in the name, in any order. */
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = roles.filter((role) =>
+        words.every((word) => role.name.toLowerCase().includes(word)),
+    );
 
     const columns: Column<RoleRow>[] = [
         {
@@ -58,7 +68,11 @@ export default function Index({ roles, permissionTotal, createUrl, logoutUrl }: 
                 role.isAdmin ? (
                     <span className="text-muted-foreground text-xs">Cannot be changed</span>
                 ) : (
-                    <Button variant="secondary" size="sm" onClick={() => router.visit(role.editUrl)}>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => router.visit(role.editUrl)}
+                    >
                         Edit
                     </Button>
                 ),
@@ -82,7 +96,20 @@ export default function Index({ roles, permissionTotal, createUrl, logoutUrl }: 
             </div>
 
             <div className="mt-6">
-                <Table columns={columns} rows={roles} rowKey={(role) => String(role.id)} />
+                <Table
+                    toolbar={
+                        <SearchInput
+                            aria-label="Search roles"
+                            placeholder="Search roles"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    }
+                    columns={columns}
+                    rows={shown}
+                    rowKey={(role) => String(role.id)}
+                    empty="No role matches that."
+                />
             </div>
         </SchoolShell>
     );
