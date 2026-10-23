@@ -61,6 +61,8 @@ class OnlineAdmissionController extends Controller
             $request->boolean('privacy_accepted'),
         );
 
+        $request->countSent();
+
         Mail::to($application->guardian_email)->send(new ApplicationReceived($application));
 
         // Carried to the next page only, so the reference is never in an address someone could share.

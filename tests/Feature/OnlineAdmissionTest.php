@@ -11,7 +11,6 @@ use App\Models\PsgcArea;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Tests\Concerns\SetsUpAdmission;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
@@ -329,7 +328,6 @@ class OnlineAdmissionTest extends TestCase
         $year = $this->runningYear($school);
         $cash = $this->completeYear($school, $year);
         $this->openAdmission($school, $year);
-        RateLimiter::clear('admission');
 
         for ($sent = 0; $sent < 10; $sent++) {
             $this->post($school->url('online-admission'), $this->application($school, $year, $cash))->assertSessionHasNoErrors();
@@ -339,6 +337,22 @@ class OnlineAdmissionTest extends TestCase
             ->assertSessionHasErrors(SubmitApplicationRequest::FORM_ERROR);
 
         $this->assertSame(10, $this->within($school, fn () => Application::count()));
+    }
+
+    public function test_failed_sends_do_not_count_towards_the_hourly_limit(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+
+        for ($tries = 0; $tries < 15; $tries++) {
+            $this->post($school->url('online-admission'), $this->application($school, $year, $cash, ['fn' => '']))
+                ->assertSessionHasErrors('answers.fn');
+        }
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash))->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->within($school, fn () => Application::count()));
     }
 
     public function test_an_application_lands_with_the_school_whose_address_was_used(): void

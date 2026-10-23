@@ -65,15 +65,15 @@ class AppServiceProvider extends ServiceProvider
             ->findOrFail($id));
 
         /*
-         * The public admission form, per school and per place it is sent
-         * from. Generous enough for a family applying for several children,
-         * and a parent who reaches it is told to wait rather than shown an
-         * error page.
+         * Every send of the public admission form, failed ones included, per
+         * school and per place. Wide on purpose: a parent fixing mistakes
+         * sends several times. How many applications go through is held
+         * much lower, in SubmitApplicationRequest.
          */
-        RateLimiter::for('admission', fn (Request $request) => Limit::perHour(10)
+        RateLimiter::for('admission', fn (Request $request) => Limit::perHour(60)
             ->by(app(CurrentSchool::class)->getOrFail()->id.'|'.$request->ip())
             ->response(fn () => back()->withErrors([
-                SubmitApplicationRequest::FORM_ERROR => 'Too many applications have been sent from here in the last hour. Please try again later.',
+                SubmitApplicationRequest::FORM_ERROR => SubmitApplicationRequest::TOO_MANY,
             ])));
 
         Route::bind('staff', fn (string $id) => app(CurrentSchool::class)->getOrFail()

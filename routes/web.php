@@ -144,9 +144,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
      * staff member checking their own school's form must see what parents
      * see. Dark until the school has finished setup.
      *
-     * Sending is limited per hour from one place (see AppServiceProvider),
-     * and the address lists are limited per minute, since both are open to
-     * anyone on the internet.
+     * Applications that go through are limited per hour from one place (see
+     * SubmitApplicationRequest), every send more loosely (AppServiceProvider),
+     * and the address lists per minute, since all are open to anyone.
      */
     Route::middleware(EnsureSchoolIsOpen::class)->prefix('online-admission')->name('admission')->group(function () {
         Route::get('/', [OnlineAdmissionController::class, 'show']);
