@@ -1,3 +1,4 @@
+import type { Page } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Alert, Button } from '@/components/ui';
@@ -23,12 +24,19 @@ export function CopyPreviousYear({
     schoolYearId,
     copyUrl,
     title,
+    onCopied,
     children,
 }: {
     previousYearName: string;
     schoolYearId: number;
     copyUrl: string;
     title: string;
+    /**
+     * For a screen that holds its own working copy of what was copied into.
+     * A post keeps the page's state, so such a screen would otherwise go on
+     * showing the old values under a message saying they were replaced.
+     */
+    onCopied?: (page: Page) => void;
     /** What the copy will do, said plainly, in the screen's own words. */
     children: ReactNode;
 }) {
@@ -44,7 +52,7 @@ export function CopyPreviousYear({
                         router.post(
                             copyUrl,
                             { school_year_id: schoolYearId },
-                            { preserveScroll: true },
+                            { preserveScroll: true, onSuccess: onCopied },
                         )
                     }
                 >

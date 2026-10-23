@@ -1,3 +1,4 @@
+import type { Page } from '@inertiajs/core';
 import { Head, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Alert, Button, Card, Divider } from '@/components/ui';
@@ -61,6 +62,8 @@ export default function DueDates({
     const unfinished = rows.reduce((total, plan) => total + missingDueDates(plan), 0);
     const datable = rows.reduce((total, plan) => total + plan.payments.length, 0);
 
+    const showSaved = (page: Page) => setRows(toDueDatePlanRows(page.props.plans as DueDatePlanProp[]));
+
     const save = () => {
         if (schoolYear === null) {
             return;
@@ -73,7 +76,7 @@ export default function DueDates({
             {
                 preserveScroll: true,
                 preserveState: true,
-                onSuccess: (page) => setRows(toDueDatePlanRows(page.props.plans as DueDatePlanProp[])),
+                onSuccess: showSaved,
                 onFinish: () => setProcessing(false),
             },
         );
@@ -140,6 +143,7 @@ export default function DueDates({
                                     previousYearName={copyFrom.name}
                                     schoolYearId={schoolYear.id}
                                     copyUrl={copyUrl}
+                                    onCopied={showSaved}
                                     title={`Copy the dates from ${copyFrom.name}?`}
                                 >
                                     Every date becomes last year&rsquo;s, moved on a year. It
