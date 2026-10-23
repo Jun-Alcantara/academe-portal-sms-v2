@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Badge, type Column } from '@/components/ui';
 
 export interface ApplicantRow {
@@ -13,6 +14,9 @@ export interface ApplicantRow {
     guardianEmail: string;
     submittedOn: string;
     status: string;
+    statusTone: 'info' | 'success' | 'neutral';
+    /** The application in full, where it is approved or declined. */
+    url: string;
     /** Each opens through a link made fresh on the click, which works for five minutes. */
     documents: { id: number; label: string; name: string; url: string }[];
 }
@@ -24,7 +28,9 @@ export const columns: Column<ApplicantRow>[] = [
         header: 'Student',
         cell: (row) => (
             <div className="min-w-0">
-                <p className="text-foreground font-medium">{row.studentName}</p>
+                <Link href={row.url} className="text-foreground font-medium hover:underline">
+                    {row.studentName}
+                </Link>
                 <p className="text-muted-foreground text-xs tabular-nums">{row.reference}</p>
             </div>
         ),
@@ -83,5 +89,9 @@ export const columns: Column<ApplicantRow>[] = [
             ),
     },
     { key: 'submitted', header: 'Sent', cell: (row) => row.submittedOn },
-    { key: 'status', header: 'Status', cell: (row) => <Badge tone="info">{row.status}</Badge> },
+    {
+        key: 'status',
+        header: 'Status',
+        cell: (row) => <Badge tone={row.statusTone}>{row.status}</Badge>,
+    },
 ];
