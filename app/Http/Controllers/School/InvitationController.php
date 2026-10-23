@@ -46,6 +46,8 @@ class InvitationController extends Controller
             // offered back so they only have to fix it if it is wrong.
             'name' => $invite?->user?->name ?? '',
             'valid' => $invite !== null,
+            // A guardian has nowhere to sign in to yet, so their screen offers no way there.
+            'guardian' => $invite?->isForGuardian() ?? false,
             'submitUrl' => route('school.invitation.store', $token),
             'loginUrl' => route('school.login'),
         ]);
@@ -57,6 +59,16 @@ class InvitationController extends Controller
         $invite = SchoolInvite::findByToken($school, $token);
 
         abort_if($invite === null, 410, 'This invitation is no longer valid.');
+
+        /*
+         * A guardian is not signed in afterwards. Their own screens are
+         * still to come, and none of the school's are theirs to open.
+         */
+        if ($invite->isForGuardian()) {
+            DB::transaction(fn () => $this->acceptGuardianInvite($request, $invite));
+
+            return redirect()->route('school.invitation.ready');
+        }
 
         $user = DB::transaction(fn () => $invite->user_id === null
             ? $this->acceptSchoolAdminInvite($request, $school, $invite)
@@ -129,5 +141,44 @@ class InvitationController extends Controller
         StaffEvent::record($user, StaffAction::Joined, $user);
 
         return $user;
+    }
+
+    /**
+     * A guardian's invite is for the account approving their child made.
+     * Accepting it is choosing their password, and correcting their name if
+     * the form had it wrong.
+     *
+     * Every other link they were sent stops working, from any school: the
+     * account is set up now, and they all led to it.
+     */
+    private function acceptGuardianInvite(AcceptInvitationRequest $request, SchoolInvite $invite): void
+    {
+        $guardian = $invite->user;
+
+        $guardian->update([
+            'name' => $request->validated('name'),
+            'password' => $request->validated('password'),
+        ]);
+
+        $invite->update(['accepted_at' => now()]);
+
+        SchoolInvite::query()
+            ->withoutGlobalScopes()
+            ->where('user_id', $guardian->id)
+            ->outstanding()
+            ->update(['revoked_at' => now()]);
+    }
+
+    /**
+     * Where a guardian lands once their password is set.
+     */
+    public function ready(): Response
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+
+        return Inertia::render('School/InvitationReady', [
+            'schoolName' => $school->name,
+            'logoUrl' => $school->logoUrl(),
+        ]);
     }
 }

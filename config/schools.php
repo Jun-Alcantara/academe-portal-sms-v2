@@ -62,6 +62,13 @@ return [
     'staff_invite_expires_after_days' => env('STAFF_INVITE_EXPIRES_AFTER_DAYS', 7),
 
     /*
+     * How long the link a new guardian sets their password with stays good
+     * for, in days. Longer than staff: a parent reads school email less
+     * often, and nobody can resend it for them yet.
+     */
+    'guardian_invite_expires_after_days' => env('GUARDIAN_INVITE_EXPIRES_AFTER_DAYS', 30),
+
+    /*
      * The largest logo a school may upload, in kilobytes.
      */
     'max_logo_kilobytes' => 3072,

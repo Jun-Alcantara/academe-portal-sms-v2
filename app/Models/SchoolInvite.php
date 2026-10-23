@@ -72,6 +72,37 @@ class SchoolInvite extends Model
     }
 
     /**
+     * Issue the invite a new guardian sets their password with, from the
+     * school that approved their child. The link opens on that school's
+     * address, which is the only one the guardian has heard of.
+     *
+     * Any link this school already sent them stops working. One from
+     * another school is left alone: both open the same account, and using
+     * either one revokes the rest.
+     *
+     * @return array{0: self, 1: string}
+     */
+    public static function issueForGuardian(School $school, User $guardian): array
+    {
+        $school->invites()->where('user_id', $guardian->id)->outstanding()->update(['revoked_at' => now()]);
+
+        return self::issue($school, [
+            'user_id' => $guardian->id,
+            'email' => $guardian->email,
+            'expires_at' => now()->addDays((int) config('schools.guardian_invite_expires_after_days')),
+        ]);
+    }
+
+    /**
+     * Whether this invite is for a guardian rather than for staff: an
+     * account made beforehand that belongs to no school.
+     */
+    public function isForGuardian(): bool
+    {
+        return $this->user !== null && $this->user->school_id === null && ! $this->user->isSuperAdmin();
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      * @return array{0: self, 1: string}
      */
