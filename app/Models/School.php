@@ -215,13 +215,17 @@ class School extends Model
     }
 
     /**
-     * The groups of the school's admission form, in order.
+     * The groups of the school's admission form, in order. Removed ones
+     * are left out; they are kept only so old answers keep their labels.
      *
      * @return HasMany<AdmissionFormGroup, $this>
      */
     public function admissionFormGroups(): HasMany
     {
-        return $this->hasMany(AdmissionFormGroup::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(AdmissionFormGroup::class)
+            ->whereNull('removed_at')
+            ->orderBy('position')
+            ->orderBy('id');
     }
 
     /**

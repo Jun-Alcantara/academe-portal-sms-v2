@@ -6,6 +6,7 @@ use App\Enums\SchoolStatus;
 use App\Http\Requests\School\Admission\SaveAdmissionFormRequest;
 use App\Models\AdmissionFormDraft;
 use App\Models\AdmissionFormField;
+use App\Models\AdmissionFormGroup;
 use App\Models\Application;
 use App\Models\PaymentPlan;
 use App\Models\School;
@@ -385,5 +386,114 @@ class AdmissionFormBuilderTest extends TestCase
 
         $this->assertSame('Nickname', $this->publicFields($other)['nickname']['label']);
         $this->get($other->url("online-admission/preview/{$token}"))->assertNotFound();
+    }
+
+    /**
+     * @param  array{version: string, groups: list<array<string, mixed>>}  $form
+     * @param  list<array<string, mixed>>  $fields
+     * @return array{version: string, groups: list<array<string, mixed>>}
+     */
+    private function addGroup(array $form, string $key, string $label, array $fields = []): array
+    {
+        $form['groups'][] = ['key' => $key, 'label' => $label, 'custom' => true, 'fields' => []];
+
+        foreach ($fields as $field) {
+            $form = $this->add($form, $key, $field);
+        }
+
+        return $form;
+    }
+
+    /** @return list<string> the public form's group labels, in order */
+    private function publicGroups(School $school): array
+    {
+        return collect($this->get($school->url('online-admission'))->inertiaProps('groups'))->pluck('label')->all();
+    }
+
+    public function test_a_school_adds_a_group_of_its_own_and_parents_answer_it(): void
+    {
+        [$school, $admin, $year, $cash] = $this->openForAdmission();
+
+        $form = $this->addGroup($this->builder($school, $admin), 'group_aaaaaaaaaaa1', ' Health ', [
+            ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Blood type', 'type' => 'select', 'options' => ['A', 'B', 'AB', 'O'], 'required' => true],
+        ]);
+        $this->save($school, $admin, $form)->assertSessionHasNoErrors();
+
+        $this->assertSame('Health', last($this->publicGroups($school)));
+        $this->assertSame('Health', $this->builder($school, $admin)['groups'][6]['label']);
+        $this->assertTrue($this->builder($school, $admin)['groups'][6]['custom']);
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash))
+            ->assertSessionHasErrors('answers.custom_aaaaaaaaaaa1');
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash, ['custom_aaaaaaaaaaa1' => 'O']))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_groups_can_be_renamed_and_reordered(): void
+    {
+        [$school, $admin] = $this->openForAdmission();
+
+        $form = $this->builder($school, $admin);
+        $form['groups'][1]['label'] = 'Parent or guardian';
+        // Father before Mother.
+        [$form['groups'][4], $form['groups'][5]] = [$form['groups'][5], $form['groups'][4]];
+        $this->save($school, $admin, $form)->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            ['Applying for', 'Parent or guardian', 'Student Information', 'Address', 'Father Information', 'Mother Information'],
+            $this->publicGroups($school),
+        );
+    }
+
+    public function test_a_group_with_no_questions_is_not_shown_to_parents(): void
+    {
+        [$school, $admin] = $this->openForAdmission();
+
+        $this->save($school, $admin, $this->addGroup($this->builder($school, $admin), 'group_aaaaaaaaaaa1', 'Later'))->assertSessionHasNoErrors();
+
+        $this->assertNotContains('Later', $this->publicGroups($school));
+        $this->assertSame('Later', $this->builder($school, $admin)['groups'][6]['label']);
+    }
+
+    public function test_removing_a_group_the_school_added_removes_its_questions_and_never_reuses_its_key(): void
+    {
+        [$school, $admin] = $this->openForAdmission();
+
+        $form = $this->addGroup($this->builder($school, $admin), 'group_aaaaaaaaaaa1', 'Health', [
+            ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Blood type', 'type' => 'text'],
+        ]);
+        $this->save($school, $admin, $form)->assertSessionHasNoErrors();
+
+        $form = $this->builder($school, $admin);
+        array_pop($form['groups']);
+        $this->save($school, $admin, $form)->assertSessionHasNoErrors();
+
+        $this->assertNotContains('Health', $this->publicGroups($school));
+        $this->assertArrayNotHasKey('custom_aaaaaaaaaaa1', $this->publicFields($school));
+        $this->within($school, function () {
+            $this->assertNotNull(AdmissionFormGroup::query()->where('key', 'group_aaaaaaaaaaa1')->sole()->removed_at);
+            $this->assertNotNull(AdmissionFormField::query()->where('key', 'custom_aaaaaaaaaaa1')->sole()->removed_at);
+        });
+
+        $this->save($school, $admin, $this->addGroup($this->builder($school, $admin), 'group_aaaaaaaaaaa1', 'Again'))
+            ->assertSessionHasErrors('form');
+    }
+
+    public function test_a_standard_group_cannot_be_removed_and_every_group_needs_a_name(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $form = $this->builder($school, $admin);
+
+        $withoutFather = $form;
+        array_pop($withoutFather['groups']);
+        $this->save($school, $admin, $withoutFather)->assertSessionHasErrors('form');
+
+        $unnamed = $form;
+        $unnamed['groups'][1]['label'] = '';
+        $this->save($school, $admin, $unnamed)->assertSessionHasErrors('groups.1.label');
+
+        $this->save($school, $admin, $this->addGroup($form, 'not-a-group-key', 'Health'))->assertSessionHasErrors('form');
+
+        $this->assertSame(6, count($this->builder($school, $admin)['groups']));
     }
 }

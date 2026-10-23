@@ -27,7 +27,8 @@ class SaveAdmissionFormRequest extends FormRequest
         return [
             'version' => ['required', 'string'],
             'groups' => ['required', 'array'],
-            'groups.*.key' => ['required', 'string', 'distinct'],
+            'groups.*.key' => ['required', 'string', 'max:64', 'distinct'],
+            'groups.*.label' => ['required', 'string', 'max:255'],
             'groups.*.fields' => ['present', 'array'],
             'groups.*.fields.*.key' => ['required', 'string', 'max:64', 'distinct'],
             'groups.*.fields.*.label' => ['required', 'string', 'max:255'],
@@ -76,6 +77,7 @@ class SaveAdmissionFormRequest extends FormRequest
     {
         return [
             'groups.*.fields.*.label.required' => 'Give the question a label.',
+            'groups.*.label.required' => 'Give the group a name.',
             'groups.*.fields.*.key.distinct' => self::OUT_OF_DATE,
         ];
     }

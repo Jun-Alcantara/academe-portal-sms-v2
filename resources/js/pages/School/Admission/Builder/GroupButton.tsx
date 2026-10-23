@@ -19,12 +19,10 @@ export function GroupButton({
             type="button"
             onClick={onOpen}
             aria-current={open ? 'true' : undefined}
-            className={`focus-visible:ring-ring block w-full rounded-lg px-2 py-1.5 text-start focus-visible:ring-2 focus-visible:outline-none ${
-                open ? 'bg-primary/20 font-semibold' : 'hover:bg-muted-hover'
-            }`}
+            className="focus-visible:ring-ring grow rounded py-1 text-start focus-visible:ring-2 focus-visible:outline-none"
         >
             <span className="text-foreground block truncate text-sm">
-                {group.label}
+                {group.label || 'New group'}
                 {hasError && <span className="text-destructive ms-1">•</span>}
             </span>
             <span className="text-muted-foreground block text-xs">

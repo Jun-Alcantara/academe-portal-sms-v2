@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, MasterDetailPane, ReorderableList } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane, ReorderableList } from '@/components/ui';
 import { FieldEditor } from './FieldEditor';
 import { FieldRow } from './FieldRow';
 import { hasDeadRule, newField, type Choice, type PictureField, type PictureGroup } from './types';
@@ -16,6 +16,7 @@ export function GroupFields({
     studentCategories,
     errors,
     onChange,
+    onRemove,
 }: {
     group: PictureGroup;
     /** Its place in the form, which is how errors are keyed. */
@@ -24,18 +25,21 @@ export function GroupFields({
     addableTypes: string[];
     studentCategories: Choice[];
     errors: Record<string, string>;
-    onChange: (fields: PictureField[]) => void;
+    onChange: (group: PictureGroup) => void;
+    /** Only for a group the school added. */
+    onRemove: () => void;
 }) {
     const [openKey, setOpenKey] = useState<string | null>(null);
     const errorAt = (fieldIndex: number, part?: string) =>
         errors[`groups.${index}.fields.${fieldIndex}${part ? `.${part}` : ''}`];
 
+    const setFields = (fields: PictureField[]) => onChange({ ...group, fields });
     const replace = (next: PictureField) =>
-        onChange(group.fields.map((field) => (field.key === next.key ? next : field)));
+        setFields(group.fields.map((field) => (field.key === next.key ? next : field)));
 
     return (
         <MasterDetailPane
-            title={group.label}
+            title={group.label || 'New group'}
             actions={
                 <Button
                     type="button"
@@ -43,7 +47,7 @@ export function GroupFields({
                     size="sm"
                     onClick={() => {
                         const field = newField();
-                        onChange([...group.fields, field]);
+                        setFields([...group.fields, field]);
                         setOpenKey(field.key);
                     }}
                 >
@@ -51,10 +55,41 @@ export function GroupFields({
                 </Button>
             }
         >
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+                <div className="min-w-56 grow">
+                    <Field
+                        label="Group name"
+                        htmlFor={`group-${group.key}-label`}
+                        required
+                        error={errors[`groups.${index}.label`]}
+                    >
+                        <Input
+                            id={`group-${group.key}-label`}
+                            value={group.label}
+                            autoFocus={group.custom && group.label === ''}
+                            hasError={Boolean(errors[`groups.${index}.label`])}
+                            onChange={(event) => onChange({ ...group, label: event.target.value })}
+                        />
+                    </Field>
+                </div>
+
+                {group.custom && (
+                    <Button type="button" variant="ghost-destructive" size="sm" onClick={onRemove}>
+                        Remove this group
+                    </Button>
+                )}
+            </div>
+
+            {group.fields.length === 0 && (
+                <p className="text-muted-foreground py-2 text-sm">
+                    No questions yet. A group with none is not shown to parents.
+                </p>
+            )}
+
             <ReorderableList
                 items={group.fields}
                 itemKey={(field) => field.key}
-                onReorder={onChange}
+                onReorder={setFields}
                 label={`Questions in ${group.label}`}
             >
                 {(field, fieldIndex) => (
@@ -78,7 +113,7 @@ export function GroupFields({
                             errorFor={(part) => errorAt(fieldIndex, part)}
                             onChange={replace}
                             onRemove={() =>
-                                onChange(
+                                setFields(
                                     group.fields.filter((candidate) => candidate.key !== field.key),
                                 )
                             }

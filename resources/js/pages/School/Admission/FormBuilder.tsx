@@ -1,11 +1,11 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Button, MasterDetail, MasterDetailPane } from '@/components/ui';
+import { Alert, Button, MasterDetail } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { DraftBanner, type DraftInfo } from './Builder/DraftBanner';
-import { GroupButton } from './Builder/GroupButton';
+import { GroupList } from './Builder/GroupList';
 import { GroupFields } from './Builder/GroupFields';
-import type { Choice, PictureGroup } from './Builder/types';
+import { newGroup, type Choice, type PictureGroup } from './Builder/types';
 import { useFormBuilder } from './Builder/useFormBuilder';
 
 interface Props {
@@ -76,21 +76,18 @@ export default function FormBuilder(props: Props) {
 
                 <MasterDetail
                     list={
-                        <MasterDetailPane title="Groups">
-                            <div className="space-y-0.5">
-                                {builder.groups.map((candidate, index) => (
-                                    <GroupButton
-                                        key={candidate.key}
-                                        group={candidate}
-                                        open={candidate.key === openGroup}
-                                        hasError={Object.keys(builder.errors).some((key) =>
-                                            key.startsWith(`groups.${index}.`),
-                                        )}
-                                        onOpen={() => setOpenGroup(candidate.key)}
-                                    />
-                                ))}
-                            </div>
-                        </MasterDetailPane>
+                        <GroupList
+                            groups={builder.groups}
+                            openKey={openGroup}
+                            errors={builder.errors}
+                            onOpen={setOpenGroup}
+                            onReorder={builder.setGroups}
+                            onAdd={() => {
+                                const group = newGroup();
+                                builder.setGroups([...builder.groups, group]);
+                                setOpenGroup(group.key);
+                            }}
+                        />
                     }
                     detail={
                         group && (
@@ -102,7 +99,15 @@ export default function FormBuilder(props: Props) {
                                 addableTypes={props.addableTypes}
                                 studentCategories={props.studentCategories}
                                 errors={builder.errors}
-                                onChange={(fields) => builder.setFields(group.key, fields)}
+                                onChange={builder.setGroup}
+                                onRemove={() => {
+                                    builder.setGroups(
+                                        builder.groups.filter(
+                                            (candidate) => candidate.key !== group.key,
+                                        ),
+                                    );
+                                    setOpenGroup(builder.groups[0]?.key ?? '');
+                                }}
                             />
                         )
                     }

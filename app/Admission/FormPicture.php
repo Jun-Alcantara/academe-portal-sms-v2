@@ -5,6 +5,7 @@ namespace App\Admission;
 use App\Enums\AdmissionFieldType;
 use App\Enums\StudentCategory;
 use App\Models\AdmissionFormField;
+use App\Models\AdmissionFormGroup;
 use App\Models\School;
 use Illuminate\Support\Collection;
 
@@ -14,7 +15,10 @@ use Illuminate\Support\Collection;
  *
  * The builder sends the whole form. What it may change is narrower than
  * what it sends:
- * - The groups are the school's own; none is added, dropped or renamed.
+ * - The standard groups stay, though they can be renamed and reordered. A
+ *   group the school added can be removed, with its questions, by leaving
+ *   it out. A new group carries a key the browser made up ("group_" and
+ *   twelve letters or digits) that the school has never used.
  * - Every question stays in its group, and keeps its type.
  * - A system question stays on and required, and keeps its choices.
  * - A question from the default form can be turned off, never removed. A
@@ -32,6 +36,8 @@ class FormPicture
     public const ADDABLE_TYPES = ['text', 'select', 'checkbox', 'radio', 'address'];
 
     public const NEW_KEY = '/^custom_[a-z0-9]{12}$/';
+
+    public const NEW_GROUP_KEY = '/^group_[a-z0-9]{12}$/';
 
     /** The kinds of question a show-only-if rule can depend on. */
     private const RULE_TARGETS = ['select', 'radio', 'checkbox', 'student_category'];
@@ -63,10 +69,10 @@ class FormPicture
         $problems = [];
         $live = $this->liveFields($school);
         $everUsed = $school->admissionFormFields()->pluck('key')->flip();
-        $liveGroups = $school->admissionFormGroups()->pluck('key')->sort()->values()->all();
+        $groupProblems = $this->groupProblems($school, $groups);
 
-        if (collect($groups)->pluck('key')->sort()->values()->all() !== $liveGroups) {
-            return ['form' => 'This page is out of date. Reload it and make your change again.'];
+        if ($groupProblems !== []) {
+            return $groupProblems;
         }
 
         $posted = collect($groups)->flatMap(fn (array $group) => collect($group['fields'])
@@ -91,7 +97,8 @@ class FormPicture
         }
 
         foreach ($live as $key => $field) {
-            if (! $field->is_custom && ! $posted->has($key)) {
+            // A question of a group the school removed goes with it; groupProblems has checked that group may go.
+            if (! $field->is_custom && ! $posted->has($key) && ! $field->group->is_custom) {
                 $problems['form'] = "\"{$field->label}\" is part of the standard form. Turn it off instead of removing it.";
             }
         }
@@ -109,11 +116,12 @@ class FormPicture
     public function tidy(School $school, array $groups): array
     {
         $live = $this->liveFields($school);
-        $labels = $school->admissionFormGroups()->pluck('label', 'key');
+        $liveGroups = $school->admissionFormGroups()->get()->keyBy('key');
 
         return collect($groups)->map(fn (array $group) => [
             'key' => $group['key'],
-            'label' => $labels[$group['key']],
+            'label' => trim((string) $group['label']),
+            'custom' => $liveGroups->get($group['key'])?->is_custom ?? true,
             'fields' => collect($group['fields'])->map(function (array $field) use ($live) {
                 $existing = $live->get($field['key']);
                 $system = $existing?->is_system ?? false;
@@ -136,6 +144,35 @@ class FormPicture
                 ];
             })->values()->all(),
         ])->values()->all();
+    }
+
+    /**
+     * What is wrong with the groups themselves: a standard group missing,
+     * a new group's key not one the browser could have made, or one the
+     * school has used before.
+     *
+     * @param  list<array<string, mixed>>  $groups
+     * @return array<string, string>
+     */
+    private function groupProblems(School $school, array $groups): array
+    {
+        $live = $school->admissionFormGroups()->get()->keyBy('key');
+        $everUsed = AdmissionFormGroup::query()->where('school_id', $school->id)->pluck('key')->flip();
+        $posted = collect($groups)->pluck('key');
+
+        foreach ($live as $key => $group) {
+            if (! $group->is_custom && ! $posted->contains($key)) {
+                return ['form' => "\"{$group->label}\" is part of the standard form and cannot be removed."];
+            }
+        }
+
+        foreach ($groups as $g => $group) {
+            if (! $live->has($group['key']) && (! preg_match(self::NEW_GROUP_KEY, (string) $group['key']) || $everUsed->has($group['key']))) {
+                return ['form' => 'This page is out of date. Reload it and make your change again.'];
+            }
+        }
+
+        return [];
     }
 
     /**

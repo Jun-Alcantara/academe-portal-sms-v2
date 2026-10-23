@@ -23,6 +23,8 @@ export interface PictureField {
 export interface PictureGroup {
     key: string;
     label: string;
+    /** Added by the school, so it can be removed. */
+    custom: boolean;
     fields: PictureField[];
 }
 
@@ -52,18 +54,27 @@ const RULE_TARGETS = ['select', 'radio', 'checkbox', 'student_category'];
 /** Kinds of question whose choices are typed by the school. */
 export const TYPED_CHOICES = ['select', 'radio', 'checkbox'];
 
+/** Twelve letters or digits, for a key the server accepts as new. */
+function randomPart(): string {
+    const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+    return Array.from(crypto.getRandomValues(new Uint8Array(12)))
+        .map((byte) => letters[byte % letters.length])
+        .join('');
+}
+
+/** A new group, empty, with a key made the same way as a new question's. */
+export function newGroup(): PictureGroup {
+    return { key: `group_${randomPart()}`, label: '', custom: true, fields: [] };
+}
+
 /**
  * A new question. Its key is made here, in the shape the server accepts
  * for one, so another question can depend on it before it is ever saved.
  */
 export function newField(): PictureField {
-    const letters = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    const random = Array.from(crypto.getRandomValues(new Uint8Array(12)))
-        .map((byte) => letters[byte % letters.length])
-        .join('');
-
     return {
-        key: `custom_${random}`,
+        key: `custom_${randomPart()}`,
         label: '',
         type: 'text',
         options: [],

@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\DB;
  * Puts a picture of the admission form live, and throws any draft away,
  * since what it held has either just gone live or been replaced.
  *
- * Questions are matched by key, so a renamed one keeps its answers. One
- * the school added and has now left out is marked removed rather than
- * deleted: past applications still show its answer under its label.
+ * Questions and groups are matched by key, so a renamed one keeps its
+ * answers. One the school added and has now left out is marked removed
+ * rather than deleted: past applications still show its answer under its
+ * label. FormPicture has already made sure nothing standard is left out.
  */
 class SaveAdmissionForm
 {
@@ -28,10 +29,19 @@ class SaveAdmissionForm
             $groups = $school->admissionFormGroups()->get()->keyBy('key');
             $live = $school->admissionFormFields()->whereNull('removed_at')->get()->keyBy('key');
             $kept = [];
+            $keptGroups = [];
 
-            foreach ($picture as $groupPicture) {
+            foreach ($picture as $groupPosition => $groupPicture) {
+                $group = $groups->get($groupPicture['key']) ?? $school->admissionFormGroups()->create([
+                    'key' => $groupPicture['key'],
+                    'label' => $groupPicture['label'],
+                    'position' => $groupPosition,
+                    'is_custom' => true,
+                ]);
+
                 /* @var AdmissionFormGroup $group */
-                $group = $groups[$groupPicture['key']];
+                $group->update(['label' => $groupPicture['label'], 'position' => $groupPosition]);
+                $keptGroups[] = $group->key;
 
                 foreach ($groupPicture['fields'] as $position => $field) {
                     $attributes = [
@@ -64,8 +74,12 @@ class SaveAdmissionForm
             }
 
             $live->reject(fn (AdmissionFormField $field) => in_array($field->key, $kept, true))
-                ->filter(fn (AdmissionFormField $field) => $field->is_custom)
                 ->each(fn (AdmissionFormField $field) => $field->update(['removed_at' => now()]));
+
+            // Only a group the school added can be left out; see FormPicture.
+            $groups->reject(fn (AdmissionFormGroup $group) => in_array($group->key, $keptGroups, true))
+                ->filter(fn (AdmissionFormGroup $group) => $group->is_custom)
+                ->each(fn (AdmissionFormGroup $group) => $group->update(['removed_at' => now()]));
 
             $school->admissionFormDraft()->delete();
         });

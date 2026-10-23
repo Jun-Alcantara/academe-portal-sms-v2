@@ -57,7 +57,7 @@ class AdmissionForm
     /**
      * The live form, every question on or off, as the builder edits it.
      *
-     * @return list<array{key: string, label: string, fields: list<array<string, mixed>>}>
+     * @return list<array{key: string, label: string, custom: bool, fields: list<array<string, mixed>>}>
      */
     public function picture(School $school): array
     {
@@ -67,6 +67,7 @@ class AdmissionForm
             ->map(fn (AdmissionFormGroup $group) => [
                 'key' => $group->key,
                 'label' => $group->label,
+                'custom' => $group->is_custom,
                 'fields' => $group->fields
                     ->map(fn (AdmissionFormField $field) => [
                         'key' => $field->key,

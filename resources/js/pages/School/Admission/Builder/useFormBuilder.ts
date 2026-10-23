@@ -2,7 +2,7 @@ import type { RequestPayload } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { useUnsavedChangesGuard } from '../../Fees/useUnsavedChangesGuard';
-import type { PictureField, PictureGroup } from './types';
+import type { PictureGroup } from './types';
 
 /**
  * The form being built, and the three ways it leaves the screen: saved
@@ -45,10 +45,9 @@ export function useFormBuilder(
         errors,
         processing,
         changed,
-        setFields: (groupKey: string, fields: PictureField[]) =>
-            setGroups(
-                groups.map((group) => (group.key === groupKey ? { ...group, fields } : group)),
-            ),
+        setGroups,
+        setGroup: (next: PictureGroup) =>
+            setGroups(groups.map((group) => (group.key === next.key ? next : group))),
         save: () => send(urls.save, { version: drawnFrom, groups }),
         saveDraft: () => send(urls.draft, { version: drawnFrom, groups }),
         discard: () => send(urls.discard, {}),
