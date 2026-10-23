@@ -33,11 +33,12 @@ class AdmissionFormController extends Controller
     public function edit(): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
+        $live = $this->form->picture($school);
         $draft = $school->admissionFormDraft()->with('savedBy')->first();
 
         return Inertia::render('School/Admission/FormBuilder', [
             // The draft when there is one, so the admin picks up where they left off.
-            'groups' => $draft?->definition ?? $this->form->picture($school),
+            'groups' => $draft === null ? $live : AdmissionForm::withLiveGroups($draft->definition, $live),
             'version' => $this->picture->version($school),
             'draft' => $draft === null ? null : [
                 'savedAt' => $draft->updated_at->toIso8601String(),

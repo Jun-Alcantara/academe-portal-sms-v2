@@ -119,7 +119,7 @@ class AdmissionFormBuilderTest extends TestCase
 
         $form = $this->builder($school, $admin);
 
-        $this->assertSame(['system', 'guardian', 'student', 'address', 'mother', 'father'], array_column($form['groups'], 'key'));
+        $this->assertSame(['system', 'guardian', 'student', 'address', 'mother', 'father', 'documents'], array_column($form['groups'], 'key'));
         $this->assertSame('academic_year_id', $form['groups'][0]['fields'][0]['key']);
         $this->assertTrue($form['groups'][0]['fields'][0]['system']);
         $this->assertCount(17, $form['groups'][2]['fields']);
@@ -215,8 +215,8 @@ class AdmissionFormBuilderTest extends TestCase
         $this->save($school, $admin, $this->add($form, 'student', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Size', 'type' => 'select']))
             ->assertSessionHasErrors('groups.2.fields.17.options');
 
-        // A kind of question not offered yet.
-        $this->save($school, $admin, $this->add($form, 'student', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Photo', 'type' => 'file']))
+        // A kind of question a school cannot add.
+        $this->save($school, $admin, $this->add($form, 'student', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Year', 'type' => 'school_year']))
             ->assertSessionHasErrors('groups.2.fields.17.type');
 
         // A key not of the shape a new question takes.
@@ -420,8 +420,8 @@ class AdmissionFormBuilderTest extends TestCase
         $this->save($school, $admin, $form)->assertSessionHasNoErrors();
 
         $this->assertSame('Health', last($this->publicGroups($school)));
-        $this->assertSame('Health', $this->builder($school, $admin)['groups'][6]['label']);
-        $this->assertTrue($this->builder($school, $admin)['groups'][6]['custom']);
+        $this->assertSame('Health', $this->builder($school, $admin)['groups'][7]['label']);
+        $this->assertTrue($this->builder($school, $admin)['groups'][7]['custom']);
 
         $this->post($school->url('online-admission'), $this->application($school, $year, $cash))
             ->assertSessionHasErrors('answers.custom_aaaaaaaaaaa1');
@@ -440,7 +440,7 @@ class AdmissionFormBuilderTest extends TestCase
         $this->save($school, $admin, $form)->assertSessionHasNoErrors();
 
         $this->assertSame(
-            ['Applying for', 'Parent or guardian', 'Student Information', 'Address', 'Father Information', 'Mother Information'],
+            ['Applying for', 'Parent or guardian', 'Student Information', 'Address', 'Father Information', 'Mother Information', 'Documents'],
             $this->publicGroups($school),
         );
     }
@@ -452,7 +452,7 @@ class AdmissionFormBuilderTest extends TestCase
         $this->save($school, $admin, $this->addGroup($this->builder($school, $admin), 'group_aaaaaaaaaaa1', 'Later'))->assertSessionHasNoErrors();
 
         $this->assertNotContains('Later', $this->publicGroups($school));
-        $this->assertSame('Later', $this->builder($school, $admin)['groups'][6]['label']);
+        $this->assertSame('Later', $this->builder($school, $admin)['groups'][7]['label']);
     }
 
     public function test_removing_a_group_the_school_added_removes_its_questions_and_never_reuses_its_key(): void
@@ -484,9 +484,9 @@ class AdmissionFormBuilderTest extends TestCase
         [$school, $admin] = $this->admissionSchool();
         $form = $this->builder($school, $admin);
 
-        $withoutFather = $form;
-        array_pop($withoutFather['groups']);
-        $this->save($school, $admin, $withoutFather)->assertSessionHasErrors('form');
+        $withoutDocuments = $form;
+        array_pop($withoutDocuments['groups']);
+        $this->save($school, $admin, $withoutDocuments)->assertSessionHasErrors('form');
 
         $unnamed = $form;
         $unnamed['groups'][1]['label'] = '';
@@ -494,6 +494,6 @@ class AdmissionFormBuilderTest extends TestCase
 
         $this->save($school, $admin, $this->addGroup($form, 'not-a-group-key', 'Health'))->assertSessionHasErrors('form');
 
-        $this->assertSame(6, count($this->builder($school, $admin)['groups']));
+        $this->assertSame(7, count($this->builder($school, $admin)['groups']));
     }
 }

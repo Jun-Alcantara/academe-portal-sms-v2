@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One application for one student to one school year.
@@ -64,6 +65,16 @@ class Application extends Model
     public function paymentPlan(): BelongsTo
     {
         return $this->belongsTo(PaymentPlan::class);
+    }
+
+    /**
+     * The files the parent attached, in the order they were uploaded.
+     *
+     * @return HasMany<ApplicationDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ApplicationDocument::class)->orderBy('id');
     }
 
     public function studentName(): string

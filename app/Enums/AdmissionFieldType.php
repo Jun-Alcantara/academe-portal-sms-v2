@@ -18,6 +18,7 @@ enum AdmissionFieldType: string
     case Checkbox = 'checkbox';
     case Radio = 'radio';
     case Address = 'address';
+    case File = 'file';
 
     case SchoolYear = 'school_year';
     case LevelCategory = 'level_category';

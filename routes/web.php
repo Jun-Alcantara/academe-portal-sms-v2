@@ -4,12 +4,14 @@ use App\Enums\Permission;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
+use App\Http\Controllers\Admission\DocumentController;
 use App\Http\Controllers\Admission\OnlineAdmissionController;
 use App\Http\Controllers\Admission\PlaceController;
 use App\Http\Controllers\Admission\PreviewController;
 use App\Http\Controllers\School\AdmissionController;
 use App\Http\Controllers\School\AdmissionFormController;
 use App\Http\Controllers\School\ApplicantController;
+use App\Http\Controllers\School\ApplicationDocumentController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
 use App\Http\Controllers\School\Fees\DueDateController;
@@ -151,6 +153,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
     Route::middleware(EnsureSchoolIsOpen::class)->prefix('online-admission')->name('admission')->group(function () {
         Route::get('/', [OnlineAdmissionController::class, 'show']);
         Route::post('/', [OnlineAdmissionController::class, 'store'])->middleware('throttle:admission')->name('.submit');
+
+        // A document, uploaded the moment it is chosen. Counts towards the same limit as sending.
+        Route::post('documents', [DocumentController::class, 'store'])->middleware('throttle:admission')->name('.documents');
         Route::get('received', [OnlineAdmissionController::class, 'received'])->name('.received');
         Route::get('places', PlaceController::class)->middleware('throttle:120,1')->name('.places');
 
@@ -363,9 +368,23 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::post('draft/discard', [AdmissionFormController::class, 'discard'])->name('.discard');
                 });
 
+            /*
+             * What came in, and the files sent with it. A file is opened by
+             * asking for it, which hands back a link that works for five
+             * minutes and only for someone who could have asked; see
+             * ApplicationDocumentController.
+             */
             Route::middleware('can:'.Permission::ReviewApplicants->value)
-                ->get('applicants', [ApplicantController::class, 'index'])
-                ->name('applicants');
+                ->prefix('applicants')
+                ->name('applicants')
+                ->group(function () {
+                    Route::get('/', [ApplicantController::class, 'index']);
+                    Route::get('{application}/documents/{document}', [ApplicationDocumentController::class, 'show'])
+                        ->name('.document');
+                    Route::get('{application}/documents/{document}/file', [ApplicationDocumentController::class, 'file'])
+                        ->middleware('signed')
+                        ->name('.document.file');
+                });
 
             /*
              * Roles are the School Admin's alone, because changing one changes

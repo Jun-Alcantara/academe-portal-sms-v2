@@ -7,6 +7,7 @@ use App\Enums\ApplicationStatus;
 use App\Http\Requests\Admission\SubmitApplicationRequest;
 use App\Models\AdmissionFormField;
 use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\School;
 use App\Models\SchoolYear;
 use Illuminate\Support\Collection;
@@ -78,8 +79,9 @@ class SubmitApplication
             }
 
             $sequence = (int) $year->applications()->max('sequence') + 1;
+            $documents = $this->claimable($fields, $answers);
 
-            return $school->applications()->create([
+            $application = $school->applications()->create([
                 'school_year_id' => $year->id,
                 'level_category_id' => $offered['level']->level_category_id,
                 'grade_level_id' => $gradeLevelId,
@@ -88,11 +90,59 @@ class SubmitApplication
                 'sequence' => $sequence,
                 'status' => ApplicationStatus::Submitted,
                 'student_category' => $this->ofType($fields, $answers, AdmissionFieldType::StudentCategory),
-                'answers' => $this->kept($fields, $answers),
+                'answers' => $this->kept($fields, $answers, $documents),
                 'privacy_accepted_at' => $privacyAccepted && $school->admission_privacy_text !== null ? now() : null,
                 ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
             ]);
+
+            ApplicationDocument::query()
+                ->whereKey($documents->pluck('id'))
+                ->update(['application_id' => $application->id]);
+
+            return $application;
         });
+    }
+
+    /**
+     * The held files these answers attach, by the question they answer,
+     * locked so the same file can never be sent with two applications.
+     *
+     * The request checked each one was held, but two sends at once could
+     * both have passed that check. Under the lock only the first finds it.
+     *
+     * @param  Collection<string, AdmissionFormField>  $fields
+     * @param  array<string, mixed>  $answers
+     * @return Collection<string, ApplicationDocument>
+     *
+     * @throws ValidationException when a file is no longer held
+     */
+    private function claimable(Collection $fields, array $answers): Collection
+    {
+        $documents = collect();
+
+        foreach ($fields as $key => $field) {
+            $token = $field->type === AdmissionFieldType::File
+                ? SubmitApplicationRequest::tokenOf($answers[$key] ?? null)
+                : null;
+
+            if ($token === null) {
+                continue;
+            }
+
+            $document = ApplicationDocument::query()->held()
+                ->where('token', $token)
+                ->where('field_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if ($document === null) {
+                throw ValidationException::withMessages(["answers.{$key}" => 'This file has expired. Attach it again.']);
+            }
+
+            $documents->put($key, $document);
+        }
+
+        return $documents;
     }
 
     /**
@@ -110,18 +160,27 @@ class SubmitApplication
      * each place's name beside its code, so the record still reads if the
      * PSA's list changes later.
      *
+     * A file is kept as which document it is and its name, never its token,
+     * which only ever held it until now.
+     *
      * @param  Collection<string, AdmissionFormField>  $fields
      * @param  array<string, mixed>  $answers
+     * @param  Collection<string, ApplicationDocument>  $documents  the files claimed, by question
      * @return array<string, mixed>
      */
-    private function kept(Collection $fields, array $answers): array
+    private function kept(Collection $fields, array $answers, Collection $documents): array
     {
         $kept = [];
 
         foreach ($fields as $key => $field) {
             $answer = $answers[$key] ?? null;
+            $document = $documents->get($key);
 
             $kept[$key] = match (true) {
+                $field->type === AdmissionFieldType::File => $document === null ? null : [
+                    'document_id' => $document->id,
+                    'name' => $document->original_name,
+                ],
                 $field->type === AdmissionFieldType::Address => is_array($answer) ? $this->places->resolve($answer) : null,
                 is_string($answer) => trim($answer) === '' ? null : trim($answer),
                 default => $answer,

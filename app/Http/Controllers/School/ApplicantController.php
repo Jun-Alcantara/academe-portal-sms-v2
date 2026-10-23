@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdmissionFormField;
 use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\SchoolYear;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
@@ -26,8 +28,11 @@ class ApplicantController extends Controller
         $search = trim($request->string('search')->toString());
         $yearId = $request->integer('year') ?: null;
 
+        // Every question the school has ever asked, removed ones too, so an old file keeps its label.
+        $labels = AdmissionFormField::query()->pluck('label', 'key');
+
         $applications = $school->applications()
-            ->with(['schoolYear', 'gradeLevel', 'paymentPlan'])
+            ->with(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents'])
             ->when($yearId !== null, fn ($query) => $query->where('school_year_id', $yearId))
             ->when($search !== '', fn ($query) => $query->matching($search))
             ->latest()
@@ -50,6 +55,15 @@ class ApplicantController extends Controller
                     'guardianEmail' => $application->guardian_email,
                     'submittedOn' => $application->created_at->toDateString(),
                     'status' => $application->status->label(),
+                    // Each opens through a link made fresh on the click; see ApplicationDocumentController.
+                    'documents' => $application->documents
+                        ->map(fn (ApplicationDocument $document) => [
+                            'id' => $document->id,
+                            'label' => $labels[$document->field_key] ?? 'Document',
+                            'name' => $document->original_name,
+                            'url' => route('school.applicants.document', [$application, $document]),
+                        ])
+                        ->values(),
                 ])
                 ->values(),
             'page' => $applications->currentPage(),

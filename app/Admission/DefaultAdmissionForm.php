@@ -102,6 +102,14 @@ class DefaultAdmissionForm
                     ['key' => 'father_employer_company_name', 'label' => 'Father Employer', 'type' => Type::Text],
                 ],
             ],
+            [
+                'key' => 'documents',
+                'label' => 'Documents',
+                'fields' => [
+                    ['key' => 'psa_birth_certificate', 'label' => 'PSA Birth Certificate', 'type' => Type::File],
+                    ['key' => 'report_card', 'label' => 'Report Card', 'type' => Type::File],
+                ],
+            ],
         ];
     }
 }

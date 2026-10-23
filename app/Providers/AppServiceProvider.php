@@ -68,13 +68,17 @@ class AppServiceProvider extends ServiceProvider
          * Every send of the public admission form, failed ones included, per
          * school and per place. Wide on purpose: a parent fixing mistakes
          * sends several times. How many applications go through is held
-         * much lower, in SubmitApplicationRequest.
+         * much lower, in SubmitApplicationRequest. Documents uploaded on the
+         * form count too; their refusal is answered as JSON, since the page
+         * asked for it without leaving.
          */
         RateLimiter::for('admission', fn (Request $request) => Limit::perHour(60)
             ->by(app(CurrentSchool::class)->getOrFail()->id.'|'.$request->ip())
-            ->response(fn () => back()->withErrors([
-                SubmitApplicationRequest::FORM_ERROR => SubmitApplicationRequest::TOO_MANY,
-            ])));
+            ->response(fn () => $request->expectsJson()
+                ? response()->json(['message' => SubmitApplicationRequest::TOO_MANY], 429)
+                : back()->withErrors([
+                    SubmitApplicationRequest::FORM_ERROR => SubmitApplicationRequest::TOO_MANY,
+                ])));
 
         Route::bind('staff', fn (string $id) => app(CurrentSchool::class)->getOrFail()
             ->users()
