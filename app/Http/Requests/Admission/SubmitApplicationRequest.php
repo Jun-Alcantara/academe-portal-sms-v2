@@ -56,6 +56,11 @@ class SubmitApplicationRequest extends FormRequest
             }
         }
 
+        // A school with privacy text takes no application until the parent says they have read it.
+        if ($this->school()->admission_privacy_text !== null) {
+            $rules['privacy_accepted'] = ['accepted'];
+        }
+
         if ($this->school()->admission_parents_pick_plan) {
             $rules['payment_plan_id'] = ['required', 'integer', Rule::in($this->planIds())];
         }
@@ -117,6 +122,7 @@ class SubmitApplicationRequest extends FormRequest
     {
         return [
             'payment_plan_id.required' => 'Choose a payment plan.',
+            'privacy_accepted.accepted' => 'Tick the box to say you have read and agree to the privacy notice.',
             'payment_plan_id.in' => 'Choose one of the payment plans shown.',
             'answers.birthdate.before_or_equal' => 'The :attribute cannot be in the future.',
         ];

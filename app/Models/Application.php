@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id',
     'reference', 'sequence', 'status', 'student_category',
     'student_first_name', 'student_last_name', 'student_gender', 'student_birthdate',
-    'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers',
+    'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers', 'privacy_accepted_at',
 ])]
 class Application extends Model
 {
@@ -38,6 +38,7 @@ class Application extends Model
             'student_category' => StudentCategory::class,
             'student_birthdate' => 'date',
             'answers' => 'array',
+            'privacy_accepted_at' => 'datetime',
         ];
     }
 

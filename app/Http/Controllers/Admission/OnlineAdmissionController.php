@@ -57,6 +57,7 @@ class OnlineAdmissionController extends Controller
             $request->shownFields(),
             (array) $request->validated('answers'),
             $request->filled('payment_plan_id') ? (int) $request->validated('payment_plan_id') : null,
+            $request->boolean('privacy_accepted'),
         );
 
         Mail::to($application->guardian_email)->send(new ApplicationReceived($application));

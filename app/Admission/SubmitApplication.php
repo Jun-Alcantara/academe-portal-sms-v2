@@ -48,12 +48,13 @@ class SubmitApplication
     /**
      * @param  Collection<string, AdmissionFormField>  $fields  the fields shown for these answers
      * @param  array<string, mixed>  $answers
+     * @param  bool  $privacyAccepted  whether the parent ticked the privacy notice; the request requires it when the school has one
      *
      * @throws ValidationException when the year has closed or the choice is no longer offered
      */
-    public function submit(School $school, Collection $fields, array $answers, ?int $paymentPlanId): Application
+    public function submit(School $school, Collection $fields, array $answers, ?int $paymentPlanId, bool $privacyAccepted = false): Application
     {
-        return DB::transaction(function () use ($school, $fields, $answers, $paymentPlanId) {
+        return DB::transaction(function () use ($school, $fields, $answers, $paymentPlanId, $privacyAccepted) {
             $yearId = (int) $this->ofType($fields, $answers, AdmissionFieldType::SchoolYear);
 
             /*
@@ -88,6 +89,7 @@ class SubmitApplication
                 'status' => ApplicationStatus::Submitted,
                 'student_category' => $this->ofType($fields, $answers, AdmissionFieldType::StudentCategory),
                 'answers' => $this->kept($fields, $answers),
+                'privacy_accepted_at' => $privacyAccepted && $school->admission_privacy_text !== null ? now() : null,
                 ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
             ]);
         });

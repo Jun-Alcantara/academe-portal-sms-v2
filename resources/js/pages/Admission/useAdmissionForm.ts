@@ -23,9 +23,14 @@ const CHANGES_PLAN: FieldType[] = ['school_year', 'level_category', 'grade_level
  * one, and any of the three clears the plan.
  */
 export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
-    const form = useForm<{ answers: Answers; payment_plan_id: number | null }>({
+    const form = useForm<{
+        answers: Answers;
+        payment_plan_id: number | null;
+        privacy_accepted: boolean;
+    }>({
         answers: initialAnswers(groups, years),
         payment_plan_id: null,
+        privacy_accepted: false,
     });
 
     const answer = (key: string, value: Answer) => {
@@ -37,6 +42,7 @@ export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
             .filter((dependentKey): dependentKey is string => dependentKey !== undefined);
 
         form.setData({
+            ...form.data,
             answers: {
                 ...form.data.answers,
                 [key]: value,

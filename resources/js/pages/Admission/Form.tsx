@@ -1,10 +1,11 @@
 import { Head } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { Alert, Button, Card } from '@/components/ui';
+import { Alert, Button } from '@/components/ui';
 import { SchoolMasthead } from '../School/SchoolMasthead';
 import type { Choice } from './answerParts';
 import { FormGroupCard } from './FormGroupCard';
 import { PlanChoice } from './PlanChoice';
+import { PrivacyConsent } from './PrivacyConsent';
 import type { FormGroup, OpenYear } from './types';
 import { useAdmissionForm } from './useAdmissionForm';
 import { useChoices } from './useChoices';
@@ -60,14 +61,6 @@ export default function Form(props: Props) {
                     </Alert>
                 ) : (
                     <form onSubmit={submit} className="space-y-5" noValidate>
-                        {props.privacyText && (
-                            <Card title="Your privacy">
-                                <p className="text-muted-foreground text-sm whitespace-pre-line">
-                                    {props.privacyText}
-                                </p>
-                            </Card>
-                        )}
-
                         {errors.form && <Alert tone="error" title={errors.form} />}
 
                         {groups.map((group) => (
@@ -104,8 +97,23 @@ export default function Form(props: Props) {
                             </Alert>
                         )}
 
+                        {props.privacyText && (
+                            <PrivacyConsent
+                                schoolName={props.schoolName}
+                                text={props.privacyText}
+                                accepted={form.data.privacy_accepted}
+                                error={errors.privacy_accepted}
+                                onChange={(accepted) => form.setData('privacy_accepted', accepted)}
+                            />
+                        )}
+
                         <div className="[&>button]:w-full sm:[&>button]:w-auto">
-                            <Button type="submit" size="lg" loading={form.processing}>
+                            <Button
+                                type="submit"
+                                size="lg"
+                                loading={form.processing}
+                                disabled={Boolean(props.privacyText) && !form.data.privacy_accepted}
+                            >
                                 Send application
                             </Button>
                         </div>

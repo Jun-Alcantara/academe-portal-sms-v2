@@ -255,6 +255,41 @@ class OnlineAdmissionTest extends TestCase
             ->assertSessionHasErrors('answers.program_id');
     }
 
+    public function test_with_privacy_text_the_parent_must_agree_and_the_time_is_kept(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+        $this->within($school, fn () => $school->update(['admission_privacy_text' => 'We keep your details safe.']));
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash))
+            ->assertSessionHasErrors('privacy_accepted');
+        $this->post($school->url('online-admission'), ['privacy_accepted' => false] + $this->application($school, $year, $cash))
+            ->assertSessionHasErrors('privacy_accepted');
+
+        $this->assertSame(0, $this->within($school, fn () => Application::count()));
+
+        $this->freezeSecond();
+        $this->post($school->url('online-admission'), ['privacy_accepted' => true] + $this->application($school, $year, $cash))
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue(now()->equalTo($this->within($school, fn () => Application::sole()->privacy_accepted_at)));
+    }
+
+    public function test_without_privacy_text_no_agreement_is_asked_or_kept(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+
+        $this->post($school->url('online-admission'), ['privacy_accepted' => true] + $this->application($school, $year, $cash))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($this->within($school, fn () => Application::sole()->privacy_accepted_at));
+    }
+
     public function test_with_staff_picking_the_plan_none_is_asked_or_kept(): void
     {
         [$school] = $this->admissionSchool();
