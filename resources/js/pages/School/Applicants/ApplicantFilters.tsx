@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Button, FilterBar, Input, Select } from '@/components/ui';
+import { Button, FilterBar, SearchInput, Select } from '@/components/ui';
 
 /** Searching the list, and narrowing it to one school year. */
 export function ApplicantFilters({
@@ -24,15 +24,13 @@ export function ApplicantFilters({
 
     return (
         <FilterBar>
-            <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-                <div className="w-64">
-                    <Input
-                        aria-label="Search applicants"
-                        placeholder="Student, guardian or reference number"
-                        value={search}
-                        onChange={(event) => onSearchChange(event.target.value)}
-                    />
-                </div>
+            <form onSubmit={submit} className="flex min-w-0 grow items-center gap-2">
+                <SearchInput
+                    aria-label="Search applicants"
+                    placeholder="Student, guardian or reference number"
+                    value={search}
+                    onChange={(event) => onSearchChange(event.target.value)}
+                />
                 <Button type="submit" variant="secondary">
                     Search
                 </Button>
