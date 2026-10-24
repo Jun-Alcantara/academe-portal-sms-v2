@@ -41,8 +41,8 @@ export function FieldEditor({
     const id = (part: string) => `field-${field.key}-${part}`;
 
     return (
-        <div className="space-y-4 pt-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+        <div className="@container space-y-4 pt-3">
+            <div className="grid gap-3 @lg:grid-cols-2">
                 <Field label="Question" htmlFor={id('label')} required error={errorFor('label')}>
                     <Input
                         id={id('label')}
@@ -99,7 +99,7 @@ export function FieldEditor({
                 </Field>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @lg:grid-cols-2">
                 <Field
                     label="Help text"
                     htmlFor={id('help')}

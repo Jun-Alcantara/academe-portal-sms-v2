@@ -23,7 +23,7 @@ export function ShowIfEditor({
     const choices = choicesOf(target, studentCategories);
 
     return (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @lg:grid-cols-2">
             <Field
                 label="Show only when"
                 htmlFor={`show-if-${field.key}`}

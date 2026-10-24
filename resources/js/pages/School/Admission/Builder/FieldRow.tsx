@@ -3,23 +3,22 @@ import { TYPE_LABELS, type PictureField } from './types';
 
 /**
  * One question in its group's list: what it is called and asks, and how it
- * stands, with the editor opening beneath it.
+ * stands. Edit opens everything about it in a modal.
  */
 export function FieldRow({
     field,
-    open,
     hasError,
     deadRule,
-    onToggle,
-    children,
+    editorId,
+    onEdit,
 }: {
     field: PictureField;
-    open: boolean;
     hasError: boolean;
     /** Its rule depends on a question the form does not ask. */
     deadRule: boolean;
-    onToggle: () => void;
-    children: React.ReactNode;
+    /** The modal the Edit button opens. */
+    editorId: string;
+    onEdit: () => void;
 }) {
     const asked = field.enabled || field.system;
 
@@ -52,14 +51,12 @@ export function FieldRow({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={onToggle}
-                    aria-expanded={open}
+                    data-hs-overlay={`#${editorId}`}
+                    onClick={onEdit}
                 >
-                    {open ? 'Done' : 'Edit'}
+                    Edit
                 </Button>
             </div>
-
-            {open && children}
         </div>
     );
 }
