@@ -10,6 +10,7 @@ import {
     Breadcrumb,
     Button,
     ButtonGroup,
+    ButtonLink,
     Card,
     Checkbox,
     DateInput,
@@ -454,6 +455,20 @@ export default function ComponentShowcase() {
                                     <Button iconOnly variant="ghost" aria-label="Edit">
                                         <PencilIcon />
                                     </Button>
+                                </Row>
+                            </Specimen>
+
+                            <Specimen
+                                name="ButtonLink"
+                                note="opens another page, e.g. one application from a list. A real link, so it can open in a new tab."
+                            >
+                                <Row>
+                                    <ButtonLink href="#" size="sm">
+                                        View application
+                                    </ButtonLink>
+                                    <ButtonLink href="#" variant="primary">
+                                        Open
+                                    </ButtonLink>
                                 </Row>
                             </Specimen>
 

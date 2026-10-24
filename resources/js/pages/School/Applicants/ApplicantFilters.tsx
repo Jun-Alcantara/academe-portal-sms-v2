@@ -1,21 +1,30 @@
 import type { FormEvent } from 'react';
 import { Button, FilterBar, SearchInput, Select } from '@/components/ui';
 
-/** Searching the list, and narrowing it to one school year. */
+/** What the year filter sends for "Every school year". The server picks a year when it gets none. */
+export const EVERY_YEAR = 'all';
+
+type Choice = { id: number; name: string };
+
+/** Searching the list, and narrowing it to one school year and one grade. */
 export function ApplicantFilters({
     search,
     year,
+    grade,
     schoolYears,
+    gradeLevels,
     onSearchChange,
     onSearch,
-    onYearChange,
+    onChange,
 }: {
     search: string;
     year: number | null;
-    schoolYears: { id: number; name: string }[];
+    grade: number | null;
+    schoolYears: Choice[];
+    gradeLevels: Choice[];
     onSearchChange: (search: string) => void;
     onSearch: () => void;
-    onYearChange: (year: number | null) => void;
+    onChange: (changes: { year?: number | typeof EVERY_YEAR; grade?: number | null }) => void;
 }) {
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -36,22 +45,39 @@ export function ApplicantFilters({
                 </Button>
             </form>
 
-            <div className="w-48">
+            <div className="w-44">
                 <Select
                     aria-label="School year"
-                    value={year === null ? '' : String(year)}
+                    value={year === null ? EVERY_YEAR : String(year)}
                     options={[
-                        { value: '', label: 'Every school year' },
-                        ...schoolYears.map((option) => ({
-                            value: String(option.id),
-                            label: option.name,
-                        })),
+                        { value: EVERY_YEAR, label: 'Every school year' },
+                        ...options(schoolYears),
                     ]}
                     onChange={(event) =>
-                        onYearChange(event.target.value ? Number(event.target.value) : null)
+                        onChange({
+                            year:
+                                event.target.value === EVERY_YEAR
+                                    ? EVERY_YEAR
+                                    : Number(event.target.value),
+                        })
+                    }
+                />
+            </div>
+
+            <div className="w-40">
+                <Select
+                    aria-label="Grade"
+                    value={grade === null ? '' : String(grade)}
+                    options={[{ value: '', label: 'Every grade' }, ...options(gradeLevels)]}
+                    onChange={(event) =>
+                        onChange({ grade: event.target.value ? Number(event.target.value) : null })
                     }
                 />
             </div>
         </FilterBar>
     );
+}
+
+function options(choices: Choice[]) {
+    return choices.map((choice) => ({ value: String(choice.id), label: choice.name }));
 }

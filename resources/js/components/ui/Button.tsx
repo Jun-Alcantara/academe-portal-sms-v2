@@ -1,12 +1,8 @@
+import { Link } from '@inertiajs/react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant =
-    | 'primary'
-    | 'secondary'
-    | 'destructive'
-    | 'ghost'
-    | 'ghost-primary'
-    | 'ghost-destructive';
+    'primary' | 'secondary' | 'destructive' | 'ghost' | 'ghost-primary' | 'ghost-destructive';
 type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
@@ -40,8 +36,7 @@ const variants: Record<Variant, string> = {
      * button on every row shouts over the rows themselves; colour alone is
      * enough to say "add" and "remove" once the glyph is there too.
      */
-    'ghost-primary':
-        'text-primary font-semibold hover:bg-primary/10 focus-visible:outline-primary',
+    'ghost-primary': 'text-primary font-semibold hover:bg-primary/10 focus-visible:outline-primary',
     'ghost-destructive':
         'text-destructive font-medium hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-destructive',
 };
@@ -71,19 +66,48 @@ export function Button({
         <button
             type="button"
             disabled={disabled || loading}
-            className={[
-                'inline-flex items-center justify-center rounded-lg transition-colors',
-                'focus-visible:outline-2 focus-visible:outline-offset-2',
-                'disabled:pointer-events-none disabled:opacity-50',
-                iconOnly ? iconSizes[size] : sizes[size],
-                variants[variant],
-            ].join(' ')}
+            className={buttonClasses(variant, size, iconOnly)}
             {...rest}
         >
             {loading && <Spinner />}
             {children}
         </button>
     );
+}
+
+interface ButtonLinkProps {
+    href: string;
+    variant?: Variant;
+    size?: Size;
+    children: ReactNode;
+}
+
+/**
+ * A link that looks like a button, for an action that opens another page,
+ * such as "View application". A link and not a button, so it can be opened
+ * in a new tab like any other link.
+ */
+export function ButtonLink({
+    href,
+    variant = 'secondary',
+    size = 'md',
+    children,
+}: ButtonLinkProps) {
+    return (
+        <Link href={href} className={buttonClasses(variant, size, false)}>
+            {children}
+        </Link>
+    );
+}
+
+function buttonClasses(variant: Variant, size: Size, iconOnly: boolean): string {
+    return [
+        'inline-flex items-center justify-center rounded-lg whitespace-nowrap transition-colors',
+        'focus-visible:outline-2 focus-visible:outline-offset-2',
+        'disabled:pointer-events-none disabled:opacity-50',
+        iconOnly ? iconSizes[size] : sizes[size],
+        variants[variant],
+    ].join(' ');
 }
 
 function Spinner() {

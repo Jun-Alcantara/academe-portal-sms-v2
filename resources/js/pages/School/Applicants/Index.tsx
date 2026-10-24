@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Pagination, Table } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
-import { ApplicantFilters } from './ApplicantFilters';
+import { ApplicantFilters, EVERY_YEAR } from './ApplicantFilters';
 import { columns, type ApplicantRow } from './columns';
 
 interface Props {
@@ -10,27 +10,43 @@ interface Props {
     page: number;
     pageCount: number;
     total: number;
-    filters: { search: string; year: number | null };
+    /** The year shown, null for every year. Opened fresh, the latest year taking applications. */
+    filters: { search: string; year: number | null; grade: number | null };
     schoolYears: { id: number; name: string }[];
+    gradeLevels: { id: number; name: string }[];
     listUrl: string;
     logoutUrl: string;
 }
 
+type Wanted = {
+    search?: string;
+    year?: number | typeof EVERY_YEAR | null;
+    grade?: number | null;
+    page?: number;
+};
+
 /**
  * Every application sent to the school, newest first. Narrowed to one
- * school year, or searched by student, guardian or reference number.
+ * school year and grade, or searched by student, guardian or reference number.
  */
 export default function Index(props: Props) {
     const [search, setSearch] = useState(props.filters.search);
 
-    const visit = (changes: { search?: string; year?: number | null; page?: number }) => {
-        const wanted = { search: props.filters.search, year: props.filters.year, ...changes };
+    const visit = (changes: Wanted) => {
+        const wanted: Wanted = {
+            search: props.filters.search,
+            // Always sent, so "every year" is kept rather than falling back to the server's pick.
+            year: props.filters.year ?? EVERY_YEAR,
+            grade: props.filters.grade,
+            ...changes,
+        };
 
         router.get(
             props.listUrl,
             {
                 ...(wanted.search ? { search: wanted.search } : {}),
-                ...(wanted.year ? { year: wanted.year } : {}),
+                year: wanted.year ?? EVERY_YEAR,
+                ...(wanted.grade ? { grade: wanted.grade } : {}),
                 ...(changes.page && changes.page > 1 ? { page: changes.page } : {}),
             },
             { preserveState: true, preserveScroll: true },
@@ -52,20 +68,18 @@ export default function Index(props: Props) {
                         <ApplicantFilters
                             search={search}
                             year={props.filters.year}
+                            grade={props.filters.grade}
                             schoolYears={props.schoolYears}
+                            gradeLevels={props.gradeLevels}
                             onSearchChange={setSearch}
                             onSearch={() => visit({ search })}
-                            onYearChange={(year) => visit({ year })}
+                            onChange={visit}
                         />
                     }
                     columns={columns}
                     rows={props.applications}
                     rowKey={(row) => String(row.id)}
-                    empty={
-                        props.filters.search || props.filters.year
-                            ? 'No application matches that.'
-                            : 'No applications yet. They appear here as parents send them.'
-                    }
+                    empty={emptyText(props.filters)}
                 />
 
                 {props.pageCount > 1 && (
@@ -79,4 +93,15 @@ export default function Index(props: Props) {
             </div>
         </SchoolShell>
     );
+}
+
+/** A year is chosen on arrival, so an empty year is not the same as a search that found nothing. */
+function emptyText(filters: Props['filters']): string {
+    if (filters.search || filters.grade) {
+        return 'No application matches that.';
+    }
+
+    return filters.year
+        ? 'No applications for this school year yet.'
+        : 'No applications yet. They appear here as parents send them.';
 }

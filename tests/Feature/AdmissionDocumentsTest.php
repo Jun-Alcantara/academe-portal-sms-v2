@@ -230,15 +230,16 @@ class AdmissionDocumentsTest extends TestCase
         [$school, $application, $document] = $this->sentWithDocument();
         $registrar = $this->staffWith($school, 'Registrar');
 
-        $row = $this->actingAs($registrar)->get($school->url('applicants'))->inertiaProps('applications.0');
-        $this->assertSame([[
-            'id' => $document->id,
-            'label' => 'PSA Birth Certificate',
+        // On the application's own page, under the question it answers.
+        $groups = $this->actingAs($registrar)->get($school->url("applicants/{$application->id}"))->inertiaProps('groups');
+        $answer = collect(collect($groups)->firstWhere('label', 'Documents')['answers'])->firstWhere('key', 'psa_birth_certificate');
+        $this->assertSame('PSA Birth Certificate', $answer['label']);
+        $this->assertSame([
             'name' => 'psa.pdf',
             'url' => $school->url("applicants/{$application->id}/documents/{$document->id}"),
-        ]], $row['documents']);
+        ], $answer['document']);
 
-        $link = $this->actingAs($registrar)->get($row['documents'][0]['url'])->assertRedirect()->headers->get('Location');
+        $link = $this->actingAs($registrar)->get($answer['document']['url'])->assertRedirect()->headers->get('Location');
         $this->assertStringContainsString('signature=', $link);
         $this->assertStringStartsWith($school->url(), $link);
 
