@@ -1,10 +1,11 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useState } from 'react';
-import { Alert, Button, MasterDetail } from '@/components/ui';
+import { useState, type ReactNode } from 'react';
+import { Alert, Button } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { DraftBanner, type DraftInfo } from './Builder/DraftBanner';
 import { GroupList } from './Builder/GroupList';
 import { GroupFields } from './Builder/GroupFields';
+import { GroupPreview } from './Builder/GroupPreview';
 import { newGroup, type Choice, type PictureGroup } from './Builder/types';
 import { useFormBuilder } from './Builder/useFormBuilder';
 
@@ -15,6 +16,7 @@ interface Props {
     addableTypes: string[];
     studentCategories: Choice[];
     liveFormUrl: string;
+    placesUrl: string;
     settingsUrl: string;
     saveUrl: string;
     draftUrl: string;
@@ -25,9 +27,10 @@ interface Props {
 /**
  * The school's admission form, question by question. One form per school.
  *
- * Save puts the changes on the public form straight away. Save as draft
- * keeps them aside, with a preview link of their own, and the live form
- * stays as it is until the draft is saved or discarded.
+ * Three panels: the groups, the open group's questions, and that group as
+ * parents see it. Save puts the changes on the public form straight away.
+ * Save as draft keeps them aside, with a preview link of their own, and the
+ * live form stays as it is until the draft is saved or discarded.
  */
 export default function FormBuilder(props: Props) {
     const builder = useFormBuilder(props.groups, props.version, {
@@ -45,7 +48,7 @@ export default function FormBuilder(props: Props) {
         <SchoolShell logoutUrl={props.logoutUrl}>
             <Head title="Admission form" />
 
-            <div className="mx-auto max-w-5xl space-y-5">
+            <div className="mx-auto max-w-[100rem] space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-foreground text-xl font-semibold">Admission form</h1>
@@ -54,14 +57,13 @@ export default function FormBuilder(props: Props) {
                             required, or add your own.
                         </p>
                     </div>
-                    <a
-                        href={props.liveFormUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary text-sm font-medium hover:underline"
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => window.open(props.liveFormUrl, '_blank', 'noreferrer')}
                     >
                         Open the live form
-                    </a>
+                    </Button>
                 </div>
 
                 {props.draft && (
@@ -74,8 +76,8 @@ export default function FormBuilder(props: Props) {
 
                 {formError && <Alert tone="error" title={formError} />}
 
-                <MasterDetail
-                    list={
+                <div className="grid gap-4 lg:grid-cols-[16rem_1fr] 2xl:grid-cols-[16rem_24rem_1fr]">
+                    <Panel>
                         <GroupList
                             groups={builder.groups}
                             openKey={openGroup}
@@ -88,9 +90,10 @@ export default function FormBuilder(props: Props) {
                                 setOpenGroup(group.key);
                             }}
                         />
-                    }
-                    detail={
-                        group && (
+                    </Panel>
+
+                    <Panel>
+                        {group && (
                             <GroupFields
                                 key={group.key}
                                 group={group}
@@ -109,9 +112,23 @@ export default function FormBuilder(props: Props) {
                                     setOpenGroup(builder.groups[0]?.key ?? '');
                                 }}
                             />
-                        )
-                    }
-                />
+                        )}
+                    </Panel>
+
+                    {/* Below the other two until the screen is wide enough for three across. */}
+                    <div className="lg:col-span-2 2xl:col-span-1">
+                        <Panel>
+                            {group && (
+                                <GroupPreview
+                                    key={group.key}
+                                    group={group}
+                                    groups={builder.groups}
+                                    placesUrl={props.placesUrl}
+                                />
+                            )}
+                        </Panel>
+                    </div>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                     <Button type="button" loading={builder.processing} onClick={builder.save}>
@@ -132,5 +149,14 @@ export default function FormBuilder(props: Props) {
                 </div>
             </div>
         </SchoolShell>
+    );
+}
+
+/** One of the page's side-by-side surfaces, each the full height of the row. */
+function Panel({ children }: { children: ReactNode }) {
+    return (
+        <div className="bg-card ring-card-line h-full min-w-0 overflow-hidden rounded-2xl shadow-xs ring-1">
+            {children}
+        </div>
     );
 }

@@ -48,6 +48,7 @@ class AdmissionFormController extends Controller
             'addableTypes' => FormPicture::ADDABLE_TYPES,
             'studentCategories' => StudentCategory::options(),
             'liveFormUrl' => $school->url('online-admission'),
+            'placesUrl' => route('school.admission.places'),
             'settingsUrl' => route('school.admission.settings'),
             'saveUrl' => route('school.admission.form.save'),
             'draftUrl' => route('school.admission.form.draft'),
