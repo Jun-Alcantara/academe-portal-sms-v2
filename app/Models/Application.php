@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * Every answer is in `answers`, keyed by field. The columns beside it are
  * copies of the answers the system itself reads. No account is made when a
- * parent applies; that comes with approval (see ApproveApplication).
+ * parent applies; that comes with approval (see DecideApplication).
  */
 #[Fillable([
     'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id',

@@ -5,9 +5,9 @@ namespace App\Http\Controllers\School;
 use App\Admission\AnswerSheet;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
-use App\Models\AdmissionFormField;
 use App\Models\Application;
-use App\Models\ApplicationDocument;
+use App\Models\GradeLevel;
+use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
@@ -28,18 +28,20 @@ class ApplicantController extends Controller
 {
     private const PER_PAGE = 25;
 
+    /** What the year filter sends for "Every school year". */
+    private const EVERY_YEAR = 'all';
+
     public function index(Request $request): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
         $search = trim($request->string('search')->toString());
-        $yearId = $request->integer('year') ?: null;
-
-        // Every question the school has ever asked, removed ones too, so an old file keeps its label.
-        $labels = AdmissionFormField::query()->pluck('label', 'key');
+        $yearId = $this->yearFilter($request, $school);
+        $gradeId = $request->integer('grade') ?: null;
 
         $applications = $school->applications()
-            ->with(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents'])
+            ->with(['schoolYear', 'gradeLevel', 'paymentPlan'])
             ->when($yearId !== null, fn ($query) => $query->where('school_year_id', $yearId))
+            ->when($gradeId !== null, fn ($query) => $query->where('grade_level_id', $gradeId))
             ->when($search !== '', fn ($query) => $query->matching($search))
             ->latest()
             ->latest('id')
@@ -57,33 +59,41 @@ class ApplicantController extends Controller
                     'schoolYear' => $application->schoolYear->name,
                     // Null when the school leaves the plan to staff at enrollment.
                     'plan' => $application->paymentPlan?->name,
-                    'guardianName' => $application->guardianName(),
-                    'guardianEmail' => $application->guardian_email,
-                    'submittedOn' => $application->created_at->toDateString(),
+                    'submittedOn' => $application->created_at->format('M j, Y'),
                     'status' => $application->status->label(),
                     'statusTone' => $application->status->tone(),
                     'url' => route('school.applicants.show', $application),
-                    // Each opens through a link made fresh on the click; see ApplicationDocumentController.
-                    'documents' => $application->documents
-                        ->map(fn (ApplicationDocument $document) => [
-                            'id' => $document->id,
-                            'label' => $labels[$document->field_key] ?? 'Document',
-                            'name' => $document->original_name,
-                            'url' => route('school.applicants.document', [$application, $document]),
-                        ])
-                        ->values(),
                 ])
                 ->values(),
             'page' => $applications->currentPage(),
             'pageCount' => $applications->lastPage(),
             'total' => $applications->total(),
-            'filters' => ['search' => $search, 'year' => $yearId],
+            'filters' => ['search' => $search, 'year' => $yearId, 'grade' => $gradeId],
+            'gradeLevels' => $school->gradeLevels()->inUse()->inTeachingOrder()->get()
+                ->map(fn (GradeLevel $level) => ['id' => $level->id, 'name' => $level->name])
+                ->values(),
             'schoolYears' => $school->schoolYears()->orderByDesc('starts_on')->get()
                 ->map(fn (SchoolYear $year) => ['id' => $year->id, 'name' => $year->name])
                 ->values(),
             'listUrl' => route('school.applicants'),
             'logoutUrl' => route('school.logout'),
         ]);
+    }
+
+    /**
+     * The school year the list is narrowed to, or null for every year.
+     *
+     * Opened without choosing, it shows the latest year taking applications,
+     * since that is where new ones are arriving. "all" asks for every year.
+     * A school taking applications for no year sees every year.
+     */
+    private function yearFilter(Request $request, School $school): ?int
+    {
+        if (! $request->has('year')) {
+            return $school->schoolYears()->takingApplications()->orderByDesc('starts_on')->value('id');
+        }
+
+        return $request->input('year') === self::EVERY_YEAR ? null : ($request->integer('year') ?: null);
     }
 
     public function show(Request $request, Application $application, AnswerSheet $sheet): Response

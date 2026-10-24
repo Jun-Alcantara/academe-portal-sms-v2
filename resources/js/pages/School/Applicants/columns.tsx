@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Badge, type Column } from '@/components/ui';
+import { StatusDot, type Column } from '@/components/ui';
+import { EyeIcon } from '../icons';
 
 export interface ApplicantRow {
     id: number;
@@ -10,18 +11,18 @@ export interface ApplicantRow {
     schoolYear: string;
     /** Null when the school leaves the plan to staff at enrollment. */
     plan: string | null;
-    guardianName: string;
-    guardianEmail: string;
+    /** Readable already, e.g. "Oct 23, 2026". */
     submittedOn: string;
     status: string;
     statusTone: 'info' | 'success' | 'neutral';
-    /** The application in full, where it is approved or declined. */
+    /** The application in full, with its guardian and documents, where it is approved or declined. */
     url: string;
-    /** Each opens through a link made fresh on the click, which works for five minutes. */
-    documents: { id: number; label: string; name: string; url: string }[];
 }
 
-/** The Applicants list's columns: who, for what, how they pay, and who to contact. */
+/**
+ * The Applicants list's columns: who, for what, how they pay, and where it
+ * stands. The guardian and the documents are on each application's page.
+ */
 export const columns: Column<ApplicantRow>[] = [
     {
         key: 'student',
@@ -54,44 +55,28 @@ export const columns: Column<ApplicantRow>[] = [
             row.plan ?? <span className="text-muted-foreground text-sm">Staff will choose</span>,
     },
     {
-        key: 'guardian',
-        header: 'Guardian',
-        cell: (row) => (
-            <div className="min-w-0">
-                <p className="text-foreground text-sm">{row.guardianName}</p>
-                <p className="text-muted-foreground truncate text-xs">{row.guardianEmail}</p>
-            </div>
-        ),
+        key: 'submitted',
+        header: 'Sent',
+        cell: (row) => <span className="whitespace-nowrap">{row.submittedOn}</span>,
     },
-    {
-        key: 'documents',
-        header: 'Documents',
-        cell: (row) =>
-            row.documents.length === 0 ? (
-                <span className="text-muted-foreground text-sm">None</span>
-            ) : (
-                <ul className="space-y-0.5">
-                    {row.documents.map((document) => (
-                        <li key={document.id}>
-                            {/* A new tab, so the list stays where it was. */}
-                            <a
-                                href={document.url}
-                                target="_blank"
-                                rel="noopener"
-                                title={document.name}
-                                className="text-primary text-sm hover:underline"
-                            >
-                                {document.label}
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-            ),
-    },
-    { key: 'submitted', header: 'Sent', cell: (row) => row.submittedOn },
     {
         key: 'status',
         header: 'Status',
-        cell: (row) => <Badge tone={row.statusTone}>{row.status}</Badge>,
+        align: 'center',
+        cell: (row) => <StatusDot tone={row.statusTone}>{row.status}</StatusDot>,
+    },
+    {
+        key: 'view',
+        header: 'Action',
+        align: 'center',
+        cell: (row) => (
+            <Link
+                href={row.url}
+                className="text-primary inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap hover:underline"
+            >
+                <EyeIcon />
+                View application
+            </Link>
+        ),
     },
 ];
