@@ -26,6 +26,7 @@ import {
     Field,
     FileInput,
     FilterBar,
+    FloatingActions,
     ImagePicker,
     ImageUpload,
     FileAttach,
@@ -463,6 +464,23 @@ export default function ComponentShowcase() {
                                     <Button variant="secondary">Grid</Button>
                                     <Button variant="secondary">Calendar</Button>
                                 </ButtonGroup>
+                            </Specimen>
+
+                            <Specimen
+                                name="FloatingActions"
+                                note="scroll the box: the bar floats at the bottom, then settles below the content at the end"
+                            >
+                                <div className="border-border h-56 overflow-y-auto rounded-lg border p-4">
+                                    <div className="text-muted-foreground mb-4 space-y-3 text-sm">
+                                        {Array.from({ length: 12 }, (_, line) => (
+                                            <p key={line}>Question {line + 1} of the form.</p>
+                                        ))}
+                                    </div>
+                                    <FloatingActions>
+                                        <Button>Save</Button>
+                                        <Button variant="secondary">Save as draft</Button>
+                                    </FloatingActions>
+                                </div>
                             </Specimen>
 
                             <Specimen

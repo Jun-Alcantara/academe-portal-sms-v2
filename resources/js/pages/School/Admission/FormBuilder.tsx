@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Alert, Button } from '@/components/ui';
+import { Alert, Button, FloatingActions } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { DraftBanner, type DraftInfo } from './Builder/DraftBanner';
 import { GroupList } from './Builder/GroupList';
@@ -130,7 +130,7 @@ export default function FormBuilder(props: Props) {
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <FloatingActions>
                     <Button type="button" loading={builder.processing} onClick={builder.save}>
                         Save
                     </Button>
@@ -142,11 +142,11 @@ export default function FormBuilder(props: Props) {
                     >
                         Save as draft
                     </Button>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground max-w-64 text-xs">
                         Save changes the form parents see now. A draft waits, with a preview link,
                         until you save it.
                     </p>
-                </div>
+                </FloatingActions>
             </div>
         </SchoolShell>
     );

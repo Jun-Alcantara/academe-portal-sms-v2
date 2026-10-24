@@ -1,12 +1,21 @@
 import { useState } from 'react';
-import { Button, Field, Input, MasterDetailPane, ReorderableList } from '@/components/ui';
-import { FieldEditor } from './FieldEditor';
+import {
+    Button,
+    Field,
+    Input,
+    MasterDetailPane,
+    ReorderableList,
+    closeOverlay,
+    openOverlay,
+    usePrelineInit,
+} from '@/components/ui';
 import { FieldRow } from './FieldRow';
+import { QuestionModal } from './QuestionModal';
 import { hasDeadRule, newField, type Choice, type PictureField, type PictureGroup } from './types';
 
 /**
  * The open group's questions, in the order parents see them. Drag a row to
- * move it; Edit opens everything about it beneath.
+ * move it; Edit opens everything about it in a modal.
  */
 export function GroupFields({
     group,
@@ -30,8 +39,14 @@ export function GroupFields({
     onRemove: () => void;
 }) {
     const [openKey, setOpenKey] = useState<string | null>(null);
+    const editorId = `question-editor-${group.key}`;
+    const openIndex = group.fields.findIndex((field) => field.key === openKey);
+    const openField = group.fields[openIndex];
     const errorAt = (fieldIndex: number, part?: string) =>
         errors[`groups.${index}.fields.${fieldIndex}${part ? `.${part}` : ''}`];
+
+    // The modal is new markup each time a group opens, so Preline has to see it.
+    usePrelineInit();
 
     const setFields = (fields: PictureField[]) => onChange({ ...group, fields });
     const replace = (next: PictureField) =>
@@ -49,6 +64,7 @@ export function GroupFields({
                         const field = newField();
                         setFields([...group.fields, field]);
                         setOpenKey(field.key);
+                        openOverlay(editorId);
                     }}
                 >
                     Add a question
@@ -95,32 +111,30 @@ export function GroupFields({
                 {(field, fieldIndex) => (
                     <FieldRow
                         field={field}
-                        open={openKey === field.key}
                         hasError={Object.keys(errors).some((key) =>
                             key.startsWith(`groups.${index}.fields.${fieldIndex}`),
                         )}
                         deadRule={hasDeadRule(field, groups)}
-                        onToggle={() => setOpenKey(openKey === field.key ? null : field.key)}
-                    >
-                        {errorAt(fieldIndex) && (
-                            <p className="text-destructive pt-2 text-xs">{errorAt(fieldIndex)}</p>
-                        )}
-                        <FieldEditor
-                            field={field}
-                            groups={groups}
-                            addableTypes={addableTypes}
-                            studentCategories={studentCategories}
-                            errorFor={(part) => errorAt(fieldIndex, part)}
-                            onChange={replace}
-                            onRemove={() =>
-                                setFields(
-                                    group.fields.filter((candidate) => candidate.key !== field.key),
-                                )
-                            }
-                        />
-                    </FieldRow>
+                        editorId={editorId}
+                        onEdit={() => setOpenKey(field.key)}
+                    />
                 )}
             </ReorderableList>
+
+            <QuestionModal
+                id={editorId}
+                field={openField}
+                groups={groups}
+                addableTypes={addableTypes}
+                studentCategories={studentCategories}
+                errorFor={(part) => errorAt(openIndex, part)}
+                onChange={replace}
+                onRemove={() => {
+                    closeOverlay(editorId);
+                    setFields(group.fields.filter((candidate) => candidate.key !== openKey));
+                    setOpenKey(null);
+                }}
+            />
         </MasterDetailPane>
     );
 }

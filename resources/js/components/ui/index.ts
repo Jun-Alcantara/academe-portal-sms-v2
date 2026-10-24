@@ -6,6 +6,7 @@
  * add it here and to the showcase first, then use it.
  */
 export { Button, ButtonGroup } from './Button';
+export { FloatingActions } from './FloatingActions';
 export { Card, Divider } from './Card';
 export { Field, controlClasses } from './Field';
 export { Input, DateInput, Textarea, FileInput, SearchInput } from './Input';
