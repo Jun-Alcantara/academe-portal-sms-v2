@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Badge, ButtonLink, type Column } from '@/components/ui';
+import { Badge, type Column } from '@/components/ui';
+import { EyeIcon } from '../icons';
 
 export interface ApplicantRow {
     id: number;
@@ -68,9 +69,13 @@ export const columns: Column<ApplicantRow>[] = [
         header: <span className="sr-only">Actions</span>,
         numeric: true,
         cell: (row) => (
-            <ButtonLink href={row.url} size="sm">
+            <Link
+                href={row.url}
+                className="text-primary inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap hover:underline"
+            >
+                <EyeIcon />
                 View application
-            </ButtonLink>
+            </Link>
         ),
     },
 ];

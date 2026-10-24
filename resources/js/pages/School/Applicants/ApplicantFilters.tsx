@@ -6,7 +6,11 @@ export const EVERY_YEAR = 'all';
 
 type Choice = { id: number; name: string };
 
-/** Searching the list, and narrowing it to one school year and one grade. */
+/**
+ * Searching the list, and narrowing it to one school year and one grade.
+ * The search runs as the person types; the button is for whoever presses
+ * it anyway, and sends at once.
+ */
 export function ApplicantFilters({
     search,
     year,
@@ -40,9 +44,7 @@ export function ApplicantFilters({
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
                 />
-                <Button type="submit" variant="secondary">
-                    Search
-                </Button>
+                <Button type="submit">Search</Button>
             </form>
 
             <div className="w-44">
