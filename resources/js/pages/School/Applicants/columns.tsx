@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Badge, type Column } from '@/components/ui';
+import { StatusDot, type Column } from '@/components/ui';
 import { EyeIcon } from '../icons';
 
 export interface ApplicantRow {
@@ -62,12 +62,13 @@ export const columns: Column<ApplicantRow>[] = [
     {
         key: 'status',
         header: 'Status',
-        cell: (row) => <Badge tone={row.statusTone}>{row.status}</Badge>,
+        align: 'center',
+        cell: (row) => <StatusDot tone={row.statusTone}>{row.status}</StatusDot>,
     },
     {
         key: 'view',
-        header: <span className="sr-only">Actions</span>,
-        numeric: true,
+        header: 'Action',
+        align: 'center',
         cell: (row) => (
             <Link
                 href={row.url}

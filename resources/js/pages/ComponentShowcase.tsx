@@ -42,6 +42,7 @@ import {
     SearchableSelect,
     Select,
     SideMenu,
+    StatusDot,
     Switch,
     Table,
     Tabs,
@@ -251,6 +252,7 @@ const COLUMNS: Column<SampleRow>[] = [
     {
         key: 'status',
         header: 'Status',
+        align: 'center',
         cell: (row) => (
             <Badge
                 tone={
@@ -1350,6 +1352,19 @@ export default function ComponentShowcase() {
                                         A status label holding far more text than a status label
                                         should ever hold
                                     </Badge>
+                                </Row>
+                            </Specimen>
+
+                            <Specimen
+                                name="StatusDot"
+                                note="a quieter status for a column of them, e.g. the Applicants list. Same colours as Badge; the name is always written out."
+                            >
+                                <Row>
+                                    <StatusDot tone="info">Submitted</StatusDot>
+                                    <StatusDot tone="success">Approved</StatusDot>
+                                    <StatusDot tone="neutral">Declined</StatusDot>
+                                    <StatusDot tone="warning">Pending</StatusDot>
+                                    <StatusDot tone="error">Overdue</StatusDot>
                                 </Row>
                             </Specimen>
 

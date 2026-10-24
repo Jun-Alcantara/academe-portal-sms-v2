@@ -7,6 +7,20 @@ export interface Column<Row> {
     cell: (row: Row) => ReactNode;
     /** Right-align, for money and counts. */
     numeric?: boolean;
+    /** Where the heading and cells sit. Defaults to the start, or the end for a numeric column. */
+    align?: Align;
+}
+
+type Align = 'start' | 'center' | 'end';
+
+const alignments: Record<Align, string> = {
+    start: 'text-start',
+    center: 'text-center',
+    end: 'text-end',
+};
+
+function alignOf<Row>(column: Column<Row>): string {
+    return alignments[column.align ?? (column.numeric ? 'end' : 'start')];
 }
 
 interface TableProps<Row> {
@@ -49,9 +63,7 @@ export function Table<Row>({
                                 <th
                                     key={column.key}
                                     scope="col"
-                                    className={`text-muted-foreground px-4 py-3 text-sm font-normal whitespace-nowrap ${
-                                        column.numeric ? 'text-end' : 'text-start'
-                                    }`}
+                                    className={`text-muted-foreground px-4 py-3 text-sm font-normal whitespace-nowrap ${alignOf(column)}`}
                                 >
                                     {column.header}
                                 </th>
@@ -79,10 +91,8 @@ export function Table<Row>({
                                     {columns.map((column) => (
                                         <td
                                             key={column.key}
-                                            className={`text-foreground px-4 py-4 text-sm ${
-                                                column.numeric
-                                                    ? 'text-end tabular-nums'
-                                                    : 'text-start'
+                                            className={`text-foreground px-4 py-4 text-sm ${alignOf(column)} ${
+                                                column.numeric ? 'tabular-nums' : ''
                                             }`}
                                         >
                                             {column.cell(row)}

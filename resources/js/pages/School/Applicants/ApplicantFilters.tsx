@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Button, FilterBar, SearchInput, Select } from '@/components/ui';
+import { FilterBar, SearchInput, Select } from '@/components/ui';
 
 /** What the year filter sends for "Every school year". The server picks a year when it gets none. */
 export const EVERY_YEAR = 'all';
@@ -8,8 +8,7 @@ type Choice = { id: number; name: string };
 
 /**
  * Searching the list, and narrowing it to one school year and one grade.
- * The search runs as the person types; the button is for whoever presses
- * it anyway, and sends at once.
+ * The search runs as the person types; Enter sends it at once.
  */
 export function ApplicantFilters({
     search,
@@ -37,14 +36,13 @@ export function ApplicantFilters({
 
     return (
         <FilterBar>
-            <form onSubmit={submit} className="flex min-w-0 grow items-center gap-2">
+            <form onSubmit={submit} role="search" className="flex min-w-0 grow items-center">
                 <SearchInput
                     aria-label="Search applicants"
                     placeholder="Student, guardian or reference number"
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
                 />
-                <Button type="submit">Search</Button>
             </form>
 
             <div className="w-44">

@@ -49,6 +49,8 @@ export { Topbar } from './Topbar';
 export { AppShell } from './AppShell';
 export { useSidebarState } from './useSidebarState';
 export { Alert, Badge } from './Alert';
+export { StatusDot } from './StatusDot';
+export type { StatusTone } from './StatusDot';
 export { WizardProgress } from './WizardProgress';
 export type { WizardStep } from './WizardProgress';
 export { ReorderableList } from './ReorderableList';
