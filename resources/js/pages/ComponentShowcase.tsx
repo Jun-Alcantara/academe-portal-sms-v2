@@ -19,6 +19,7 @@ import {
     PriceGrid,
     formatPeso,
     DateRangePicker,
+    DetailList,
     Divider,
     Drawer,
     Dropdown,
@@ -1002,6 +1003,38 @@ export default function ComponentShowcase() {
                                     rowKey={(row) => row.id}
                                     empty="No applicants are waiting for review."
                                 />
+                            </Specimen>
+
+                            <Specimen
+                                name="DetailList"
+                                note="questions and answers read down a page, e.g. one application. A blank answer reads as Not given."
+                            >
+                                <Card title="Student Information">
+                                    <DetailList
+                                        items={[
+                                            { key: 'fn', label: 'First Name', value: 'Juan' },
+                                            { key: 'mi', label: 'Middle Name', value: null },
+                                            { key: 'ln', label: 'Last Name', value: 'Santos' },
+                                            {
+                                                key: 'birthdate',
+                                                label: 'Birthdate',
+                                                value: 'May 17, 2014',
+                                            },
+                                            {
+                                                key: 'psa',
+                                                label: 'PSA Birth Certificate',
+                                                value: (
+                                                    <a
+                                                        href="#"
+                                                        className="text-primary hover:underline"
+                                                    >
+                                                        birth-certificate.pdf
+                                                    </a>
+                                                ),
+                                            },
+                                        ]}
+                                    />
+                                </Card>
                             </Specimen>
 
                             <Specimen

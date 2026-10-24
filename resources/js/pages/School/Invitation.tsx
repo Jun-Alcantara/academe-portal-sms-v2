@@ -11,6 +11,8 @@ interface InvitationProps {
     /** Filled in for a staff invite, where whoever invited them typed it. */
     name: string;
     valid: boolean;
+    /** A guardian's invite, from approving their child, rather than a staff one. */
+    guardian: boolean;
     submitUrl: string;
     loginUrl: string;
 }
@@ -28,6 +30,7 @@ export default function Invitation({
     email,
     name,
     valid,
+    guardian,
     submitUrl,
     loginUrl,
 }: InvitationProps) {
@@ -71,7 +74,11 @@ export default function Invitation({
                                 htmlFor="name"
                                 error={form.errors.name}
                                 required
-                                help="This is the name that will appear on everything you do."
+                                help={
+                                    guardian
+                                        ? 'How the school will address you.'
+                                        : 'This is the name that will appear on everything you do.'
+                                }
                             >
                                 <Input
                                     id="name"

@@ -11,19 +11,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * One application for one student to one school year.
  *
  * Every answer is in `answers`, keyed by field. The columns beside it are
  * copies of the answers the system itself reads. No account is made when a
- * parent applies; that comes with approval.
+ * parent applies; that comes with approval (see ApproveApplication).
  */
 #[Fillable([
     'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id',
     'reference', 'sequence', 'status', 'student_category',
     'student_first_name', 'student_last_name', 'student_gender', 'student_birthdate',
     'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers', 'privacy_accepted_at',
+    'decided_by', 'decided_at', 'decline_reason',
 ])]
 class Application extends Model
 {
@@ -40,7 +42,45 @@ class Application extends Model
             'student_birthdate' => 'date',
             'answers' => 'array',
             'privacy_accepted_at' => 'datetime',
+            'decided_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The staff member who approved or declined it.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /**
+     * The student approving it made, if it was approved.
+     *
+     * @return HasOne<Student, $this>
+     */
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    /**
+     * Other applications this school year for a student with the same name
+     * and birthdate: most likely the same child sent twice. Staff are warned
+     * and decide; nothing is refused for it.
+     *
+     * @return Builder<self>
+     */
+    public function lookalikes(): Builder
+    {
+        return self::query()
+            ->where('school_year_id', $this->school_year_id)
+            ->whereKeyNot($this->id)
+            ->where('student_first_name', $this->student_first_name)
+            ->where('student_last_name', $this->student_last_name)
+            ->whereDate('student_birthdate', $this->student_birthdate);
     }
 
     /**

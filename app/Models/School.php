@@ -258,6 +258,14 @@ class School extends Model
     }
 
     /**
+     * @return HasMany<Student, $this>
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class);
+    }
+
+    /**
      * The grade level groups a school year has to answer for, in order.
      *
      * Every group in use, plus any archived group that still has sections or

@@ -11,6 +11,7 @@ use App\Http\Controllers\Admission\PreviewController;
 use App\Http\Controllers\School\AdmissionController;
 use App\Http\Controllers\School\AdmissionFormController;
 use App\Http\Controllers\School\ApplicantController;
+use App\Http\Controllers\School\ApplicationDecisionController;
 use App\Http\Controllers\School\ApplicationDocumentController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\School\Staff\RoleController;
 use App\Http\Controllers\School\Staff\StaffAccessController;
 use App\Http\Controllers\School\Staff\StaffAvatarController;
 use App\Http\Controllers\School\Staff\StaffController;
+use App\Http\Controllers\School\StudentNumberController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolIsOpen;
 use App\Http\Middleware\EnsureSchoolSetupIsComplete;
@@ -139,6 +141,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         // signed in should be doing.
         Route::get('invite/{token}', [InvitationController::class, 'show'])->name('invitation');
         Route::post('invite/{token}', [InvitationController::class, 'store'])->name('invitation.store');
+
+        // Where a guardian lands once their password is set. Nothing personal on it, so nothing to guard.
+        Route::get('invite-accepted', [InvitationController::class, 'ready'])->name('invitation.ready');
     });
 
     /*
@@ -379,12 +384,23 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 ->name('applicants')
                 ->group(function () {
                     Route::get('/', [ApplicantController::class, 'index']);
+                    Route::get('{application}', [ApplicantController::class, 'show'])->name('.show');
+
+                    // Each decided once, under a lock; see DecideApplication.
+                    Route::post('{application}/approve', [ApplicationDecisionController::class, 'approve'])->name('.approve');
+                    Route::post('{application}/decline', [ApplicationDecisionController::class, 'decline'])->name('.decline');
+
                     Route::get('{application}/documents/{document}', [ApplicationDocumentController::class, 'show'])
                         ->name('.document');
                     Route::get('{application}/documents/{document}/file', [ApplicationDocumentController::class, 'file'])
                         ->middleware('signed')
                         ->name('.document.file');
                 });
+
+            // A student number corrected by hand. Unique within the school; see UpdateStudentNumberRequest.
+            Route::post('students/{student}/number', [StudentNumberController::class, 'update'])
+                ->middleware('can:'.Permission::EditStudentNumbers->value)
+                ->name('students.number');
 
             /*
              * Roles are the School Admin's alone, because changing one changes

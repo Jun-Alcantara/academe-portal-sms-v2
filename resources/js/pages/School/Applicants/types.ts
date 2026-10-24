@@ -1,0 +1,58 @@
+/** One application, as the review page shows it. */
+export interface ApplicationSummary {
+    id: number;
+    reference: string;
+    studentName: string;
+    status: string;
+    statusTone: 'info' | 'success' | 'neutral';
+    gradeLevel: string;
+    schoolYear: string;
+    category: string;
+    /** Null when the school leaves the plan to staff at enrollment. */
+    plan: string | null;
+    guardianName: string;
+    guardianEmail: string;
+    submittedOn: string;
+}
+
+/** One question and what the parent answered, as text or as a file to open. */
+export interface AnswerRow {
+    key: string;
+    label: string;
+    value: string | null;
+    document: { name: string; url: string } | null;
+}
+
+export interface AnswerGroup {
+    label: string;
+    answers: AnswerRow[];
+}
+
+/** Who decided, when, and why for a decline. Decided once, never changed. */
+export interface Decision {
+    status: 'approved' | 'declined';
+    by: string;
+    on: string;
+    reason: string | null;
+}
+
+/** Another application this year for a student with the same name and birthdate. */
+export interface Lookalike {
+    reference: string;
+    status: string;
+    url: string;
+}
+
+/** The student an approval made. Of each guardian, only who they are and how to reach them. */
+export interface ApprovedStudent {
+    number: string;
+    numberUrl: string;
+    guardians: {
+        id: number;
+        name: string;
+        email: string;
+        relationship: string | null;
+        /** False until they have chosen a password from their invite. */
+        joined: boolean;
+    }[];
+}

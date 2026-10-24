@@ -24,6 +24,8 @@ export type { SearchableOption } from './SearchableSelect';
 export { Checkbox, Radio, Switch } from './Choice';
 export { PermissionChecklist } from './PermissionChecklist';
 export type { PermissionGroup, PermissionOption } from './PermissionChecklist';
+export { DetailList } from './DetailList';
+export type { DetailItem } from './DetailList';
 export { ActivityList } from './ActivityList';
 export type { ActivityItem } from './ActivityList';
 export { Table, FilterBar } from './Table';
