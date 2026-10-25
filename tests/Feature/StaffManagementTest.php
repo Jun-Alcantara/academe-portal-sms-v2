@@ -390,14 +390,14 @@ class StaffManagementTest extends TestCase
             [
                 'dashboard', 'school_years', 'grade_levels', 'sections',
                 'fees.items', 'fees.plans', 'fees.schedule', 'fees.discounts',
-                'applicants', 'admission.settings',
+                'applicants', 'admission.settings', 'students',
                 'staff', 'roles',
                 'settings.payment',
             ],
             $keys($this->admin),
         );
         $this->assertSame(['dashboard'], $keys($this->person($this->school, ['Cashier'])));
-        $this->assertSame(['dashboard', 'grade_levels', 'sections', 'applicants'], $keys($this->person($this->school, ['Registrar'])));
+        $this->assertSame(['dashboard', 'grade_levels', 'sections', 'applicants', 'students'], $keys($this->person($this->school, ['Registrar'])));
         $this->assertSame(['dashboard', 'staff'], $keys($this->hr()));
     }
 

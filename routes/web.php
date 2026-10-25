@@ -15,6 +15,7 @@ use App\Http\Controllers\School\ApplicationDecisionController;
 use App\Http\Controllers\School\ApplicationDocumentController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
+use App\Http\Controllers\School\EnrollmentController;
 use App\Http\Controllers\School\Fees\DiscountTypeController;
 use App\Http\Controllers\School\Fees\DueDateController;
 use App\Http\Controllers\School\Fees\FeeCategoryController;
@@ -39,6 +40,8 @@ use App\Http\Controllers\School\Staff\RoleController;
 use App\Http\Controllers\School\Staff\StaffAccessController;
 use App\Http\Controllers\School\Staff\StaffAvatarController;
 use App\Http\Controllers\School\Staff\StaffController;
+use App\Http\Controllers\School\StudentController;
+use App\Http\Controllers\School\StudentDiscountController;
 use App\Http\Controllers\School\StudentNumberController;
 use App\Http\Middleware\EncryptHistoryWhenSecure;
 use App\Http\Middleware\EnsureSchoolIsOpen;
@@ -418,6 +421,33 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::get('{application}/documents/{document}/file', [ApplicationDocumentController::class, 'file'])
                         ->middleware('signed')
                         ->name('.document.file');
+                });
+
+            /*
+             * Students, and taking them from Pending enrollment to Enrolled.
+             * The year being enrolled is in the address, scoped to the
+             * student, so one student's address never reaches another's
+             * record. Discounts need Give discounts as well (SV-028).
+             */
+            Route::middleware('can:'.Permission::EnrollStudents->value)
+                ->prefix('students')
+                ->name('students')
+                ->group(function () {
+                    Route::get('/', [StudentController::class, 'index']);
+                    Route::get('{student}', [StudentController::class, 'show'])->name('.show');
+
+                    Route::scopeBindings()->group(function () {
+                        Route::get('{student}/years/{year}/enroll', [EnrollmentController::class, 'create'])->name('.enroll');
+                        Route::post('{student}/years/{year}/enroll', [EnrollmentController::class, 'store'])->name('.enroll.store');
+
+                        // Only while nothing has been paid; see CancelEnrollment.
+                        Route::post('{student}/years/{year}/cancel', [EnrollmentController::class, 'cancel'])->name('.cancel');
+
+                        Route::middleware('can:'.Permission::GiveDiscounts->value)->group(function () {
+                            Route::post('{student}/years/{year}/discounts', [StudentDiscountController::class, 'store'])->name('.discounts.store');
+                            Route::post('{student}/years/{year}/discounts/{discount}/remove', [StudentDiscountController::class, 'destroy'])->name('.discounts.remove');
+                        });
+                    });
                 });
 
             // A student number corrected by hand. Unique within the school; see UpdateStudentNumberRequest.

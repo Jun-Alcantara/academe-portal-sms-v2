@@ -54,7 +54,7 @@ class DiscountTypeController extends Controller
     /** The whole list, written together or not at all. */
     public function save(SaveDiscountTypesRequest $request): RedirectResponse
     {
-        $this->syncer->sync(app(CurrentSchool::class)->getOrFail(), $request->validated('discounts'));
+        $this->syncer->sync(app(CurrentSchool::class)->getOrFail(), $request->validated('discounts'), $request->user());
 
         return back()->with('status', 'Your discounts have been saved.');
     }

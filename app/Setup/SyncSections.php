@@ -5,7 +5,9 @@ namespace App\Setup;
 use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Section;
+use App\Models\StudentYear;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -199,16 +201,14 @@ class SyncSections
             }
         }
 
+        $this->keepStudentsPlaced($year, $yearSections, $levelIds, $updates);
+
         /*
          * Removed first, so a name freed by a removal can be taken in the
          * same save. Scoped to this school year, so a past year's sections
          * are never touched by an edit to the current one, and to levels in
          * use, so a section the screen does not show is never removed for
          * being missing.
-         *
-         * A section with enrolled students must not be removable. There
-         * are no students in the system yet, so there is nothing to
-         * check against; the guard belongs here when there is.
          */
         $year->sections()
             ->whereIn('grade_level_id', $levelIds)
@@ -220,6 +220,43 @@ class SyncSections
         foreach ($creates as $values) {
             $year->sections()->create($values + ['school_id' => $school->id]);
         }
+    }
+
+    /**
+     * Refuses the save if it would remove a section students are in, or move
+     * one to another grade level. A student's grade level never changes
+     * mid-year, and a removed section would leave them in none.
+     *
+     * @param  Collection<int, Section>  $yearSections
+     * @param  list<int>  $levelIds
+     * @param  array<int, array<string, mixed>|null>  $updates
+     *
+     * @throws ValidationException
+     */
+    private function keepStudentsPlaced(SchoolYear $year, Collection $yearSections, array $levelIds, array $updates): void
+    {
+        $leaving = $year->sections()
+            ->whereIn('grade_level_id', $levelIds)
+            ->whereNotIn('id', array_keys($updates))
+            ->pluck('id');
+
+        $moving = collect($updates)
+            ->filter(fn (?array $values, int $id) => $values !== null
+                && $values['grade_level_id'] !== (int) $yearSections[$id]->grade_level_id)
+            ->keys();
+
+        $taken = StudentYear::query()->whereIn('section_id', $leaving->merge($moving))->distinct()->pluck('section_id');
+
+        if ($taken->isEmpty()) {
+            return;
+        }
+
+        $names = $yearSections->only($taken->all())->pluck('name')->join(', ', ' and ');
+
+        throw ValidationException::withMessages([
+            'sections' => "{$names} ".($taken->count() === 1 ? 'has students in it, so it' : 'have students in them, so they')
+                .' cannot be removed or moved to another grade level.',
+        ]);
     }
 
     /**
