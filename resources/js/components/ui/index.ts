@@ -17,6 +17,7 @@ export { FileAttach, formatSize } from './FileAttach';
 export type { AttachedFile } from './FileAttach';
 export { Avatar, initialsOf } from './Avatar';
 export type { AvatarSize } from './Avatar';
+export type { AvatarPlaceholderKind } from './AvatarPlaceholder';
 export { AvatarPicker } from './AvatarPicker';
 export { DatePicker, DateRangePicker } from './DatePicker';
 export { MoneyInput, formatPeso, centavosToPesos, pesosToCentavos } from './MoneyInput';

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { Badge, Button } from '@/components/ui';
+import { Avatar, Badge, Button, type AvatarPlaceholderKind } from '@/components/ui';
 import { CancelEnrollmentModal } from './CancelEnrollmentModal';
 import type { YearRecord } from './types';
 
@@ -11,10 +11,13 @@ import type { YearRecord } from './types';
 export function StudentTitle({
     name,
     number,
+    gender,
     current,
 }: {
     name: string;
     number: string;
+    /** As the application gave it: Male or Female. */
+    gender: string;
     /** The latest school year's record. Null for a student with none yet. */
     current: YearRecord | null;
 }) {
@@ -22,12 +25,15 @@ export function StudentTitle({
 
     return (
         <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-foreground text-2xl font-semibold">{name}</h1>
-                    {current && <Badge tone={current.statusTone}>{current.status}</Badge>}
+            <div className="flex min-w-0 items-center gap-4">
+                <Avatar name={name} size="lg" placeholder={placeholderFor(gender)} />
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-foreground text-2xl font-semibold">{name}</h1>
+                        {current && <Badge tone={current.statusTone}>{current.status}</Badge>}
+                    </div>
+                    <p className="text-muted-foreground mt-1 text-sm tabular-nums">{number}</p>
                 </div>
-                <p className="text-muted-foreground mt-1 text-sm tabular-nums">{number}</p>
             </div>
 
             {current?.enrollUrl && (
@@ -52,4 +58,9 @@ export function StudentTitle({
             )}
         </div>
     );
+}
+
+/** The drawn figure for the gender on record. Anything else falls back to the initials. */
+function placeholderFor(gender: string): AvatarPlaceholderKind | null {
+    return ({ Male: 'male', Female: 'female' } as const)[gender as 'Male' | 'Female'] ?? null;
 }

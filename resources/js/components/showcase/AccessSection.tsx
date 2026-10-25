@@ -102,6 +102,24 @@ export function AccessSection() {
                 </Row>
             </Specimen>
 
+            <Specimen
+                name="Avatar"
+                note="placeholder: a drawn figure instead of initials, one for each gender, each in its own colour. A student's page uses these until a photo is added. Every size, then the two side by side."
+            >
+                <Row>
+                    <Avatar name="Juan Santos" placeholder="male" size="xs" />
+                    <Avatar name="Juan Santos" placeholder="male" size="sm" />
+                    <Avatar name="Juan Santos" placeholder="male" size="md" />
+                    <Avatar name="Juan Santos" placeholder="male" size="lg" />
+                    <Avatar name="Juan Santos" placeholder="male" size="xl" />
+                    <Avatar name="Ana Reyes" placeholder="female" size="xl" />
+                    <Avatar name="Ana Reyes" placeholder="female" size="lg" />
+                    <Avatar name="Ana Reyes" placeholder="female" size="md" />
+                    <Avatar name="Ana Reyes" placeholder="female" size="sm" />
+                    <Avatar name="Ana Reyes" placeholder="female" size="xs" />
+                </Row>
+            </Specimen>
+
             <Specimen name="Avatar" note="with a picture, and with one whose file has gone missing">
                 <Row>
                     <Avatar name="Ana Reyes" src={DEMO_FACE} size="lg" />

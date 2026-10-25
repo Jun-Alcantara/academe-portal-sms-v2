@@ -51,6 +51,7 @@ export default function Show(props: ShowProps) {
                 <StudentTitle
                     name={props.student.name}
                     number={props.student.number}
+                    gender={props.student.gender}
                     current={current}
                 />
             </div>
