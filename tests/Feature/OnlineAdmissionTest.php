@@ -342,6 +342,39 @@ class OnlineAdmissionTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('application.sizes', [['item' => 'Uniform', 'size' => 'Medium']]));
     }
 
+    public function test_a_thing_with_only_one_size_is_not_asked_and_takes_that_size(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+        [$small] = $this->uniformIn($school, $year, $cash);
+
+        $books = $this->within($school, function () use ($school, $year, $cash) {
+            $item = FeeItem::query()->create(['school_id' => $school->id, 'name' => 'Books']);
+            $option = $item->options()->create(['school_id' => $school->id, 'name' => 'Set', 'price_centavos' => 1_500_00, 'position' => 0]);
+            $schedule = FeeSchedule::query()
+                ->where('school_year_id', $year->id)
+                ->where('grade_level_id', $this->level($school, 'Grade 7')->id)
+                ->sole();
+            $row = $schedule->items()->create(['school_id' => $school->id, 'fee_item_id' => $item->id, 'fee_item_option_id' => $option->id]);
+            $row->prices()->create(['school_id' => $school->id, 'payment_plan_id' => $cash->id, 'price_centavos' => 1_500_00]);
+
+            return $option;
+        });
+
+        // Only the uniform is answered; Books has one size, so nothing is asked of it.
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash) + ['sizes' => [$small->fee_item_id => $small->id]])
+            ->assertSessionHasNoErrors();
+
+        $kept = $this->within($school, fn () => Application::sole()->sizes);
+        $expected = [$books->fee_item_id => $books->id, $small->fee_item_id => $small->id];
+        ksort($kept);
+        ksort($expected);
+
+        $this->assertSame($expected, $kept);
+    }
+
     public function test_with_staff_picking_the_plan_no_size_is_asked_or_kept(): void
     {
         [$school] = $this->admissionSchool();

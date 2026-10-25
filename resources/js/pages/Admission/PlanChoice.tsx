@@ -1,5 +1,5 @@
 import { Card, PriceCards, type PriceGridColumn, type PriceGridRow } from '@/components/ui';
-import { sizedItems } from './SizeChoice';
+import { sizedItems, sizeOf } from './SizeChoice';
 import type { GradeLevelFees, OfferedGradeLevel, OfferedPlan } from './types';
 
 /**
@@ -43,7 +43,7 @@ export function PlanChoice({
 
     const sized = sizedItems(fees);
 
-    if (sized.some((item) => sizes[item.feeItemId] === undefined)) {
+    if (sized.some((item) => sizeOf(item, sizes) === undefined)) {
         return (
             <Card title="Payment plan">
                 {error && <p className="text-destructive mb-2 text-sm">{error}</p>}
@@ -59,7 +59,7 @@ export function PlanChoice({
     const chosen = Object.fromEntries(
         sized.map((item) => [
             item.feeItemId,
-            item.sizes.find((size) => size.optionId === sizes[item.feeItemId])?.key ?? '',
+            item.sizes.find((size) => size.optionId === sizeOf(item, sizes))?.key ?? '',
         ]),
     );
 
@@ -101,7 +101,7 @@ export function PlanChoice({
                 }}
             />
 
-            {sized.length > 0 && (
+            {sized.some((item) => item.sizes.length > 1) && (
                 <p className="text-muted-foreground mt-3 text-xs">
                     Prices are for the sizes you picked. The price may change if a size is changed
                     at enrollment.
