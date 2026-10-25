@@ -3,9 +3,11 @@
 namespace App\Admission;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\StudentStatus;
 use App\Models\Application;
 use App\Models\School;
 use App\Models\Student;
+use App\Models\StudentYear;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +20,8 @@ use Illuminate\Validation\ValidationException;
  * finds it already decided and is told so. (The student table allows one
  * student per application as well, should anything get past this.)
  *
- * Approving makes the student, their number and the guardian link, all in
- * one transaction. The emails are not sent from here: the caller sends them
+ * Approving makes the student, their number, their first yearly record
+ * (Pending enrollment) and the guardian link, all in one transaction. The emails are not sent from here: the caller sends them
  * once this has committed, so nobody is told about a student that was then
  * rolled back.
  */
@@ -62,6 +64,19 @@ class DecideApplication
                 'gender' => $application->student_gender,
                 'birthdate' => $application->student_birthdate,
             ]);
+
+            /*
+             * The student's first yearly record, waiting for a section. The
+             * plan the parent picked rides along, for staff to confirm or
+             * change when they enroll.
+             */
+            (new StudentYear([
+                'school_id' => $school->id,
+                'student_id' => $student->id,
+                'school_year_id' => $year->id,
+                'grade_level_id' => $application->grade_level_id,
+                'payment_plan_id' => $application->payment_plan_id,
+            ]))->changeStatus(StudentStatus::PendingEnrollment, $staff, note: "Application {$application->reference} approved");
 
             [$guardian, $token] = $this->guardians->link($school, $application, $student);
 
