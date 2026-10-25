@@ -22,6 +22,7 @@ import {
     formatPeso,
     DateRangePicker,
     DetailList,
+    FactGrid,
     Divider,
     Drawer,
     Dropdown,
@@ -1076,6 +1077,24 @@ export default function ComponentShowcase() {
                                     rowKey={(row) => row.id}
                                     empty="No applicants are waiting for review."
                                 />
+                            </Specimen>
+
+                            <Specimen
+                                name="FactGrid"
+                                note="a few short facts read across, label above value: the top of one student's record. Two to a row on a phone, six across on a wide screen. A missing fact reads as Not yet."
+                            >
+                                <Card>
+                                    <FactGrid
+                                        facts={[
+                                            { key: 'number', label: 'Student number', value: 'SJ-2026-0001' },
+                                            { key: 'year', label: 'School year', value: '2026-2027' },
+                                            { key: 'grade', label: 'Grade level', value: 'Grade 7' },
+                                            { key: 'section', label: 'Section', value: null },
+                                            { key: 'gender', label: 'Gender', value: 'Male' },
+                                            { key: 'born', label: 'Born', value: 'May 17, 2014' },
+                                        ]}
+                                    />
+                                </Card>
                             </Specimen>
 
                             <Specimen

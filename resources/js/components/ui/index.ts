@@ -28,6 +28,8 @@ export { PermissionChecklist } from './PermissionChecklist';
 export type { PermissionGroup, PermissionOption } from './PermissionChecklist';
 export { DetailList } from './DetailList';
 export type { DetailItem } from './DetailList';
+export { FactGrid } from './FactGrid';
+export type { Fact } from './FactGrid';
 export { ActivityList } from './ActivityList';
 export type { ActivityItem } from './ActivityList';
 export { AmountList } from './AmountList';

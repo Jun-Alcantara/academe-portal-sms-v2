@@ -18,25 +18,23 @@ export function FeesTab({
     return (
         <div className="space-y-10">
             {years.map((record) => (
-                <section key={record.id}>
-                    <h2 className="text-foreground mb-4 text-base font-semibold">
+                <section key={record.id} className="space-y-6">
+                    <h2 className="text-foreground text-base font-semibold">
                         {record.schoolYear}
-                        {record.paymentStatus && (
-                            <span className="text-muted-foreground font-normal">
-                                {' '}
-                                &middot; {record.paymentStatus}
-                            </span>
-                        )}
+                        <span className="text-muted-foreground font-normal">
+                            {[record.plan, record.paymentStatus]
+                                .filter(Boolean)
+                                .map((part) => ` · ${part}`)
+                                .join('')}
+                        </span>
                     </h2>
 
                     {record.isEnrolled ? (
-                        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                            <div className="space-y-6">
-                                <FeesCard charges={record.charges} />
-                                <PaymentsCard payments={record.payments} />
-                            </div>
+                        <>
+                            <FeesCard charges={record.charges} />
+                            <PaymentsCard payments={record.payments} />
                             <DiscountsCard record={record} canGive={canGiveDiscounts} />
-                        </div>
+                        </>
                     ) : (
                         <Card title="Fees">
                             <p className="text-muted-foreground text-sm">
