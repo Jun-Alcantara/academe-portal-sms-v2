@@ -1,10 +1,12 @@
+import type { StatusTone } from '@/components/ui';
+
 /** One application, as the review page shows it. */
 export interface ApplicationSummary {
     id: number;
     reference: string;
     studentName: string;
     status: string;
-    statusTone: 'info' | 'success' | 'neutral';
+    statusTone: StatusTone;
     gradeLevel: string;
     schoolYear: string;
     category: string;

@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
-import { FilterBar, SearchInput, Select } from '@/components/ui';
+import { Button, FilterBar, SearchInput, Select } from '@/components/ui';
+import { FILTERS_ID } from './FiltersModal';
 
 /** What the year filter sends for "Every school year". The server picks a year when it gets none. */
 export const EVERY_YEAR = 'all';
@@ -7,27 +8,28 @@ export const EVERY_YEAR = 'all';
 type Choice = { id: number; name: string };
 
 /**
- * Searching the list, and narrowing it to one school year and one grade.
- * The search runs as the person types; Enter sends it at once.
+ * Searching the list, and narrowing it to one school year. Everything else
+ * (grade level, plan, status, when it was sent) is behind Filters, which
+ * says how many are on. The search runs as the person types; Enter sends it
+ * at once.
  */
 export function ApplicantFilters({
     search,
     year,
-    grade,
     schoolYears,
-    gradeLevels,
+    filtersOn,
     onSearchChange,
     onSearch,
     onChange,
 }: {
     search: string;
     year: number | null;
-    grade: number | null;
     schoolYears: Choice[];
-    gradeLevels: Choice[];
+    /** How many of the box's filters are on. */
+    filtersOn: number;
     onSearchChange: (search: string) => void;
     onSearch: () => void;
-    onChange: (changes: { year?: number | typeof EVERY_YEAR; grade?: number | null }) => void;
+    onChange: (changes: { year?: number | typeof EVERY_YEAR }) => void;
 }) {
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -64,16 +66,9 @@ export function ApplicantFilters({
                 />
             </div>
 
-            <div className="w-40">
-                <Select
-                    aria-label="Grade"
-                    value={grade === null ? '' : String(grade)}
-                    options={[{ value: '', label: 'Every grade' }, ...options(gradeLevels)]}
-                    onChange={(event) =>
-                        onChange({ grade: event.target.value ? Number(event.target.value) : null })
-                    }
-                />
-            </div>
+            <Button variant="secondary" data-hs-overlay={`#${FILTERS_ID}`}>
+                {filtersOn > 0 ? `Filters (${filtersOn})` : 'Filters'}
+            </Button>
         </FilterBar>
     );
 }

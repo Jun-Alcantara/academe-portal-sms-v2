@@ -1,6 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { StatusDot, type Column } from '@/components/ui';
-import { EyeIcon } from '../icons';
+import { StatusDot, type Column, type StatusTone } from '@/components/ui';
 
 export interface ApplicantRow {
     id: number;
@@ -14,14 +13,15 @@ export interface ApplicantRow {
     /** Readable already, e.g. "Oct 23, 2026". */
     submittedOn: string;
     status: string;
-    statusTone: 'info' | 'success' | 'neutral';
+    statusTone: StatusTone;
     /** The application in full, with its guardian and documents, where it is approved or declined. */
     url: string;
 }
 
 /**
  * The Applicants list's columns: who, for what, how they pay, and where it
- * stands. The guardian and the documents are on each application's page.
+ * stands. The name opens the application, as on the Students list; the
+ * guardian and the documents are on that page.
  */
 export const columns: Column<ApplicantRow>[] = [
     {
@@ -29,7 +29,10 @@ export const columns: Column<ApplicantRow>[] = [
         header: 'Student',
         cell: (row) => (
             <div className="min-w-0">
-                <Link href={row.url} className="text-foreground font-medium hover:underline">
+                <Link
+                    href={row.url}
+                    className="text-primary cursor-pointer font-medium hover:underline"
+                >
                     {row.studentName}
                 </Link>
                 <p className="text-muted-foreground text-xs tabular-nums">{row.reference}</p>
@@ -64,19 +67,5 @@ export const columns: Column<ApplicantRow>[] = [
         header: 'Status',
         align: 'center',
         cell: (row) => <StatusDot tone={row.statusTone}>{row.status}</StatusDot>,
-    },
-    {
-        key: 'view',
-        header: 'Action',
-        align: 'center',
-        cell: (row) => (
-            <Link
-                href={row.url}
-                className="text-primary inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap hover:underline"
-            >
-                <EyeIcon />
-                View application
-            </Link>
-        ),
     },
 ];

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicantStage;
 use App\Enums\ApplicationStatus;
 use App\Enums\StudentCategory;
+use App\Enums\StudentStatus;
 use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -117,6 +119,41 @@ class Application extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(ApplicationDocument::class)->orderBy('id');
+    }
+
+    /**
+     * Where it stands as staff read it. Enrolled once its student has been
+     * enrolled for this application's school year; load `student.years`
+     * first when reading many.
+     */
+    public function stage(): ApplicantStage
+    {
+        return match ($this->status) {
+            ApplicationStatus::Submitted => ApplicantStage::Waiting,
+            ApplicationStatus::Declined => ApplicantStage::Declined,
+            ApplicationStatus::Approved => $this->student?->years->contains(
+                fn (StudentYear $year) => $year->school_year_id === $this->school_year_id && $year->status === StudentStatus::Enrolled,
+            ) ? ApplicantStage::Enrolled : ApplicantStage::Approved,
+        };
+    }
+
+    /**
+     * Applications at one stage, the same answer stage() gives.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeInStage(Builder $query, ApplicantStage $stage): void
+    {
+        $enrolled = fn (Builder $years) => $years
+            ->whereColumn('student_years.school_year_id', 'applications.school_year_id')
+            ->where('status', StudentStatus::Enrolled);
+
+        match ($stage) {
+            ApplicantStage::Waiting => $query->where('status', ApplicationStatus::Submitted),
+            ApplicantStage::Declined => $query->where('status', ApplicationStatus::Declined),
+            ApplicantStage::Approved => $query->where('status', ApplicationStatus::Approved)->whereDoesntHave('student.years', $enrolled),
+            ApplicantStage::Enrolled => $query->where('status', ApplicationStatus::Approved)->whereHas('student.years', $enrolled),
+        };
     }
 
     public function studentName(): string

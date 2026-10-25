@@ -3,17 +3,20 @@
 namespace App\Http\Controllers\School;
 
 use App\Admission\AnswerSheet;
+use App\Enums\ApplicantStage;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\FeeItemOption;
 use App\Models\GradeLevel;
+use App\Models\PaymentPlan;
 use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,17 +35,30 @@ class ApplicantController extends Controller
     /** What the year filter sends for "Every school year". */
     private const EVERY_YEAR = 'all';
 
+    /** What the plan filter sends for applications where staff will choose the plan. */
+    private const NO_PLAN = 'staff';
+
     public function index(Request $request): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
         $search = trim($request->string('search')->toString());
         $yearId = $this->yearFilter($request, $school);
         $gradeId = $request->integer('grade') ?: null;
+        $plan = $request->input('plan') === self::NO_PLAN ? self::NO_PLAN : ($request->integer('plan') ?: null);
+        $stage = ApplicantStage::tryFrom((string) $request->input('status'));
+        $sentFrom = $this->date($request->input('sent_from'));
+        $sentTo = $this->date($request->input('sent_to'));
 
         $applications = $school->applications()
-            ->with(['schoolYear', 'gradeLevel', 'paymentPlan'])
+            ->with(['schoolYear', 'gradeLevel', 'paymentPlan', 'student.years'])
             ->when($yearId !== null, fn ($query) => $query->where('school_year_id', $yearId))
             ->when($gradeId !== null, fn ($query) => $query->where('grade_level_id', $gradeId))
+            ->when($plan === self::NO_PLAN, fn ($query) => $query->whereNull('payment_plan_id'))
+            ->when(is_int($plan), fn ($query) => $query->where('payment_plan_id', $plan))
+            ->when($stage !== null, fn ($query) => $query->inStage($stage))
+            // Whole days, from the start of the first to the end of the last.
+            ->when($sentFrom !== null, fn ($query) => $query->where('created_at', '>=', $sentFrom->startOfDay()))
+            ->when($sentTo !== null, fn ($query) => $query->where('created_at', '<=', $sentTo->endOfDay()))
             ->when($search !== '', fn ($query) => $query->matching($search))
             ->latest()
             ->latest('id')
@@ -61,15 +77,27 @@ class ApplicantController extends Controller
                     // Null when the school leaves the plan to staff at enrollment.
                     'plan' => $application->paymentPlan?->name,
                     'submittedOn' => $application->created_at->format('M j, Y'),
-                    'status' => $application->status->label(),
-                    'statusTone' => $application->status->tone(),
+                    'status' => $application->stage()->label(),
+                    'statusTone' => $application->stage()->tone(),
                     'url' => route('school.applicants.show', $application),
                 ])
                 ->values(),
             'page' => $applications->currentPage(),
             'pageCount' => $applications->lastPage(),
             'total' => $applications->total(),
-            'filters' => ['search' => $search, 'year' => $yearId, 'grade' => $gradeId],
+            'filters' => [
+                'search' => $search,
+                'year' => $yearId,
+                'grade' => $gradeId,
+                'plan' => $plan === null ? null : (string) $plan,
+                'status' => $stage?->value,
+                'sentFrom' => $sentFrom?->toDateString(),
+                'sentTo' => $sentTo?->toDateString(),
+            ],
+            'paymentPlans' => $school->paymentPlans()->orderBy('name')->get()
+                ->map(fn (PaymentPlan $plan) => ['id' => $plan->id, 'name' => $plan->name])
+                ->values(),
+            'statuses' => ApplicantStage::options(),
             'gradeLevels' => $school->gradeLevels()->inUse()->inTeachingOrder()->get()
                 ->map(fn (GradeLevel $level) => ['id' => $level->id, 'name' => $level->name])
                 ->values(),
@@ -99,15 +127,15 @@ class ApplicantController extends Controller
 
     public function show(Request $request, Application $application, AnswerSheet $sheet): Response
     {
-        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'student.guardians']);
+        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'student.guardians', 'student.years']);
 
         return Inertia::render('School/Applicants/Show', [
             'application' => [
                 'id' => $application->id,
                 'reference' => $application->reference,
                 'studentName' => $application->studentName(),
-                'status' => $application->status->label(),
-                'statusTone' => $application->status->tone(),
+                'status' => $application->stage()->label(),
+                'statusTone' => $application->stage()->tone(),
                 'gradeLevel' => $application->gradeLevel->name,
                 'schoolYear' => $application->schoolYear->name,
                 'category' => $application->student_category->label(),
@@ -186,5 +214,21 @@ class ApplicantController extends Controller
             ->map(fn (FeeItemOption $option) => ['item' => $option->feeItem->name, 'size' => $option->name])
             ->values()
             ->all();
+    }
+
+    /**
+     * A date from the filter, as typed (YYYY-MM-DD), or null when it is
+     * missing or not a real date. A bad date is ignored rather than refused:
+     * it only narrows a list.
+     */
+    private function date(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        $date = Carbon::createFromFormat('Y-m-d', $value);
+
+        return $date !== false && $date->toDateString() === $value ? $date : null;
     }
 }
