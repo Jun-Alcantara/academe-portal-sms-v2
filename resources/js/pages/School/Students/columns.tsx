@@ -29,7 +29,7 @@ export const columns: Column<StudentRow>[] = [
         key: 'name',
         header: 'Name',
         cell: (row) => (
-            <Link href={row.url} className="text-foreground font-medium hover:underline">
+            <Link href={row.url} className="text-primary font-medium hover:underline">
                 {row.name}
             </Link>
         ),

@@ -104,17 +104,24 @@ class StudentYearsTest extends TestCase
             ->where('years.0.status', 'Pending enrollment'));
     }
 
-    public function test_opened_fresh_the_list_shows_the_upcoming_year_when_there_is_one(): void
+    public function test_opened_fresh_the_list_shows_the_latest_year_taking_admission(): void
     {
         $this->approvedStudent();
         $upcoming = $this->upcomingYear($this->school);
+        $opensOn = fn () => $this->actingAs($this->registrar)->get($this->school->url('students'))->inertiaProps('filters.year');
 
-        $this->actingAs($this->registrar)
-            ->get($this->school->url('students'))
+        // Next year exists but is not taking applications yet: still this year.
+        $this->assertSame($this->year->id, $opensOn());
+
+        $this->openAdmission($this->school, $upcoming);
+        $this->assertSame($upcoming->id, $opensOn());
+
+        // Taking applications for no year: the running year.
+        $this->within($this->school, fn () => SchoolYear::query()->update(['admission_open' => false]));
+        $this->assertSame($this->year->id, $opensOn());
+
+        $this->get($this->school->url("students?year={$upcoming->id}"))
             ->assertInertia(fn ($page) => $page->where('filters.year', $upcoming->id)->has('students', 0));
-
-        $this->get($this->school->url("students?year={$this->year->id}"))
-            ->assertInertia(fn ($page) => $page->has('students', 1));
     }
 
     public function test_filtering_by_pending_enrollment_shows_only_students_waiting_for_a_section(): void

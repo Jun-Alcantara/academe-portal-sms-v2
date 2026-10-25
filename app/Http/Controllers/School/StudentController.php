@@ -4,7 +4,6 @@ namespace App\Http\Controllers\School;
 
 use App\Enrollment\StudentPage;
 use App\Enums\Permission;
-use App\Enums\SchoolYearStatus;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\School;
@@ -101,8 +100,9 @@ class StudentController extends Controller
 
     /**
      * The school year the list shows. Opened without choosing, it is the
-     * upcoming year if there is one, since that is where enrollment is
-     * happening, and the running year otherwise.
+     * latest year taking applications, the same one Applicants opens on,
+     * since that is where newly approved students are waiting. A school
+     * taking applications for no year sees its running year.
      */
     private function yearFilter(Request $request, School $school): ?SchoolYear
     {
@@ -110,7 +110,7 @@ class StudentController extends Controller
             return $school->schoolYears()->find($request->integer('year'));
         }
 
-        return $school->schoolYears()->where('status', SchoolYearStatus::Upcoming)->orderBy('starts_on')->first()
-            ?? $school->schoolYears()->where('status', SchoolYearStatus::Active)->first();
+        return $school->schoolYears()->takingApplications()->orderByDesc('starts_on')->first()
+            ?? $school->activeSchoolYear()->first();
     }
 }
