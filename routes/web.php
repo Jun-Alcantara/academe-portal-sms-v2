@@ -22,6 +22,7 @@ use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
 use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
+use App\Http\Controllers\School\GettingStartedController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
@@ -236,6 +237,14 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
 
         Route::middleware(EnsureSchoolSetupIsComplete::class)->group(function () {
             Route::get('/', SchoolDashboardController::class)->name('dashboard');
+
+            /*
+             * The dashboard's Getting started list, put away or brought
+             * back. No permission needed: each only changes the person's
+             * own view of their own dashboard.
+             */
+            Route::post('getting-started/hide', [GettingStartedController::class, 'hide'])->name('getting_started.hide');
+            Route::post('getting-started/show', [GettingStartedController::class, 'show'])->name('getting_started.show');
 
             /*
              * Grade levels and sections outside the wizard. Without these a

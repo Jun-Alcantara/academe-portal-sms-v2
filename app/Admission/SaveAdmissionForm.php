@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\DB;
  * answers. One the school added and has now left out is marked removed
  * rather than deleted: past applications still show its answer under its
  * label. FormPicture has already made sure nothing standard is left out.
+ *
+ * Records when the form last went live. A form saved without a single
+ * change looks no different from one nobody has looked at, and the
+ * dashboard's "Getting started" list needs to tell the two apart. A draft
+ * is not a save: nothing a parent sees has changed.
  */
 class SaveAdmissionForm
 {
@@ -82,6 +87,7 @@ class SaveAdmissionForm
                 ->each(fn (AdmissionFormGroup $group) => $group->update(['removed_at' => now()]));
 
             $school->admissionFormDraft()->delete();
+            $school->update(['admission_form_saved_at' => now()]);
         });
     }
 }

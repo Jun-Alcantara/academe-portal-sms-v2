@@ -30,11 +30,12 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const save = (payload: ReturnType<typeof toSectionsPayload>) => {
+    // Skipped tells the server to remind the admin about sections on the dashboard.
+    const save = (payload: ReturnType<typeof toSectionsPayload>, skipped = false) => {
         setProcessing(true);
         router.post(
             window.location.pathname,
-            { sections: payload },
+            { sections: payload, skipped },
             { onError: setErrors, onFinish: () => setProcessing(false) },
         );
     };
@@ -69,7 +70,7 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
                         type="button"
                         variant="ghost"
                         disabled={processing}
-                        onClick={() => save(toSectionsPayload(groupByLevel(gradeLevels, sections)))}
+                        onClick={() => save(toSectionsPayload(groupByLevel(gradeLevels, sections)), true)}
                     >
                         Skip for now
                     </Button>

@@ -53,13 +53,28 @@ class SectionsController extends SetupStepController
     public function update(UpdateSectionsRequest $request): RedirectResponse
     {
         $school = $this->school();
+        $schoolYear = $school->schoolYears()->firstOrFail();
 
-        $this->sync->sync(
-            $school,
-            $school->schoolYears()->firstOrFail(),
-            $request->validated('sections'),
-        );
+        $this->sync->sync($school, $schoolYear, $request->validated('sections'));
+
+        $this->rememberSkip($request->boolean('skipped') && ! $schoolYear->sections()->exists());
 
         return $this->continue();
+    }
+
+    /**
+     * Record whether the school left setup without any sections because it
+     * chose to skip them, which is what puts "Add sections and pick
+     * advisers" on the School Admin's Getting started list.
+     *
+     * Asked of the year as it stands after the save, not of the button
+     * alone: Skip keeps whatever was saved before, so a school that skips
+     * with sections already in place has nothing to be reminded of. Every
+     * save of the step answers again, so going back and adding sections
+     * takes the reminder away.
+     */
+    private function rememberSkip(bool $skipped): void
+    {
+        $this->school()->update(['sections_skipped_at' => $skipped ? now() : null]);
     }
 }
