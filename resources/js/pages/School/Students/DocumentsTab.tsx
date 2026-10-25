@@ -1,4 +1,4 @@
-import { Card } from '@/components/ui';
+import { DetailList } from '@/components/ui';
 
 export interface StudentDocument {
     key: string;
@@ -22,41 +22,38 @@ export function DocumentsTab({
     documents: StudentDocument[];
     canOpen: boolean;
 }) {
+    if (documents.length === 0) {
+        return (
+            <p className="text-muted-foreground text-sm">No documents on file for this student.</p>
+        );
+    }
+
     return (
-        <Card
-            title="Documents"
-            description={
-                canOpen || documents.length === 0
-                    ? undefined
-                    : 'Opening a file needs the Review applicants permission.'
-            }
-        >
-            {documents.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                    No documents on file for this student.
+        <div>
+            {!canOpen && (
+                <p className="text-muted-foreground mb-3 text-sm">
+                    Opening a file needs the Review applicants permission.
                 </p>
-            ) : (
-                <ul className="divide-card-divider -my-2.5 divide-y">
-                    {documents.map((document) => (
-                        <li key={document.key} className="py-2.5 text-sm">
-                            <p className="text-muted-foreground">{document.label}</p>
-                            <DocumentName document={document} />
-                        </li>
-                    ))}
-                </ul>
             )}
-        </Card>
+            <DetailList
+                items={documents.map((document) => ({
+                    key: document.key,
+                    label: document.label,
+                    value: <DocumentName document={document} />,
+                }))}
+            />
+        </div>
     );
 }
 
 /** The file's name, as a link when it can be opened here. */
 function DocumentName({ document }: { document: StudentDocument }) {
     if (document.name === null) {
-        return <p className="text-muted-foreground italic">Not sent</p>;
+        return <span className="text-muted-foreground italic">Not sent</span>;
     }
 
     if (document.url === null) {
-        return <p className="text-foreground break-all">{document.name}</p>;
+        return <span className="break-all">{document.name}</span>;
     }
 
     return (

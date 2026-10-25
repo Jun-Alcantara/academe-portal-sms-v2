@@ -1,4 +1,3 @@
-import { Card } from '@/components/ui';
 import { GiveDiscountForm } from './GiveDiscountForm';
 import { RemoveStudentDiscount } from './RemoveStudentDiscount';
 import type { YearRecord } from './types';
@@ -6,14 +5,14 @@ import type { YearRecord } from './types';
 /**
  * The discounts given for the year: the ones held, with who gave them, and
  * the ones since removed, kept for the record. Staff with Give discounts can
- * give and remove them here.
+ * give and remove them here. Sits under its heading on the Fees tab.
  */
-export function DiscountsCard({ record, canGive }: { record: YearRecord; canGive: boolean }) {
+export function DiscountsSection({ record, canGive }: { record: YearRecord; canGive: boolean }) {
     const held = record.discounts.filter((discount) => discount.removedOn === null);
     const removed = record.discounts.filter((discount) => discount.removedOn !== null);
 
     return (
-        <Card title="Discounts">
+        <div>
             {held.length === 0 && (
                 <p className="text-muted-foreground text-sm">No discounts this year.</p>
             )}
@@ -27,7 +26,12 @@ export function DiscountsCard({ record, canGive }: { record: YearRecord; canGive
                                 Given by {discount.givenBy} on {discount.givenOn}
                             </p>
                         </div>
-                        {discount.removeUrl && <RemoveStudentDiscount discount={discount} />}
+                        {discount.removeUrl && (
+                            // Pulled out by the button's own padding, so its text ends on the amounts' edge.
+                            <div className="-me-2.5 -mt-1.5 shrink-0">
+                                <RemoveStudentDiscount discount={discount} />
+                            </div>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -50,6 +54,6 @@ export function DiscountsCard({ record, canGive }: { record: YearRecord; canGive
                     submitUrl={record.giveDiscountUrl}
                 />
             )}
-        </Card>
+        </div>
     );
 }

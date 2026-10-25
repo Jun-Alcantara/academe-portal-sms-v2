@@ -165,8 +165,7 @@ class StudentYearsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('can.openDocuments', false)
                 ->where('documents', fn ($documents) => collect($documents)->firstWhere('key', 'psa_birth_certificate')['name'] === 'psa.pdf'
-                    && collect($documents)->every(fn ($row) => $row['url'] === null))
-                ->where('applicationUrl', null));
+                    && collect($documents)->every(fn ($row) => $row['url'] === null)));
 
         $this->actingAs($enroller)
             ->get($this->school->url("applicants/{$student->application_id}/documents/{$document->id}"))

@@ -1,21 +1,33 @@
-import { Card } from '@/components/ui';
-import { AnswerGroups } from '../Applicants/AnswerGroups';
+import { CardSection, DetailList } from '@/components/ui';
 import type { AnswerGroup } from '../Applicants/types';
 
 /**
- * Who the student is, as the family wrote it on the application, grouped
- * as on the form. The files sent with it are on the Documents tab.
+ * Who the student is, as the family wrote it on the application: one part
+ * per group of the form, every answer lined up under its question. The
+ * files sent with it are on the Documents tab.
  */
 export function InformationTab({ details }: { details: AnswerGroup[] }) {
     if (details.length === 0) {
         return (
-            <Card title="Information">
-                <p className="text-muted-foreground text-sm">
-                    No application on file for this student.
-                </p>
-            </Card>
+            <p className="text-muted-foreground text-sm">
+                No application on file for this student.
+            </p>
         );
     }
 
-    return <AnswerGroups groups={details} />;
+    return (
+        <div className="space-y-5">
+            {details.map((group) => (
+                <CardSection key={group.label} title={group.label}>
+                    <DetailList
+                        items={group.answers.map((answer) => ({
+                            key: answer.key,
+                            label: answer.label,
+                            value: answer.value,
+                        }))}
+                    />
+                </CardSection>
+            ))}
+        </div>
+    );
 }

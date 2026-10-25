@@ -12,6 +12,7 @@ import {
     Button,
     ButtonGroup,
     Card,
+    CardSection,
     Checkbox,
     DateInput,
     DatePicker,
@@ -22,7 +23,6 @@ import {
     formatPeso,
     DateRangePicker,
     DetailList,
-    FactGrid,
     Divider,
     Drawer,
     Dropdown,
@@ -1080,20 +1080,34 @@ export default function ComponentShowcase() {
                             </Specimen>
 
                             <Specimen
-                                name="FactGrid"
-                                note="a few short facts read across, label above value: the top of one student's record. Two to a row on a phone, six across on a wide screen. A missing fact reads as Not yet."
+                                name="CardSection"
+                                note="several titled parts in one card rather than cards inside a card, so every heading and every value starts on the same edge. A hairline between parts; aside is a quiet note on the right of a heading."
                             >
                                 <Card>
-                                    <FactGrid
-                                        facts={[
-                                            { key: 'number', label: 'Student number', value: 'SJ-2026-0001' },
-                                            { key: 'year', label: 'School year', value: '2026-2027' },
-                                            { key: 'grade', label: 'Grade level', value: 'Grade 7' },
-                                            { key: 'section', label: 'Section', value: null },
-                                            { key: 'gender', label: 'Gender', value: 'Male' },
-                                            { key: 'born', label: 'Born', value: 'May 17, 2014' },
-                                        ]}
-                                    />
+                                    <div className="space-y-5">
+                                        <CardSection title="Fees" aside="Quarterly · Unpaid">
+                                            <AmountList
+                                                lines={[
+                                                    { key: 'tuition', label: 'Tuition', amount: '₱20,000.00' },
+                                                    {
+                                                        key: 'books',
+                                                        label: 'Books',
+                                                        note: 'Due at enrollment',
+                                                        amount: '₱3,000.00',
+                                                    },
+                                                ]}
+                                                total={{ label: 'Total', amount: '₱23,000.00' }}
+                                            />
+                                        </CardSection>
+                                        <CardSection title="Student Information">
+                                            <DetailList
+                                                items={[
+                                                    { key: 'fn', label: 'First Name', value: 'Juan' },
+                                                    { key: 'ln', label: 'Last Name', value: 'Santos' },
+                                                ]}
+                                            />
+                                        </CardSection>
+                                    </div>
                                 </Card>
                             </Specimen>
 

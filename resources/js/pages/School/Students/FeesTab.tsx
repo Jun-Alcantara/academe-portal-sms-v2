@@ -1,12 +1,13 @@
-import { Card } from '@/components/ui';
-import { DiscountsCard } from './DiscountsCard';
-import { FeesCard } from './FeesCard';
-import { PaymentsCard } from './PaymentsCard';
+import { CardSection } from '@/components/ui';
+import { DiscountsSection } from './DiscountsSection';
+import { FeesList } from './FeesList';
+import { PaymentsList } from './PaymentsList';
 import type { YearRecord } from './types';
 
 /**
  * What the student owes each school year, when it falls due, and the
- * discounts that brought it down. Nothing to show until they are enrolled.
+ * discounts that brought it down, as parts of one card. Nothing to show
+ * until they are enrolled.
  */
 export function FeesTab({
     years,
@@ -16,34 +17,39 @@ export function FeesTab({
     canGiveDiscounts: boolean;
 }) {
     return (
-        <div className="space-y-10">
+        <div className="space-y-8">
             {years.map((record) => (
-                <section key={record.id} className="space-y-6">
-                    <h2 className="text-foreground text-base font-semibold">
-                        {record.schoolYear}
-                        <span className="text-muted-foreground font-normal">
-                            {[record.plan, record.paymentStatus]
-                                .filter(Boolean)
-                                .map((part) => ` · ${part}`)
-                                .join('')}
-                        </span>
-                    </h2>
+                <div key={record.id} className="space-y-5">
+                    {years.length > 1 && (
+                        <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                            {record.schoolYear}
+                        </p>
+                    )}
 
                     {record.isEnrolled ? (
                         <>
-                            <FeesCard charges={record.charges} />
-                            <PaymentsCard payments={record.payments} />
-                            <DiscountsCard record={record} canGive={canGiveDiscounts} />
+                            <CardSection
+                                title="Fees"
+                                aside={[record.plan, record.paymentStatus]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            >
+                                <FeesList charges={record.charges} />
+                            </CardSection>
+                            <CardSection title="When it falls due">
+                                <PaymentsList payments={record.payments} />
+                            </CardSection>
+                            <CardSection title="Discounts">
+                                <DiscountsSection record={record} canGive={canGiveDiscounts} />
+                            </CardSection>
                         </>
                     ) : (
-                        <Card title="Fees">
-                            <p className="text-muted-foreground text-sm">
-                                Fees are worked out when the student is enrolled, from the schedule
-                                of fees for {record.gradeLevel} and the payment plan chosen.
-                            </p>
-                        </Card>
+                        <p className="text-muted-foreground text-sm">
+                            Fees are worked out when the student is enrolled, from the schedule of
+                            fees for {record.gradeLevel} and the payment plan chosen.
+                        </p>
                     )}
-                </section>
+                </div>
             ))}
         </div>
     );

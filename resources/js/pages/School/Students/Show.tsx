@@ -1,20 +1,19 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, Breadcrumb, Tabs } from '@/components/ui';
+import { Alert, Breadcrumb, Card, Tabs } from '@/components/ui';
 import type { AnswerGroup } from '../Applicants/types';
 import { SchoolShell } from '../SchoolShell';
+import { DetailsCard } from './DetailsCard';
 import { DocumentsTab, type StudentDocument } from './DocumentsTab';
 import { FeesTab } from './FeesTab';
 import { HistoryCard } from './HistoryCard';
 import { InformationTab } from './InformationTab';
-import { StudentHeader, type StudentSummary } from './StudentHeader';
+import { StudentTitle } from './StudentTitle';
 import type { YearRecord } from './types';
 
 interface ShowProps {
-    student: StudentSummary;
+    student: { name: string; number: string; birthdate: string; gender: string };
     /** Which tab opens: information, fees or documents. Taken from the address. */
     tab: string;
-    /** The application the student came from, for staff who can read it. */
-    applicationUrl: string | null;
     /** The application's answers, files left out. */
     details: AnswerGroup[];
     documents: StudentDocument[];
@@ -29,13 +28,16 @@ interface ShowProps {
 const PAGE_ERRORS = ['enrollment', 'fees', 'discount_type_id'] as const;
 
 /**
- * One student, in three parts: who they are and where they stand across
- * the top; their information, fees and documents in tabs; and the history
- * of their status beside the tabs.
+ * One student. Their name, status and number as the page's title; then two
+ * columns that start on the same line: the tabs in one card on the left,
+ * and on the right their details with the history under it, always in view.
+ *
+ * On a phone it reads title, details, tabs, history.
  */
 export default function Show(props: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const refusals = PAGE_ERRORS.map((key) => errors[key]).filter(Boolean);
+    const current = props.years[0] ?? null;
 
     return (
         <SchoolShell logoutUrl={props.logoutUrl}>
@@ -46,10 +48,10 @@ export default function Show(props: ShowProps) {
             />
 
             <div className="mt-4">
-                <StudentHeader
-                    student={props.student}
-                    current={props.years[0] ?? null}
-                    applicationUrl={props.applicationUrl}
+                <StudentTitle
+                    name={props.student.name}
+                    number={props.student.number}
+                    current={current}
                 />
             </div>
 
@@ -61,40 +63,50 @@ export default function Show(props: ShowProps) {
                 </div>
             ))}
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <Tabs
-                    id="student"
-                    selected={props.tab}
-                    tabs={[
-                        {
-                            id: 'information',
-                            label: 'Information',
-                            content: <InformationTab details={props.details} />,
-                        },
-                        {
-                            id: 'fees',
-                            label: 'Fees',
-                            content: (
-                                <FeesTab
-                                    years={props.years}
-                                    canGiveDiscounts={props.can.giveDiscounts}
-                                />
-                            ),
-                        },
-                        {
-                            id: 'documents',
-                            label: 'Documents',
-                            content: (
-                                <DocumentsTab
-                                    documents={props.documents}
-                                    canOpen={props.can.openDocuments}
-                                />
-                            ),
-                        },
-                    ]}
-                />
+            {/* Placed by row and column on a wide screen, so the details and the
+                tabs start on one line and the history follows the details. */}
+            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+                <div className="lg:col-start-2 lg:row-start-1">
+                    <DetailsCard birthdate={props.student.birthdate} current={current} />
+                </div>
 
-                <div>
+                <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                    <Card>
+                        <Tabs
+                            id="student"
+                            selected={props.tab}
+                            tabs={[
+                                {
+                                    id: 'information',
+                                    label: 'Information',
+                                    content: <InformationTab details={props.details} />,
+                                },
+                                {
+                                    id: 'fees',
+                                    label: 'Fees',
+                                    content: (
+                                        <FeesTab
+                                            years={props.years}
+                                            canGiveDiscounts={props.can.giveDiscounts}
+                                        />
+                                    ),
+                                },
+                                {
+                                    id: 'documents',
+                                    label: 'Documents',
+                                    content: (
+                                        <DocumentsTab
+                                            documents={props.documents}
+                                            canOpen={props.can.openDocuments}
+                                        />
+                                    ),
+                                },
+                            ]}
+                        />
+                    </Card>
+                </div>
+
+                <div className="lg:col-start-2 lg:row-start-2">
                     <HistoryCard years={props.years} />
                 </div>
             </div>

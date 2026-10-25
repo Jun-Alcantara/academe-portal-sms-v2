@@ -103,9 +103,6 @@ class StudentController extends Controller
                 'gender' => $student->gender,
             ],
             'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : self::TABS[0],
-            'applicationUrl' => $application !== null && $canReviewApplicants
-                ? route('school.applicants.show', $application)
-                : null,
             'details' => $this->withoutFiles($answers),
             'documents' => $this->files($answers, $canReviewApplicants),
             'years' => $page->years($school, $student, $canGiveDiscounts),

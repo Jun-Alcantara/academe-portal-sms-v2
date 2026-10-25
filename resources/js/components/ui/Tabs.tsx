@@ -19,7 +19,7 @@ export function Tabs({ id, tabs, selected }: { id: string; tabs: Tab[]; selected
     return (
         <div>
             <nav
-                className="border-border flex gap-x-1 overflow-x-auto border-b"
+                className="border-border flex gap-x-1 border-b"
                 aria-label="Tabs"
                 role="tablist"
                 aria-orientation="horizontal"
