@@ -15,6 +15,7 @@ import {
     DateInput,
     DatePicker,
     MoneyInput,
+    PercentInput,
     PriceCards,
     PriceGrid,
     formatPeso,
@@ -282,6 +283,7 @@ export default function ComponentShowcase() {
     const [day, setDay] = useState('');
     // Whole centavos, the way every amount in SMS v2 is kept.
     const [price, setPrice] = useState(55050);
+    const [percent, setPercent] = useState<number | null>(1250);
     const [grid, setGrid] = useState(PRICES);
     const [blankGrid, setBlankGrid] = useState<Record<string, Record<string, number>>>({});
     const [dropped, setDropped] = useState<string[]>([]);
@@ -768,6 +770,56 @@ export default function ComponentShowcase() {
                                         <MoneyInput
                                             id="showcase-price-off"
                                             valueCentavos={120000}
+                                            disabled
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="PercentInput"
+                                note="shows and takes a percentage, gives back basis points (50% is 5000), so a percentage of a price is whole-number arithmetic like everything else to do with money"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        label="Discount"
+                                        htmlFor="showcase-percent"
+                                        help={percent === null ? 'Empty' : `${percent} basis points`}
+                                    >
+                                        <PercentInput
+                                            id="showcase-percent"
+                                            valueBasisPoints={percent}
+                                            onChange={setPercent}
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Refused"
+                                        htmlFor="showcase-percent-error"
+                                        error="A percentage can be no more than 100%."
+                                    >
+                                        <PercentInput
+                                            id="showcase-percent-error"
+                                            valueBasisPoints={15000}
+                                            hasError
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+
+                                    <Field label="Not filled in yet" htmlFor="showcase-percent-empty">
+                                        <PercentInput
+                                            id="showcase-percent-empty"
+                                            valueBasisPoints={null}
+                                            placeholder="10"
+                                            onChange={() => {}}
+                                        />
+                                    </Field>
+
+                                    <Field label="Cannot be changed" htmlFor="showcase-percent-off">
+                                        <PercentInput
+                                            id="showcase-percent-off"
+                                            valueBasisPoints={5000}
                                             disabled
                                             onChange={() => {}}
                                         />

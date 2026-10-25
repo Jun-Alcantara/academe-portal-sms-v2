@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMode;
 use App\Enums\SchoolStatus;
 use App\Enums\SetupStep;
 use App\SchoolYears\MissingTermSetRecord;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable([
     'subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id',
     'admission_privacy_text', 'admission_parents_pick_plan',
+    'payment_mode', 'payment_instructions', 'payment_notification_emails',
 ])]
 class School extends Model
 {
@@ -40,6 +42,9 @@ class School extends Model
             'status' => SchoolStatus::class,
             'setup_step' => SetupStep::class,
             'admission_parents_pick_plan' => 'boolean',
+            'allows_multiple_discounts' => 'boolean',
+            'payment_mode' => PaymentMode::class,
+            'payment_notification_emails' => 'array',
         ];
     }
 
@@ -171,6 +176,27 @@ class School extends Model
     public function paymentPlans(): HasMany
     {
         return $this->hasMany(PaymentPlan::class)->orderBy('name');
+    }
+
+    /**
+     * The discounts the school offers, in the order they are applied. See
+     * the note on DiscountType: this order changes what a family pays.
+     *
+     * @return HasMany<DiscountType, $this>
+     */
+    public function discountTypes(): HasMany
+    {
+        return $this->hasMany(DiscountType::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Where families send money while the school takes payment itself.
+     *
+     * @return HasMany<PaymentInstructionMethod, $this>
+     */
+    public function paymentInstructionMethods(): HasMany
+    {
+        return $this->hasMany(PaymentInstructionMethod::class)->orderBy('position')->orderBy('id');
     }
 
     /**

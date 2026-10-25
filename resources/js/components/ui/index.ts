@@ -19,6 +19,7 @@ export type { AvatarSize } from './Avatar';
 export { AvatarPicker } from './AvatarPicker';
 export { DatePicker, DateRangePicker } from './DatePicker';
 export { MoneyInput, formatPeso, centavosToPesos, pesosToCentavos } from './MoneyInput';
+export { PercentInput, basisPointsToPercent, percentToBasisPoints } from './PercentInput';
 export { Select } from './Select';
 export { SearchableSelect } from './SearchableSelect';
 export type { SearchableOption } from './SearchableSelect';
