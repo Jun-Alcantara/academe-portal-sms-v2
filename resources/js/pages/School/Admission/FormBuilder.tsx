@@ -6,7 +6,8 @@ import { DraftBanner, type DraftInfo } from './Builder/DraftBanner';
 import { GroupList } from './Builder/GroupList';
 import { GroupFields } from './Builder/GroupFields';
 import { GroupPreview } from './Builder/GroupPreview';
-import { newGroup, type Choice, type PictureGroup } from './Builder/types';
+import { LockedGroupFields } from './Builder/LockedGroupFields';
+import { LOCKED_GROUP, newGroup, type Choice, type PictureGroup } from './Builder/types';
 import { useFormBuilder } from './Builder/useFormBuilder';
 
 interface Props {
@@ -93,7 +94,8 @@ export default function FormBuilder(props: Props) {
                     </Panel>
 
                     <Panel>
-                        {group && (
+                        {group?.key === LOCKED_GROUP && <LockedGroupFields group={group} />}
+                        {group && group.key !== LOCKED_GROUP && (
                             <GroupFields
                                 key={group.key}
                                 group={group}

@@ -33,6 +33,12 @@ export interface Choice {
     label: string;
 }
 
+/**
+ * The group no school may change ("Applying for"): its name, its four
+ * questions and its place, first. The server refuses any change to it.
+ */
+export const LOCKED_GROUP = 'system';
+
 /** How each kind of question reads in the builder. */
 export const TYPE_LABELS: Record<string, string> = {
     text: 'Short answer',

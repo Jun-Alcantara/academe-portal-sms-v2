@@ -130,6 +130,11 @@ class StudentYearsTest extends TestCase
         $this->assertContains('Student Information', $labels);
         $this->assertNotContains('Documents', $labels);
 
+        // "Applying for" repeats the year and grade level the page already shows; the applicant's page keeps it.
+        $this->assertNotContains('Applying for', $labels);
+        $this->get($this->school->url("applicants/{$student->application_id}"))
+            ->assertInertia(fn ($p) => $p->where('groups.0.label', 'Applying for'));
+
         // Every file question is on Documents. The one answered opens through the applicant's fresh-link address.
         $documents = collect($page['documents'])->keyBy('key');
         $this->assertSame([
