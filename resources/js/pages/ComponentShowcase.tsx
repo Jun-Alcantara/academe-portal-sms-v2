@@ -5,6 +5,7 @@ import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
     Alert,
+    AmountList,
     AppShell,
     Badge,
     Breadcrumb,
@@ -1106,6 +1107,69 @@ export default function ComponentShowcase() {
                                             },
                                         ]}
                                     />
+                                </Card>
+                            </Specimen>
+
+                            <Specimen
+                                name="AmountList"
+                                note="things and what each comes to, read down like a bill, with a total under a rule. Amounts arrive already written out. Here, one student's fees: each item with what its discount took off, and when the payments fall."
+                            >
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <Card title="What they owe">
+                                        <AmountList
+                                            lines={[
+                                                {
+                                                    key: 'tuition',
+                                                    label: 'Tuition',
+                                                    note: '₱20,000.00 less Employee ₱5,000.00, Scholar ₱7,500.00',
+                                                    amount: '₱7,500.00',
+                                                },
+                                                {
+                                                    key: 'books',
+                                                    label: 'Books',
+                                                    note: 'Due at enrollment',
+                                                    amount: '₱3,000.00',
+                                                },
+                                                {
+                                                    key: 'uniform',
+                                                    label: 'Uniform (Medium)',
+                                                    amount: '₱550.00',
+                                                },
+                                            ]}
+                                            total={{ label: 'Total', amount: '₱11,050.00' }}
+                                        />
+                                    </Card>
+                                    <Card title="When it falls due">
+                                        <AmountList
+                                            lines={[
+                                                {
+                                                    key: 0,
+                                                    label: 'Due at enrollment',
+                                                    note: 'Jun 1, 2026',
+                                                    amount: '₱3,000.00',
+                                                },
+                                                {
+                                                    key: 1,
+                                                    label: 'Q1',
+                                                    note: 'Aug 1, 2026',
+                                                    amount: '₱4,025.00',
+                                                },
+                                                {
+                                                    key: 2,
+                                                    label: 'Q2',
+                                                    note: 'Nov 1, 2026',
+                                                    amount: '₱4,025.00',
+                                                },
+                                            ]}
+                                            total={{ label: 'Total', amount: '₱11,050.00' }}
+                                        />
+                                    </Card>
+                                </div>
+                            </Specimen>
+
+                            <Specimen name="AmountList" note="nothing to list yet">
+                                <Card title="What they owe">
+                                    <AmountList lines={[]} empty="No fees until the student is enrolled." />
                                 </Card>
                             </Specimen>
 

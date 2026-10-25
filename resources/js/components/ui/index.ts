@@ -30,6 +30,8 @@ export { DetailList } from './DetailList';
 export type { DetailItem } from './DetailList';
 export { ActivityList } from './ActivityList';
 export type { ActivityItem } from './ActivityList';
+export { AmountList } from './AmountList';
+export type { AmountLine } from './AmountList';
 export { Table, FilterBar } from './Table';
 export type { Column } from './Table';
 export { PriceGrid } from './PriceGrid';
