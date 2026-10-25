@@ -84,10 +84,12 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
     'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
     'fees.schedule': { group: 'Fees', label: 'Schedule of fees', icon: <PriceListIcon /> },
+    'fees.discounts': { group: 'Fees', label: 'Discounts', icon: <PercentIcon /> },
     applicants: { group: 'Admission', label: 'Applicants', icon: <ApplicantsIcon /> },
     'admission.settings': { group: 'Admission', label: 'Admission settings', icon: <AdmissionIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
+    'settings.payment': { group: 'Settings', label: 'Payment settings', icon: <WalletIcon /> },
 };
 
 function menuGroups(menu: SchoolMenuItem[]): SideMenuGroup[] {
@@ -179,5 +181,15 @@ function StaffIcon() {
 function KeyIcon() {
     return (
         <MenuIcon path="M15.5 7.5 19 4m2-2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78Z" />
+    );
+}
+
+function PercentIcon() {
+    return <MenuIcon path="M19 5 5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />;
+}
+
+function WalletIcon() {
+    return (
+        <MenuIcon path="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2M3 6v13a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3" />
     );
 }

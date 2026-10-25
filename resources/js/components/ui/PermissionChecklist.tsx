@@ -22,6 +22,8 @@ interface PermissionChecklistProps {
 
 /**
  * Tick boxes for what a role may do, grouped by the feature each belongs to.
+ * Also used for the fee items a discount comes off, grouped by fee group:
+ * any grouped list of things to tick is the same shape.
  *
  * Each group says how many of its boxes are ticked and can tick or clear them
  * all at once, because "everything in Fees" is how people think about a
