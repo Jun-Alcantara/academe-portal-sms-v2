@@ -36,7 +36,11 @@ return new class extends Migration
             $table->unsignedInteger('position')->default(0);
             $table->timestamps();
 
-            $table->unique(['school_id', 'name']);
+            /*
+             * No unique index on the name. The list is saved whole, so two
+             * discounts swapping names in one save would trip it halfway
+             * through; the request refuses duplicates instead.
+             */
             $table->index(['school_id', 'position']);
         });
 

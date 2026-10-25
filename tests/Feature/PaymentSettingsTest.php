@@ -1,0 +1,276 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PaymentMethodCategory;
+use App\Enums\PaymentMode;
+use App\Enums\SchoolStatus;
+use App\Enums\SetupStep;
+use App\Models\School;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\SetsUpSchools;
+use Tests\TestCase;
+
+/**
+ * How a school takes payment, and what choosing the Academe Portal page
+ * throws away.
+ */
+class PaymentSettingsTest extends TestCase
+{
+    use RefreshDatabase, SetsUpSchools;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+    }
+
+    /**
+     * @return array{0: School, 1: User}
+     */
+    private function openSchool(): array
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::Finish);
+        $this->actingAs($admin)->post($school->url('setup/finish'));
+
+        return [$school->fresh(), $admin];
+    }
+
+    /**
+     * Everything the school's own instructions need, filled in.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function ownInstructions(array $overrides = []): array
+    {
+        return [
+            'mode' => PaymentMode::Instructions->value,
+            'instructions' => "Pay to our BDO account.\nSend the receipt to the cashier.",
+            'recipients' => 'cashier@school.test, registrar@school.test',
+            'methods' => [[
+                'id' => null,
+                'name' => 'BDO',
+                'category' => PaymentMethodCategory::BankTransfer->value,
+                'account_number' => '001234567890',
+                'account_name' => 'Mabini National High School',
+                'qr' => UploadedFile::fake()->image('qr.png', 300, 300),
+            ]],
+            ...$overrides,
+        ];
+    }
+
+    public function test_the_school_can_save_its_own_payment_instructions(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('settings/payment'), $this->ownInstructions())
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $school->refresh();
+        $method = $this->within($school, fn () => $school->paymentInstructionMethods()->sole());
+
+        $this->assertSame(PaymentMode::Instructions, $school->payment_mode);
+        $this->assertSame(['cashier@school.test', 'registrar@school.test'], $school->payment_notification_emails);
+        $this->assertSame('BDO', $method->name);
+        $this->assertSame(PaymentMethodCategory::BankTransfer, $method->category);
+        Storage::disk('public')->assertExists($method->qr_path);
+    }
+
+    public function test_the_page_shows_what_was_saved(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions());
+
+        $this->actingAs($admin)
+            ->get($school->url('settings/payment'))
+            ->assertInertia(fn ($page) => $page
+                ->component('School/Settings/Payment')
+                ->where('mode', 'instructions')
+                ->where('recipients', 'cashier@school.test, registrar@school.test')
+                ->where('methods.0.name', 'BDO')
+                ->where('methods.0.qrUrl', fn ($url) => is_string($url) && $url !== ''));
+    }
+
+    public function test_own_instructions_need_instructions_a_method_and_an_email(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('settings/payment'), [
+                'mode' => PaymentMode::Instructions->value,
+                'instructions' => '',
+                'recipients' => '',
+                'methods' => [],
+            ])
+            ->assertSessionHasErrors(['instructions', 'recipients', 'methods']);
+
+        $this->assertSame(PaymentMode::AcademePortal, $school->fresh()->payment_mode);
+    }
+
+    public function test_a_method_needs_a_name_and_account_details_but_not_a_category_or_qr(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('settings/payment'), $this->ownInstructions([
+                'methods' => [['id' => null, 'name' => '', 'category' => null, 'account_number' => '', 'account_name' => '']],
+            ]))
+            ->assertSessionHasErrors(['methods.0.name', 'methods.0.account_number', 'methods.0.account_name'])
+            ->assertSessionDoesntHaveErrors(['methods.0.category', 'methods.0.qr']);
+
+        $this->actingAs($admin)
+            ->post($school->url('settings/payment'), $this->ownInstructions([
+                'methods' => [['id' => null, 'name' => 'GCash', 'category' => null, 'account_number' => '0917', 'account_name' => 'Juan']],
+            ]))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_a_qr_code_over_3mb_or_not_a_png_or_jpg_is_refused(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        foreach ([
+            UploadedFile::fake()->create('qr.png', 3073, 'image/png'),
+            UploadedFile::fake()->create('qr.pdf', 20, 'application/pdf'),
+            UploadedFile::fake()->create('qr.gif', 20, 'image/gif'),
+        ] as $file) {
+            $payload = $this->ownInstructions();
+            $payload['methods'][0]['qr'] = $file;
+
+            $this->actingAs($admin)
+                ->post($school->url('settings/payment'), $payload)
+                ->assertSessionHasErrors('methods.0.qr');
+        }
+
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_every_notification_address_must_be_valid(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        foreach (['cashier@school.test, not-an-email', "cashier@school.test\r\nBcc: x@evil.test"] as $recipients) {
+            $this->actingAs($admin)
+                ->post($school->url('settings/payment'), $this->ownInstructions(['recipients' => $recipients]))
+                ->assertSessionHasErrors('recipients');
+        }
+    }
+
+    public function test_switching_to_the_academe_portal_page_clears_everything_and_deletes_the_qr_files(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions());
+        $qrPath = $this->within($school, fn () => $school->paymentInstructionMethods()->sole()->qr_path);
+
+        $this->actingAs($admin)
+            ->post($school->url('settings/payment'), [
+                'mode' => PaymentMode::AcademePortal->value,
+                // Leftovers from the form are ignored, not saved.
+                'instructions' => 'stale',
+                'methods' => [['name' => '']],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $school->refresh();
+
+        $this->assertSame(PaymentMode::AcademePortal, $school->payment_mode);
+        $this->assertNull($school->payment_instructions);
+        $this->assertNull($school->payment_notification_emails);
+        $this->assertSame(0, $this->within($school, fn () => $school->paymentInstructionMethods()->count()));
+        Storage::disk('public')->assertMissing($qrPath);
+    }
+
+    public function test_replacing_removing_or_dropping_a_qr_deletes_the_old_file(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $payload = $this->ownInstructions();
+        $payload['methods'][] = [
+            'id' => null, 'name' => 'GCash', 'category' => 'e_wallet', 'account_number' => '0917', 'account_name' => 'Juan',
+            'qr' => UploadedFile::fake()->image('gcash.png'),
+        ];
+        $this->actingAs($admin)->post($school->url('settings/payment'), $payload);
+
+        [$bdo, $gcash] = $this->within($school, fn () => $school->paymentInstructionMethods()->get())->all();
+
+        // BDO gets a new picture; GCash is taken off the list.
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions([
+            'methods' => [[
+                'id' => $bdo->id, 'name' => 'BDO', 'category' => null, 'account_number' => '1', 'account_name' => 'School',
+                'qr' => UploadedFile::fake()->image('new.png'),
+            ]],
+        ]))->assertSessionHasNoErrors();
+
+        $kept = $this->within($school, fn () => $school->paymentInstructionMethods()->sole());
+
+        $this->assertSame($bdo->id, $kept->id);
+        Storage::disk('public')->assertMissing($bdo->qr_path);
+        Storage::disk('public')->assertMissing($gcash->qr_path);
+        Storage::disk('public')->assertExists($kept->qr_path);
+
+        // And then the picture is taken away altogether.
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions([
+            'methods' => [[
+                'id' => $bdo->id, 'name' => 'BDO', 'category' => null, 'account_number' => '1', 'account_name' => 'School',
+                'remove_qr' => true,
+            ]],
+        ]))->assertSessionHasNoErrors();
+
+        Storage::disk('public')->assertMissing($kept->qr_path);
+        $this->assertNull($kept->fresh()->qr_path);
+    }
+
+    public function test_someone_without_the_permission_cannot_reach_or_save_it(): void
+    {
+        [$school] = $this->openSchool();
+        $teacher = $this->staffWith($school, 'Teacher');
+
+        $this->actingAs($teacher)->get($school->url('settings/payment'))->assertRedirect($school->url());
+
+        $this->actingAs($teacher)
+            ->post($school->url('settings/payment'), $this->ownInstructions())
+            ->assertForbidden();
+
+        $this->actingAs($teacher)
+            ->get($school->url())
+            ->assertInertia(fn ($page) => $page->where(
+                'school.menu',
+                fn ($menu) => ! collect($menu)->pluck('key')->contains('settings.payment'),
+            ));
+
+        $this->assertSame(PaymentMode::AcademePortal, $school->fresh()->payment_mode);
+    }
+
+    public function test_one_schools_payment_settings_never_appear_at_another(): void
+    {
+        [$first, $firstAdmin] = $this->openSchool();
+        $this->actingAs($firstAdmin)->post($first->url('settings/payment'), $this->ownInstructions());
+        $theirs = $this->within($first, fn () => $first->paymentInstructionMethods()->sole());
+
+        $second = $this->school(['subdomain' => 'bnhs', 'status' => SchoolStatus::Active]);
+        $secondAdmin = $this->admin($second);
+
+        $this->actingAs($secondAdmin)
+            ->get($second->url('settings/payment'))
+            ->assertInertia(fn ($page) => $page->where('mode', 'academe_portal')->has('methods', 0));
+
+        // Their id becomes a new row here, never an edit of theirs.
+        $this->actingAs($secondAdmin)->post($second->url('settings/payment'), $this->ownInstructions([
+            'methods' => [['id' => $theirs->id, 'name' => 'Stolen', 'category' => null, 'account_number' => '1', 'account_name' => 'X']],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame('BDO', $this->within($first, fn () => $first->paymentInstructionMethods()->sole()->name));
+
+        // And switching the second school over deletes nothing of the first's.
+        $this->actingAs($secondAdmin)->post($second->url('settings/payment'), ['mode' => 'academe_portal']);
+
+        $this->assertSame(1, $this->within($first, fn () => $first->paymentInstructionMethods()->count()));
+        Storage::disk('public')->assertExists($theirs->qr_path);
+    }
+}

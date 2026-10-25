@@ -15,6 +15,7 @@ use App\Http\Controllers\School\ApplicationDecisionController;
 use App\Http\Controllers\School\ApplicationDocumentController;
 use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenticatedSessionController;
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
+use App\Http\Controllers\School\Fees\DiscountTypeController;
 use App\Http\Controllers\School\Fees\DueDateController;
 use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
+use App\Http\Controllers\School\PaymentSettingsController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
 use App\Http\Controllers\School\Setup\FinishController;
@@ -345,6 +347,27 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::get('plans/due-dates', [DueDateController::class, 'index'])->name('due_dates');
                     Route::post('plans/due-dates', [DueDateController::class, 'update'])->name('due_dates.save');
                     Route::post('plans/due-dates/copy', [DueDateController::class, 'copy'])->name('due_dates.copy');
+
+                    /*
+                     * The discounts a school offers. Saved whole, order
+                     * included, because the order is the order they apply
+                     * in and changes what a family pays.
+                     */
+                    Route::get('discounts', [DiscountTypeController::class, 'index'])->name('discounts');
+                    Route::post('discounts', [DiscountTypeController::class, 'save'])->name('discounts.save');
+                });
+
+            /*
+             * How the school takes payment. Its own permission rather than
+             * fee setup's: choosing where money goes, and writing down a
+             * bank account, is not the same trust as naming fee items.
+             */
+            Route::middleware('can:'.Permission::ManagePaymentSettings->value)
+                ->prefix('settings/payment')
+                ->name('settings.payment')
+                ->group(function () {
+                    Route::get('/', [PaymentSettingsController::class, 'index']);
+                    Route::post('/', [PaymentSettingsController::class, 'save'])->name('.save');
                 });
 
             /*

@@ -21,7 +21,6 @@ class FeeItemFactory extends Factory
         return [
             'school_id' => School::factory(),
             'name' => 'Tuition',
-            'position' => 0,
         ];
     }
 
