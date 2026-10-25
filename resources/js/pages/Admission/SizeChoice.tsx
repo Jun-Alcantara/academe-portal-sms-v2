@@ -10,8 +10,9 @@ interface SizedItem {
 
 /**
  * The things the grade level sells in sizes, asked before the payment plans
- * so each plan can show one exact price instead of a range. Draws nothing
- * when nothing comes in sizes.
+ * so each plan can show one exact price instead of a range. A thing with
+ * only one size has nothing to choose, so it is not asked; that size is
+ * taken. Draws nothing when nothing has a choice.
  */
 export function SizeChoice({
     fees,
@@ -24,7 +25,7 @@ export function SizeChoice({
     errors: Record<string, string>;
     onPick: (feeItemId: string, optionId: number) => void;
 }) {
-    const items = sizedItems(fees);
+    const items = sizedItems(fees).filter((item) => item.sizes.length > 1);
 
     if (items.length === 0) {
         return null;
@@ -87,4 +88,15 @@ export function sizedItems(fees: GradeLevelFees | undefined): SizedItem[] {
     }
 
     return [...items.values()];
+}
+
+/**
+ * The size a thing is priced at: the one picked, or its only size when it
+ * has just one, which is never asked. Undefined while a choice is unmade.
+ */
+export function sizeOf(item: SizedItem, picked: Record<string, number>): number | undefined {
+    return (
+        picked[item.feeItemId] ??
+        (item.sizes.length === 1 ? (item.sizes[0].optionId ?? undefined) : undefined)
+    );
 }

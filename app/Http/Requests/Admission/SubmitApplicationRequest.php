@@ -95,10 +95,10 @@ class SubmitApplicationRequest extends FormRequest
                 }
             },
             function (Validator $validator) {
-                $picked = (array) $this->input('sizes', []);
+                $picked = $this->pickedSizes();
 
                 foreach ($this->sizesAsked() as $feeItemId => $item) {
-                    if (! in_array((int) ($picked[$feeItemId] ?? 0), $item['optionIds'], true)) {
+                    if (! in_array($picked[$feeItemId], $item['optionIds'], true)) {
                         $validator->errors()->add("sizes.{$feeItemId}", "Choose a size of {$item['name']}.");
                     }
                 }
@@ -296,10 +296,24 @@ class SubmitApplicationRequest extends FormRequest
      */
     public function chosenSizes(): array
     {
-        $picked = (array) $this->input('sizes', []);
+        return $this->pickedSizes();
+    }
+
+    /**
+     * What was sent for each thing sold in sizes, by fee item id. A thing
+     * with only one size is not asked on the form, so it takes that size;
+     * anything else unanswered is 0, which no size is.
+     *
+     * @return array<int, int>
+     */
+    private function pickedSizes(): array
+    {
+        $sent = (array) $this->input('sizes', []);
 
         return collect($this->sizesAsked())
-            ->map(fn (array $item, int $feeItemId) => (int) $picked[$feeItemId])
+            ->map(fn (array $item, int $feeItemId) => count($item['optionIds']) === 1
+                ? $item['optionIds'][0]
+                : (int) ($sent[$feeItemId] ?? 0))
             ->all();
     }
 
