@@ -140,8 +140,13 @@
 }
 
 /* The calendar floats above the page, so it sits on the overlay surface and
-   needs the same hairline every other floating thing here has. */
+   needs the same hairline every other floating thing here has.
+
+   It is attached to the page's body, not to its field, so a date field in
+   a Modal or Drawer (z-80) would open its calendar behind the box. Above
+   both, so it is always on top of whatever opened it. */
 .vc[data-vc-input] {
+    z-index: 90;
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-lg);
     outline: 1px solid var(--color-overlay-line);

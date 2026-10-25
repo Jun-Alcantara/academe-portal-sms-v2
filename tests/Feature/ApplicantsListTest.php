@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StudentStatus;
 use App\Models\Application;
+use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\SetsUpAdmission;
@@ -47,7 +49,7 @@ class ApplicantsListTest extends TestCase
             'schoolYear' => '2026-2027',
             'plan' => 'Cash',
             'submittedOn' => now()->format('M j, Y'),
-            'status' => 'Submitted',
+            'status' => 'Waiting for approval',
         ], collect($page['applications'][0])->only([
             'reference', 'studentName', 'category', 'gradeLevel', 'schoolYear', 'plan', 'submittedOn', 'status',
         ])->all());
@@ -126,6 +128,78 @@ class ApplicantsListTest extends TestCase
         $this->assertSame(['Ana Santos'], collect($page['applications'])->pluck('studentName')->all());
         $this->assertSame($grade8->id, $page['filters']['grade']);
         $this->assertContains('Grade 8', array_column($page['gradeLevels'], 'name'));
+    }
+
+    public function test_each_application_reads_where_it_stands_and_can_be_filtered_by_it(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+
+        foreach (['Juan', 'Ana', 'Pia', 'Leo'] as $name) {
+            $this->post($school->url('online-admission'), $this->application($school, $year, $cash, ['fn' => $name]));
+        }
+
+        $byName = $this->within($school, fn () => Application::query()->get()->keyBy('student_first_name'));
+        $this->actingAs($admin)->post($school->url("applicants/{$byName['Ana']->id}/approve"));
+        $this->actingAs($admin)->post($school->url("applicants/{$byName['Pia']->id}/approve"));
+        $this->actingAs($admin)->post($school->url("applicants/{$byName['Leo']->id}/decline"), ['reason' => 'No slots left.']);
+
+        // Pia's student is enrolled for the year she applied for.
+        $this->within($school, fn () => Student::query()->where('application_id', $byName['Pia']->id)->sole()
+            ->years()->update(['status' => StudentStatus::Enrolled]));
+
+        $page = $this->actingAs($admin)->get($school->url('applicants'))->inertiaProps();
+        $this->assertSame(
+            ['Juan Santos' => 'Waiting for approval', 'Ana Santos' => 'Approved', 'Pia Santos' => 'Enrolled', 'Leo Santos' => 'Declined'],
+            collect($page['applications'])->sortBy('id')->mapWithKeys(fn ($row) => [$row['studentName'] => $row['status']])->all(),
+        );
+        $this->assertSame(['waiting', 'approved', 'enrolled', 'declined'], array_column($page['statuses'], 'value'));
+
+        $names = fn (string $status) => collect($this->actingAs($admin)->get($school->url("applicants?status={$status}"))->inertiaProps('applications'))
+            ->pluck('studentName')->all();
+
+        $this->assertSame(['Juan Santos'], $names('waiting'));
+        $this->assertSame(['Ana Santos'], $names('approved'));
+        $this->assertSame(['Pia Santos'], $names('enrolled'));
+        $this->assertSame(['Leo Santos'], $names('declined'));
+
+        // The application's own page reads the same.
+        $this->actingAs($admin)->get($school->url("applicants/{$byName['Pia']->id}"))
+            ->assertInertia(fn ($inertia) => $inertia->where('application.status', 'Enrolled'));
+    }
+
+    public function test_the_list_narrows_to_a_plan_and_to_the_days_it_was_sent(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $monthly = $this->plan($school, $year, 'Monthly');
+        $this->price($school, $year, $this->level($school, 'Grade 7'), $monthly);
+        $this->openAdmission($school, $year);
+
+        $this->travelTo(now()->setDate(2026, 6, 1)->setTime(9, 0));
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash, ['fn' => 'Juan']));
+        $this->travelTo(now()->setDate(2026, 6, 3)->setTime(23, 30));
+        $this->post($school->url('online-admission'), $this->application($school, $year, $monthly, ['fn' => 'Ana']));
+        $this->travelTo(now()->setDate(2026, 6, 5)->setTime(7, 0));
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash, ['fn' => 'Pia']));
+
+        $names = fn (string $query) => collect($this->actingAs($admin)->get($school->url("applicants?year=all&{$query}"))->inertiaProps('applications'))
+            ->pluck('studentName')->sort()->values()->all();
+
+        $this->assertSame(['Ana Santos'], $names("plan={$monthly->id}"));
+        $this->assertSame(['Juan Santos', 'Pia Santos'], $names("plan={$cash->id}"));
+        $this->assertSame([], $names('plan=staff'));
+
+        // Whole days, both ends included: Ana at 11:30 PM on the 3rd counts.
+        $this->assertSame(['Ana Santos', 'Juan Santos'], $names('sent_from=2026-06-01&sent_to=2026-06-03'));
+        $this->assertSame(['Ana Santos', 'Pia Santos'], $names('sent_from=2026-06-02'));
+        $this->assertSame(['Juan Santos'], $names("sent_to=2026-06-02&plan={$cash->id}"));
+
+        // A date that is not one is ignored, not refused.
+        $this->assertCount(3, $names('sent_from=2026-02-31'));
     }
 
     public function test_a_long_list_is_split_into_pages(): void
