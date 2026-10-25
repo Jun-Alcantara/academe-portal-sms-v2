@@ -24,9 +24,10 @@ use Illuminate\Support\Carbon;
 class AnswerSheet
 {
     /**
+     * @param  list<string>  $leaveOut  keys of groups not to show, such as "Applying for" on a student's page
      * @return list<array{label: string, answers: list<array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null, isFile: bool}>}>
      */
-    public function for(Application $application): array
+    public function for(Application $application, array $leaveOut = []): array
     {
         $answers = $application->answers ?? [];
 
@@ -42,6 +43,7 @@ class AnswerSheet
             ->orderBy('position')
             ->orderBy('id')
             ->get()
+            ->reject(fn (AdmissionFormGroup $group) => in_array($group->key, $leaveOut, true))
             ->sortBy(fn (AdmissionFormGroup $group) => $group->removed_at === null ? 0 : 1)
             ->values();
 

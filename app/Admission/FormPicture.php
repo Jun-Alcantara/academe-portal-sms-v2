@@ -15,7 +15,10 @@ use Illuminate\Support\Collection;
  *
  * The builder sends the whole form. What it may change is narrower than
  * what it sends:
- * - The standard groups stay, though they can be renamed and reordered. A
+ * - "Applying for" (DefaultAdmissionForm::LOCKED_GROUP) is sent back exactly
+ *   as it is: first, with the same name and the same questions, worded and
+ *   set out the same, in the same order. The system runs on those four.
+ * - The other standard groups stay, though they can be renamed and reordered. A
  *   group the school added can be removed, with its questions, by leaving
  *   it out. A new group carries a key the browser made up ("group_" and
  *   twelve letters or digits) that the school has never used.
@@ -166,6 +169,10 @@ class FormPicture
             }
         }
 
+        if ($live->has(DefaultAdmissionForm::LOCKED_GROUP) && ! $this->lockedGroupKept($school, $groups)) {
+            return ['form' => '"Applying for" is what the system runs on, so it cannot be changed. Reload the page and make your change again.'];
+        }
+
         foreach ($groups as $g => $group) {
             if (! $live->has($group['key']) && (! preg_match(self::NEW_GROUP_KEY, (string) $group['key']) || $everUsed->has($group['key']))) {
                 return ['form' => 'This page is out of date. Reload it and make your change again.'];
@@ -173,6 +180,34 @@ class FormPicture
         }
 
         return [];
+    }
+
+    /**
+     * Whether "Applying for" came back first and exactly as it is live: its
+     * name, and each question's key, wording, help text, width and rule, in
+     * order. Anything else the builder could not have sent.
+     *
+     * @param  list<array<string, mixed>>  $groups
+     */
+    private function lockedGroupKept(School $school, array $groups): bool
+    {
+        $live = collect($this->form->picture($school))->firstWhere('key', DefaultAdmissionForm::LOCKED_GROUP);
+        $sent = $groups[0] ?? null;
+
+        $shape = fn (array $fields) => collect($fields)
+            ->map(fn (array $field) => [
+                (string) $field['key'],
+                trim((string) ($field['label'] ?? '')),
+                trim((string) ($field['helpText'] ?? '')),
+                (string) ($field['width'] ?? ''),
+                isset($field['showIf']['field']) ? [(string) $field['showIf']['field'], (string) ($field['showIf']['equals'] ?? '')] : null,
+            ])
+            ->all();
+
+        return $sent !== null
+            && $sent['key'] === DefaultAdmissionForm::LOCKED_GROUP
+            && trim((string) $sent['label']) === $live['label']
+            && $shape($sent['fields']) === $shape($live['fields']);
     }
 
     /**

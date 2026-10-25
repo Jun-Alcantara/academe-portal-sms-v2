@@ -13,14 +13,21 @@ use App\Enums\AdmissionFieldType as Type;
  * and never this. System fields are the starred ones: always asked, always
  * required. Everything else starts on and optional.
  *
- * Two departures from the table, both deliberate:
+ * Three departures from the table, all deliberate:
  * - The school year comes first in its group. Which grade levels and plans
  *   are offered depends on the year, so it has to be answered first.
+ * - "Applying for" (the System group) holds only the four questions the
+ *   system runs on, and is locked in the builder (see LOCKED_GROUP). LRN
+ *   and Highest Ed. Attainment open Student Information instead, where a
+ *   school can still change them.
  * - Academic Term is left out until a level that admits per term needs it.
  *   The PEAC ESC Grantee checkbox comes with the PEAC/ESC form (SV-022).
  */
 class DefaultAdmissionForm
 {
+    /** The group no school may change: its label, its questions and its place, first. */
+    public const LOCKED_GROUP = 'system';
+
     /**
      * @return list<array{key: string, label: string, fields: list<array{key: string, label: string, type: Type, system?: bool, options?: list<string>, width?: string}>}>
      */
@@ -35,8 +42,6 @@ class DefaultAdmissionForm
                     ['key' => 'education_level_id', 'label' => 'Education Level', 'type' => Type::LevelCategory, 'system' => true],
                     ['key' => 'program_id', 'label' => 'Program/Level', 'type' => Type::GradeLevel, 'system' => true],
                     ['key' => 'student_type', 'label' => 'Student Category', 'type' => Type::StudentCategory, 'system' => true],
-                    ['key' => 'lrn', 'label' => 'LRN', 'type' => Type::Text],
-                    ['key' => 'highest_ed_attainment', 'label' => 'Highest Ed. Attainment', 'type' => Type::Text],
                 ],
             ],
             [
@@ -55,6 +60,8 @@ class DefaultAdmissionForm
                 'key' => 'student',
                 'label' => 'Student Information',
                 'fields' => [
+                    ['key' => 'lrn', 'label' => 'LRN', 'type' => Type::Text],
+                    ['key' => 'highest_ed_attainment', 'label' => 'Highest Ed. Attainment', 'type' => Type::Text],
                     ['key' => 'fn', 'label' => 'First Name', 'type' => Type::Text, 'system' => true],
                     ['key' => 'mi', 'label' => 'Middle Name', 'type' => Type::Text],
                     ['key' => 'ln', 'label' => 'Last Name', 'type' => Type::Text, 'system' => true],

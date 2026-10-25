@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\School;
 
 use App\Admission\AnswerSheet;
+use App\Admission\DefaultAdmissionForm;
 use App\Enrollment\StudentPage;
 use App\Enums\Permission;
 use App\Enums\StudentStatus;
@@ -93,7 +94,8 @@ class StudentController extends Controller
         $canReviewApplicants = $request->user()->can(Permission::ReviewApplicants->value);
 
         $application = $student->application?->load('documents');
-        $answers = $application === null ? [] : $sheet->for($application);
+        // The year and grade level applied for are the student's details already, so "Applying for" would repeat them.
+        $answers = $application === null ? [] : $sheet->for($application, leaveOut: [DefaultAdmissionForm::LOCKED_GROUP]);
 
         return Inertia::render('School/Students/Show', [
             'student' => [

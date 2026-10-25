@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Admission\AdmissionForm;
 use App\Enums\SchoolStatus;
 use App\Http\Requests\School\Admission\SaveAdmissionFormRequest;
 use App\Models\AdmissionFormDraft;
@@ -122,7 +123,9 @@ class AdmissionFormBuilderTest extends TestCase
         $this->assertSame(['system', 'guardian', 'student', 'address', 'mother', 'father', 'documents'], array_column($form['groups'], 'key'));
         $this->assertSame('academic_year_id', $form['groups'][0]['fields'][0]['key']);
         $this->assertTrue($form['groups'][0]['fields'][0]['system']);
-        $this->assertCount(17, $form['groups'][2]['fields']);
+        $this->assertCount(19, $form['groups'][2]['fields']);
+        $this->assertSame(['academic_year_id', 'education_level_id', 'program_id', 'student_type'], array_column($form['groups'][0]['fields'], 'key'));
+        $this->assertSame(['lrn', 'highest_ed_attainment', 'fn'], array_slice(array_column($form['groups'][2]['fields'], 'key'), 0, 3));
     }
 
     public function test_questions_can_be_turned_off_required_relabelled_resized_and_reordered(): void
@@ -206,6 +209,99 @@ class AdmissionFormBuilderTest extends TestCase
         $this->assertSame(['Chess'], $answers['custom_aaaaaaaaaaa3']);
     }
 
+    public function test_applying_for_cannot_be_changed(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $form = $this->builder($school, $admin);
+        $locked = '"Applying for" is what the system runs on, so it cannot be changed. Reload the page and make your change again.';
+
+        // Renamed.
+        $renamed = $form;
+        $renamed['groups'][0]['label'] = 'Enrolling in';
+        $this->save($school, $admin, $renamed)->assertSessionHasErrors(['form' => $locked]);
+
+        // A question renamed, or given help text.
+        $this->save($school, $admin, $this->change($form, 'program_id', ['label' => 'Grade']))->assertSessionHasErrors(['form' => $locked]);
+        $this->save($school, $admin, $this->change($form, 'student_type', ['helpText' => 'Pick one.']))->assertSessionHasErrors(['form' => $locked]);
+
+        // Its questions reordered.
+        $reordered = $form;
+        $reordered['groups'][0]['fields'] = array_reverse($reordered['groups'][0]['fields']);
+        $this->save($school, $admin, $reordered)->assertSessionHasErrors(['form' => $locked]);
+
+        // A question added to it.
+        $this->save($school, $admin, $this->add($form, 'system', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Strand', 'type' => 'text']))
+            ->assertSessionHasErrors(['form' => $locked]);
+
+        // Moved from first place.
+        $moved = $form;
+        $moved['groups'] = [$form['groups'][1], $form['groups'][0], ...array_slice($form['groups'], 2)];
+        $this->save($school, $admin, $moved)->assertSessionHasErrors(['form' => $locked]);
+
+        // LRN, now in Student Information, can still be changed.
+        $this->save($school, $admin, $this->change($form, 'lrn', ['label' => 'Learner Reference Number', 'required' => true]))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Learner Reference Number', $this->builder($school, $admin)['groups'][2]['fields'][0]['label']);
+    }
+
+    public function test_a_form_from_before_the_lock_is_moved_into_shape(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $this->builder($school, $admin);
+
+        // The form as it was: LRN, Highest Ed. Attainment and a question of the school's own in "Applying for",
+        // which the school had renamed and moved second.
+        $this->within($school, function () use ($school) {
+            $system = AdmissionFormGroup::query()->where('key', 'system')->sole();
+            $student = AdmissionFormGroup::query()->where('key', 'student')->sole();
+            $guardian = AdmissionFormGroup::query()->where('key', 'guardian')->sole();
+
+            AdmissionFormField::query()->whereIn('key', ['lrn', 'highest_ed_attainment'])->update(['admission_form_group_id' => $system->id]);
+            AdmissionFormField::query()->where('key', 'lrn')->update(['position' => 4, 'label' => 'Learner Ref.']);
+            AdmissionFormField::query()->where('key', 'highest_ed_attainment')->update(['position' => 5]);
+            AdmissionFormField::query()->create([
+                'school_id' => $school->id, 'admission_form_group_id' => $system->id, 'key' => 'custom_aaaaaaaaaaa1',
+                'label' => 'Strand', 'type' => 'text', 'width' => 'half', 'position' => 6, 'is_custom' => true,
+            ]);
+            AdmissionFormField::query()->where('admission_form_group_id', $student->id)->whereNotIn('key', ['lrn', 'highest_ed_attainment'])
+                ->decrement('position', 2);
+            $system->update(['label' => 'Enrolling in', 'position' => 1]);
+            $guardian->update(['position' => 0]);
+
+            $school->admissionFormDraft()->create([
+                'definition' => [
+                    ['key' => 'guardian', 'label' => 'Guardian Information', 'custom' => false, 'fields' => []],
+                    ['key' => 'system', 'label' => 'Enrolling in', 'custom' => false, 'fields' => [
+                        ['key' => 'lrn', 'label' => 'Learner Ref.'],
+                        ['key' => 'student_type', 'label' => 'Student Category'],
+                        ['key' => 'academic_year_id', 'label' => 'Academic Year'],
+                    ]],
+                    ['key' => 'student', 'label' => 'Student Information', 'custom' => false, 'fields' => [['key' => 'fn', 'label' => 'First Name']]],
+                ],
+                'preview_token' => str_repeat('a', 40),
+            ]);
+        });
+
+        (require database_path('migrations/2026_10_25_225454_lock_the_applying_for_group.php'))->up();
+
+        $groups = $this->within($school, fn () => app(AdmissionForm::class)->picture($school));
+        $this->assertSame(['system', 'guardian', 'student', 'address', 'mother', 'father', 'documents'], array_column($groups, 'key'));
+        $this->assertSame('Applying for', $groups[0]['label']);
+        $this->assertSame(['academic_year_id', 'education_level_id', 'program_id', 'student_type'], array_column($groups[0]['fields'], 'key'));
+        $this->assertSame(['lrn', 'highest_ed_attainment', 'custom_aaaaaaaaaaa1', 'fn'], array_slice(array_column($groups[2]['fields'], 'key'), 0, 4));
+        $this->assertSame('Learner Ref.', $groups[2]['fields'][0]['label']);
+
+        $draft = $this->within($school, fn () => $school->admissionFormDraft()->sole()->definition);
+        $this->assertSame(['system', 'guardian', 'student'], array_column($draft, 'key'));
+        $this->assertSame('Applying for', $draft[0]['label']);
+        $this->assertSame(['academic_year_id', 'student_type'], array_column($draft[0]['fields'], 'key'));
+        $this->assertSame(['lrn', 'fn'], array_column($draft[2]['fields'], 'key'));
+
+        // And the moved live form saves as it is, once the (deliberately bare) draft is out of the way.
+        $this->within($school, fn () => $school->admissionFormDraft()->delete());
+        $this->save($school, $admin, $this->builder($school, $admin))->assertSessionHasNoErrors();
+    }
+
     public function test_a_question_that_cannot_be_kept_is_refused(): void
     {
         [$school, $admin] = $this->admissionSchool();
@@ -213,11 +309,11 @@ class AdmissionFormBuilderTest extends TestCase
 
         // A drop-down with nothing to choose from.
         $this->save($school, $admin, $this->add($form, 'student', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Size', 'type' => 'select']))
-            ->assertSessionHasErrors('groups.2.fields.17.options');
+            ->assertSessionHasErrors('groups.2.fields.19.options');
 
         // A kind of question a school cannot add.
         $this->save($school, $admin, $this->add($form, 'student', ['key' => 'custom_aaaaaaaaaaa1', 'label' => 'Year', 'type' => 'school_year']))
-            ->assertSessionHasErrors('groups.2.fields.17.type');
+            ->assertSessionHasErrors('groups.2.fields.19.type');
 
         // A key not of the shape a new question takes.
         $this->save($school, $admin, $this->add($form, 'student', ['key' => 'fn2', 'label' => 'Again', 'type' => 'text']))
@@ -225,7 +321,7 @@ class AdmissionFormBuilderTest extends TestCase
 
         // A question with no label.
         $this->save($school, $admin, $this->change($form, 'nickname', ['label' => '']))
-            ->assertSessionHasErrors('groups.2.fields.3.label');
+            ->assertSessionHasErrors('groups.2.fields.5.label');
 
         // A standard question left out rather than turned off.
         $form['groups'][2]['fields'] = array_values(array_filter($form['groups'][2]['fields'], fn ($field) => $field['key'] !== 'nickname'));
@@ -259,9 +355,9 @@ class AdmissionFormBuilderTest extends TestCase
         $form = $this->builder($school, $admin);
 
         $this->save($school, $admin, $this->change($form, 'nickname', ['showIf' => ['field' => 'fn', 'equals' => 'Juan']]))
-            ->assertSessionHasErrors('groups.2.fields.3.showIf');
+            ->assertSessionHasErrors('groups.2.fields.5.showIf');
         $this->save($school, $admin, $this->change($form, 'nickname', ['showIf' => ['field' => 'gender', 'equals' => 'Other']]))
-            ->assertSessionHasErrors('groups.2.fields.3.showIf');
+            ->assertSessionHasErrors('groups.2.fields.5.showIf');
         $this->save($school, $admin, $this->change($form, 'nickname', ['showIf' => ['field' => 'gender', 'equals' => 'Female']]))
             ->assertSessionHasNoErrors();
     }
