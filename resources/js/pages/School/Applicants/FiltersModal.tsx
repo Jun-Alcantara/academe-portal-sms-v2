@@ -111,10 +111,14 @@ export function FiltersModal({
                     />
                 </Field>
 
-                <Field label="Sent between" htmlFor="filter-sent">
+                <Field
+                    label="Sent between"
+                    htmlFor="filter-sent"
+                    help="Click the first day, then the last. Both days are included."
+                >
                     <DateRangePicker
                         id="filter-sent"
-                        placeholder="Any day"
+                        placeholder="First day to last day"
                         start={draft.sentFrom ?? ''}
                         end={draft.sentTo ?? ''}
                         onChange={(start, end) =>
