@@ -117,24 +117,6 @@ class StudentFees
     }
 
     /**
-     * After a discount is removed with the others kept as they are: each
-     * charge gives back only what the removed one took, and its
-     * installments are shared out again.
-     *
-     * @throws ValidationException when a charge whose amount would change has been paid towards
-     */
-    public function giveBack(StudentYear $record): void
-    {
-        $held = $record->activeDiscounts()->pluck('id');
-
-        foreach ($record->charges()->with('discountAmounts')->get() as $charge) {
-            $off = $charge->discountAmounts->whereIn('student_discount_id', $held)->sum('amount_centavos');
-
-            $this->shareOut($charge, max(0, $charge->price_centavos - $off));
-        }
-    }
-
-    /**
      * Whether a row is one this student is charged for: anything without
      * sizes, or the size picked for it.
      *

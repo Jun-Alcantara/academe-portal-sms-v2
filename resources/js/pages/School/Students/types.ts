@@ -36,8 +36,6 @@ export interface GivenDiscount {
     removedOn: string | null;
     /** Null when it cannot be removed here: already removed, or not yours to remove. */
     removeUrl: string | null;
-    /** Whether another discount held comes off the same fee item, so removing it can go two ways. */
-    sharesItems: boolean;
 }
 
 /** One of the school's discount types, as it can be picked. */

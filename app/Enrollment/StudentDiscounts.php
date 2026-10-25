@@ -16,11 +16,11 @@ use Illuminate\Validation\ValidationException;
  * Giving an enrolled student a discount, or taking one away, and their
  * fees following.
  *
- * Giving one always works every discount out afresh, in the school's order.
- * Removing one asks staff (settled on SV-028): work the others out again,
- * or keep the others as they are and give back only what this one took.
- * The two differ only when the student holds more than one discount on the
- * same fee item.
+ * Giving or removing one always works every remaining discount out afresh,
+ * in the school's order, so a student's fees always equal what a fresh
+ * enrollment with the same discounts would give: a 50% scholar stays 50%
+ * once a discount listed above it is gone. Settled on SV-028, in place of
+ * asking staff each time.
  */
 class StudentDiscounts
 {
@@ -63,13 +63,11 @@ class StudentDiscounts
     }
 
     /**
-     * @param  bool  $workOthersOut  true to work the remaining discounts out again, false to keep their amounts
-     *
      * @throws ValidationException when it was already removed, or the student is not enrolled
      */
-    public function remove(StudentYear $record, StudentDiscount $discount, User $staff, bool $workOthersOut): void
+    public function remove(StudentYear $record, StudentDiscount $discount, User $staff): void
     {
-        DB::transaction(function () use ($record, $discount, $staff, $workOthersOut) {
+        DB::transaction(function () use ($record, $discount, $staff) {
             $record = $this->lock->hold($record, StudentStatus::Enrolled, 'is not enrolled, so their discounts cannot change.');
             $discount = $record->discounts()->whereKey($discount->id)->firstOrFail();
 
@@ -79,7 +77,7 @@ class StudentDiscounts
 
             $discount->update(['removed_by' => $staff->id, 'removed_at' => now()]);
 
-            $workOthersOut ? $this->fees->workOut($record) : $this->fees->giveBack($record);
+            $this->fees->workOut($record);
         });
     }
 

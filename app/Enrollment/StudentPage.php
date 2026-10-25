@@ -74,7 +74,7 @@ class StudentPage
             'charges' => $record->charges->map(fn (StudentCharge $charge) => $this->charge($charge, $record->discounts))->values(),
             'payments' => $this->payments($record->charges),
             'discounts' => $record->discounts
-                ->map(fn (StudentDiscount $discount) => $this->discount($discount, $record, $held, $open && $enrolled && $canGiveDiscounts))
+                ->map(fn (StudentDiscount $discount) => $this->discount($discount, $record, $open && $enrolled && $canGiveDiscounts))
                 ->values(),
             'discountChoices' => $open && $enrolled && ($held->isEmpty() || $school->allows_multiple_discounts)
                 ? $types->whereNotIn('id', $held->pluck('discount_type_id'))
@@ -160,10 +160,9 @@ class StudentPage
     }
 
     /**
-     * @param  Collection<int, StudentDiscount>  $held
      * @return array<string, mixed>
      */
-    private function discount(StudentDiscount $discount, StudentYear $record, Collection $held, bool $canRemove): array
+    private function discount(StudentDiscount $discount, StudentYear $record, bool $canRemove): array
     {
         return [
             'id' => $discount->id,
@@ -175,28 +174,7 @@ class StudentPage
             'removeUrl' => $canRemove && ! $discount->isRemoved()
                 ? route('school.students.discounts.remove', ['student' => $record->student_id, 'year' => $record, 'discount' => $discount])
                 : null,
-            'sharesItems' => ! $discount->isRemoved() && $this->sharesItems($discount, $held, $record),
         ];
-    }
-
-    /**
-     * Whether another discount the student holds comes off one of the same
-     * fee items, which is when removing this one can be done two ways.
-     *
-     * By the fee items each discount names rather than by what it took, so
-     * a discount that took nothing because an earlier one left nothing
-     * still counts: once the earlier one goes, it would take something.
-     *
-     * @param  Collection<int, StudentDiscount>  $held
-     */
-    private function sharesItems(StudentDiscount $discount, Collection $held, StudentYear $record): bool
-    {
-        $charged = $record->charges->pluck('fee_item_id')->all();
-        $items = fn (StudentDiscount $one) => array_intersect($one->discountType?->feeItems->pluck('id')->all() ?? [], $charged);
-
-        $mine = $items($discount);
-
-        return $held->contains(fn (StudentDiscount $other) => $other->id !== $discount->id && array_intersect($items($other), $mine) !== []);
     }
 
     /**

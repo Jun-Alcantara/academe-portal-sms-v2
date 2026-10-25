@@ -30,14 +30,10 @@ class StudentDiscountController extends Controller
         return $this->toFees($student)->with('status', "{$type->name} given. {$student->fullName()}'s fees have been worked out again.");
     }
 
-    /**
-     * Removed with the others worked out again unless staff chose to keep
-     * them as they are; the choice is only offered when it makes a
-     * difference.
-     */
+    /** Removed, and any others the student holds worked out again. */
     public function destroy(Request $request, Student $student, StudentYear $year, StudentDiscount $discount): RedirectResponse
     {
-        $this->discounts->remove($year, $discount, $request->user(), $request->boolean('work_others_out', true));
+        $this->discounts->remove($year, $discount, $request->user());
 
         return $this->toFees($student)->with('status', "{$discount->name} removed. {$student->fullName()}'s fees have been updated.");
     }

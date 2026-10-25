@@ -144,7 +144,7 @@ class StudentDiscountsTest extends TestCase
         $this->assertSame(10_000_00, $given->amounts()->sole()->amount_centavos);
     }
 
-    public function test_removing_one_of_two_discounts_lets_staff_keep_the_other_or_work_it_out_again(): void
+    public function test_removing_one_of_two_discounts_works_the_other_out_again(): void
     {
         [$student, $record] = $this->approvedStudent();
         $this->within($this->school, fn () => $this->school->forceFill(['allows_multiple_discounts' => true])->save());
@@ -153,22 +153,16 @@ class StudentDiscountsTest extends TestCase
         $officer = $this->enrollerWithDiscounts();
 
         $this->enroll($officer, $student, $record, ['discount_type_ids' => [$employee->id, $scholar->id]]);
-        $held = $this->within($this->school, fn () => $record->activeDiscounts()->get()->keyBy('name'));
-
-        $this->actingAs($officer)
-            ->get($this->school->url("students/{$student->id}"))
-            ->assertInertia(fn ($page) => $page->where('years.0.discounts.0.sharesItems', true));
-
-        // Kept as it is: Scholar still takes ₱7,500, Employee gives back its ₱5,000.
-        $this->remove($officer, $student, $record, $held['Employee'], workOthersOut: false)->assertSessionHasNoErrors();
-        $this->assertSame(12_500_00, $this->owed($record)['Tuition']);
-
-        // Given back and removed again, worked out afresh: Scholar alone is half of ₱20,000.
-        $this->give($officer, $student, $record, $employee->id)->assertSessionHasNoErrors();
         $this->assertSame(7_500_00, $this->owed($record)['Tuition']);
 
-        $employeeAgain = $this->within($this->school, fn () => $record->activeDiscounts()->where('name', 'Employee')->sole());
-        $this->remove($officer, $student, $record, $employeeAgain, workOthersOut: true)->assertSessionHasNoErrors();
+        // Even asked to keep the others as they are, the server works them out again:
+        // Scholar alone is half of ₱20,000, not the ₱7,500 it took after Employee.
+        $held = $this->within($this->school, fn () => $record->activeDiscounts()->get()->keyBy('name'));
+        $this->actingAs($officer)->post(
+            $this->school->url("students/{$student->id}/years/{$record->id}/discounts/{$held['Employee']->id}/remove"),
+            ['work_others_out' => false],
+        )->assertSessionHasNoErrors();
+
         $this->assertSame(10_000_00, $this->owed($record)['Tuition']);
     }
 
@@ -222,11 +216,10 @@ class StudentDiscountsTest extends TestCase
         );
     }
 
-    private function remove(User $staff, Student $student, StudentYear $record, StudentDiscount $discount, bool $workOthersOut = true): TestResponse
+    private function remove(User $staff, Student $student, StudentYear $record, StudentDiscount $discount): TestResponse
     {
         return $this->actingAs($staff)->post(
             $this->school->url("students/{$student->id}/years/{$record->id}/discounts/{$discount->id}/remove"),
-            ['work_others_out' => $workOthersOut],
         );
     }
 }
