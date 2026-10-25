@@ -60,6 +60,7 @@ class OnlineAdmissionController extends Controller
             (array) $request->validated('answers'),
             $request->filled('payment_plan_id') ? (int) $request->validated('payment_plan_id') : null,
             $request->boolean('privacy_accepted'),
+            $request->chosenSizes(),
         );
 
         $request->countSent();

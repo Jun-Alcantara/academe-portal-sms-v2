@@ -6,6 +6,8 @@ use App\Models\FeeItem;
 use App\Models\FeeScheduleItem;
 use App\Models\FeeSchedulePrice;
 use App\Models\PaymentPlan;
+use App\Models\StudentCharge;
+use App\Models\StudentYear;
 
 /**
  * How much of the school would be disturbed by removing a fee item or a
@@ -18,7 +20,7 @@ use App\Models\PaymentPlan;
  *
  * A class of its own rather than a count inlined in the controller, because
  * the list of things that can rely on a fee item only grows (the schedule
- * of fees first, a student's charges and installments after that), and every
+ * of fees, then the students charged for it or on the plan), and every
  * one of them has to be counted in the same breath as the others, or a
  * removal warns about half of what it is about to disturb.
  *
@@ -36,12 +38,15 @@ class FeeSetupDependants
      */
     public function forFeeItem(FeeItem $item): array
     {
-        // A student's charges go here, once there are students.
         return $this->labelled(
             FeeScheduleItem::query()
                 ->where('fee_item_id', $item->id)
                 ->distinct()
-                ->count('fee_schedule_id')
+                ->count('fee_schedule_id'),
+            StudentCharge::query()
+                ->where('fee_item_id', $item->id)
+                ->distinct()
+                ->count('student_year_id'),
         );
     }
 
@@ -55,14 +60,16 @@ class FeeSetupDependants
         /*
          * Through the prices, because a plan is relied on by having a
          * price against it. A grade level's list says what it pays for,
-         * not how. Students on this plan go here, once there are students.
+         * not how. A student is relied on by being on it, waiting to be
+         * enrolled included, since the parent picked it.
          */
         return $this->labelled(
             FeeSchedulePrice::query()
                 ->where('fee_schedule_prices.payment_plan_id', $plan->id)
                 ->join('fee_schedule_items', 'fee_schedule_items.id', '=', 'fee_schedule_prices.fee_schedule_item_id')
                 ->distinct()
-                ->count('fee_schedule_items.fee_schedule_id')
+                ->count('fee_schedule_items.fee_schedule_id'),
+            StudentYear::query()->where('payment_plan_id', $plan->id)->count(),
         );
     }
 
@@ -78,23 +85,27 @@ class FeeSetupDependants
     }
 
     /**
-     * A count under the words the screen reads it out with, which puts them
-     * together as "3 grade level price lists".
+     * Counts under the words the screen reads them out with, which puts
+     * them together as "3 grade level price lists".
      *
-     * Nothing at all when the count is zero: the warning lists what it is
+     * Nothing at all for a count of zero: the warning lists what it is
      * about to disturb, and a line saying none of something is noise in a
      * message meant to be read before pressing Remove.
      *
      * @return array<string, int>
      */
-    private function labelled(int $schedules): array
+    private function labelled(int $schedules, int $students): array
     {
-        if ($schedules === 0) {
-            return [];
+        $said = [];
+
+        if ($schedules > 0) {
+            $said['grade level price list'.($schedules === 1 ? '' : 's')] = $schedules;
         }
 
-        $label = 'grade level price list'.($schedules === 1 ? '' : 's');
+        if ($students > 0) {
+            $said['student'.($students === 1 ? '' : 's')] = $students;
+        }
 
-        return [$label => $schedules];
+        return $said;
     }
 }

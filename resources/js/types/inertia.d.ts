@@ -38,6 +38,7 @@ export interface SchoolMenuItem {
         | 'settings.payment'
         | 'applicants'
         | 'admission.settings'
+        | 'students'
         | 'staff'
         | 'roles';
     href: string;

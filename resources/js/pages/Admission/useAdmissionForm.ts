@@ -18,17 +18,21 @@ const DEPENDENTS: Partial<Record<FieldType, FieldType[]>> = {
 const CHANGES_PLAN: FieldType[] = ['school_year', 'level_category', 'grade_level'];
 
 /**
- * The form's answers and the plan chosen, with the narrowing kept honest:
- * a new school year clears the level and grade level picked under the old
- * one, and any of the three clears the plan.
+ * The form's answers, the sizes and the plan chosen, with the narrowing
+ * kept honest: a new school year clears the level and grade level picked
+ * under the old one, and any of the three clears the sizes and the plan,
+ * since another grade level sells other things at other prices.
  */
 export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
     const form = useForm<{
         answers: Answers;
+        /** By fee item id: the size picked, such as which uniform. */
+        sizes: Record<string, number>;
         payment_plan_id: number | null;
         privacy_accepted: boolean;
     }>({
         answers: initialAnswers(groups, years),
+        sizes: {},
         payment_plan_id: null,
         privacy_accepted: false,
     });
@@ -37,6 +41,7 @@ export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
         const type = groups
             .flatMap((group) => group.fields)
             .find((field) => field.key === key)?.type;
+        const changesPlan = type !== undefined && CHANGES_PLAN.includes(type);
         const cleared = (type === undefined ? [] : (DEPENDENTS[type] ?? []))
             .map((dependent) => keyOfType(groups, dependent))
             .filter((dependentKey): dependentKey is string => dependentKey !== undefined);
@@ -48,10 +53,8 @@ export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
                 [key]: value,
                 ...Object.fromEntries(cleared.map((dependentKey) => [dependentKey, ''])),
             },
-            payment_plan_id:
-                type !== undefined && CHANGES_PLAN.includes(type)
-                    ? null
-                    : form.data.payment_plan_id,
+            sizes: changesPlan ? {} : form.data.sizes,
+            payment_plan_id: changesPlan ? null : form.data.payment_plan_id,
         });
     };
 

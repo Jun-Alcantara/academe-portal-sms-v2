@@ -2,7 +2,9 @@
 
 namespace App\Fees;
 
+use App\Enrollment\StudentDiscounts;
 use App\Models\School;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,17 +16,20 @@ use Illuminate\Support\Facades\DB;
  *
  * A discount the screen no longer carries is deleted. Settled on SV-012:
  * removing a discount type takes it away from everyone who holds it, the
- * same rule as removing a role. No student can hold one yet, so for now
- * nothing else goes with it; once they can, their rows go too.
+ * same rule as removing a role. Students in a year still open have it
+ * removed, by whoever saved, and their other discounts worked out again;
+ * a closed year's bills keep it, under the name it had.
  */
 class SyncDiscountTypes
 {
+    public function __construct(private readonly StudentDiscounts $students) {}
+
     /**
      * @param  list<array{id: int|null, name: string, kind: string, amount: int, fee_item_ids: list<int>}>  $discounts
      */
-    public function sync(School $school, array $discounts): void
+    public function sync(School $school, array $discounts, ?User $staff = null): void
     {
-        DB::transaction(function () use ($school, $discounts) {
+        DB::transaction(function () use ($school, $discounts, $staff) {
             $kept = [];
 
             foreach ($discounts as $position => $input) {
@@ -52,7 +57,11 @@ class SyncDiscountTypes
                 $kept[] = $discount->id;
             }
 
-            $school->discountTypes()->whereNotIn('id', $kept)->delete();
+            $removed = $school->discountTypes()->whereNotIn('id', $kept)->pluck('id')->all();
+
+            $this->students->withdraw($removed, $staff);
+
+            $school->discountTypes()->whereKey($removed)->delete();
         });
     }
 }

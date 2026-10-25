@@ -10,6 +10,8 @@ export interface ApplicationSummary {
     category: string;
     /** Null when the school leaves the plan to staff at enrollment. */
     plan: string | null;
+    /** The sizes the parent picked, such as which uniform. Empty when staff pick them at enrollment. */
+    sizes: { item: string; size: string }[];
     guardianName: string;
     guardianEmail: string;
     submittedOn: string;
@@ -21,6 +23,8 @@ export interface AnswerRow {
     label: string;
     value: string | null;
     document: { name: string; url: string } | null;
+    /** A file question, whether or not a file was sent for it. */
+    isFile: boolean;
 }
 
 export interface AnswerGroup {

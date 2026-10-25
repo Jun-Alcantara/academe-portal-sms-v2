@@ -6,6 +6,7 @@ import type { Choice } from './answerParts';
 import { FormGroupCard } from './FormGroupCard';
 import { PlanChoice } from './PlanChoice';
 import { PrivacyConsent } from './PrivacyConsent';
+import { SizeChoice } from './SizeChoice';
 import type { FormGroup, OpenYear } from './types';
 import { useAdmissionForm } from './useAdmissionForm';
 import { useChoices } from './useChoices';
@@ -49,6 +50,7 @@ export default function Form(props: Props) {
     };
 
     const errors = form.errors as Record<string, string>;
+    const fees = choices.gradeLevel ? choices.year?.fees[choices.gradeLevel.id] : undefined;
     const hasErrors = Object.keys(errors).length > 0;
 
     return (
@@ -65,7 +67,8 @@ export default function Form(props: Props) {
                 {props.preview && (
                     <div className="mb-5">
                         <Alert tone="warning" title="This is a preview of a draft">
-                            Parents do not see these changes yet, and nothing can be sent from this page.
+                            Parents do not see these changes yet, and nothing can be sent from this
+                            page.
                         </Alert>
                     </div>
                 )}
@@ -94,14 +97,25 @@ export default function Form(props: Props) {
                         ))}
 
                         {parentsPickPlan && (
+                            <SizeChoice
+                                fees={fees}
+                                picked={form.data.sizes}
+                                errors={errors}
+                                onPick={(feeItemId, optionId) =>
+                                    form.setData('sizes', {
+                                        ...form.data.sizes,
+                                        [feeItemId]: optionId,
+                                    })
+                                }
+                            />
+                        )}
+
+                        {parentsPickPlan && (
                             <PlanChoice
                                 gradeLevel={choices.gradeLevel}
                                 plans={choices.year?.plans ?? []}
-                                fees={
-                                    choices.gradeLevel
-                                        ? choices.year?.fees[choices.gradeLevel.id]
-                                        : undefined
-                                }
+                                fees={fees}
+                                sizes={form.data.sizes}
                                 selected={form.data.payment_plan_id}
                                 error={errors.payment_plan_id}
                                 onPick={(planId) => form.setData('payment_plan_id', planId)}

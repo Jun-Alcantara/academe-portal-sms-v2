@@ -6,6 +6,7 @@ use App\Admission\AnswerSheet;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\FeeItemOption;
 use App\Models\GradeLevel;
 use App\Models\School;
 use App\Models\SchoolYear;
@@ -111,6 +112,7 @@ class ApplicantController extends Controller
                 'schoolYear' => $application->schoolYear->name,
                 'category' => $application->student_category->label(),
                 'plan' => $application->paymentPlan?->name,
+                'sizes' => $this->sizes($application),
                 'guardianName' => $application->guardianName(),
                 'guardianEmail' => $application->guardian_email,
                 'submittedOn' => $application->created_at->format('F j, Y'),
@@ -163,5 +165,26 @@ class ApplicantController extends Controller
                 ])
                 ->values(),
         ];
+    }
+
+    /**
+     * The sizes the parent picked on the form, as "Uniform: Medium". A size
+     * the school has since removed is left out rather than guessed at.
+     *
+     * @return list<array{item: string, size: string}>
+     */
+    private function sizes(Application $application): array
+    {
+        $picked = $application->sizes ?? [];
+
+        return FeeItemOption::query()
+            ->whereKey(array_values($picked))
+            ->with('feeItem')
+            ->get()
+            ->filter(fn (FeeItemOption $option) => (int) ($picked[$option->fee_item_id] ?? 0) === $option->id)
+            ->sortBy(fn (FeeItemOption $option) => $option->feeItem->name)
+            ->map(fn (FeeItemOption $option) => ['item' => $option->feeItem->name, 'size' => $option->name])
+            ->values()
+            ->all();
     }
 }

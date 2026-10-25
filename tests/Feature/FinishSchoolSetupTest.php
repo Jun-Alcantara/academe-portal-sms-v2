@@ -97,6 +97,7 @@ class FinishSchoolSetupTest extends TestCase
                     ['key' => 'fees.discounts', 'href' => $school->url('fees/discounts')],
                     ['key' => 'applicants', 'href' => $school->url('applicants')],
                     ['key' => 'admission.settings', 'href' => $school->url('admission')],
+                    ['key' => 'students', 'href' => $school->url('students')],
                     ['key' => 'staff', 'href' => $school->url('staff')],
                     ['key' => 'roles', 'href' => $school->url('roles')],
                     ['key' => 'settings.payment', 'href' => $school->url('settings/payment')],

@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Tenancy\BelongsToSchool;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A student of one school, with the number the school knows them by.
@@ -78,6 +80,42 @@ class Student extends Model
         return $this->belongsToMany(User::class, 'guardian_student', 'student_id', 'guardian_id')
             ->withPivot('relationship')
             ->withTimestamps();
+    }
+
+    /**
+     * One record per school year the student takes part in. Status,
+     * section, plan and fees all live there.
+     *
+     * @return HasMany<StudentYear, $this>
+     */
+    public function years(): HasMany
+    {
+        return $this->hasMany(StudentYear::class);
+    }
+
+    /**
+     * Staff matching what was typed: each word against the names or the
+     * student number, so "Juan Cruz" finds Juan dela Cruz.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeMatching(Builder $query, string $search): void
+    {
+        foreach (preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word).'%';
+
+            $query->where(fn (Builder $query) => $query
+                ->where('students.student_number', 'like', $like)
+                ->orWhere('students.first_name', 'like', $like)
+                ->orWhere('students.middle_name', 'like', $like)
+                ->orWhere('students.last_name', 'like', $like));
+        }
+    }
+
+    /** "Santos, Juan Reyes": how a list of students is read and sorted. */
+    public function sortName(): string
+    {
+        return trim("{$this->last_name}, {$this->first_name} {$this->middle_name}");
     }
 
     public function fullName(): string

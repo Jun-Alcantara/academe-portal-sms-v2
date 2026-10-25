@@ -58,6 +58,35 @@ class AdmissionOffer
     }
 
     /**
+     * The things that come in sizes on a grade level's price list this
+     * year, by fee item id, each with its name and its sizes in the
+     * school's order. What the parent must pick a size of before choosing
+     * a plan, and what the server checks the picks against.
+     *
+     * @return array<int, array{name: string, optionIds: list<int>}>
+     */
+    public function sizes(SchoolYear $year, int $gradeLevelId): array
+    {
+        $rows = FeeScheduleItem::query()
+            ->whereNotNull('fee_item_option_id')
+            ->whereHas('schedule', fn ($query) => $query
+                ->where('school_year_id', $year->id)
+                ->where('grade_level_id', $gradeLevelId))
+            ->with(['feeItem', 'feeItemOption'])
+            ->get()
+            ->sortBy(fn (FeeScheduleItem $row) => $row->feeItemOption->position);
+
+        $sizes = [];
+
+        foreach ($rows as $row) {
+            $sizes[$row->fee_item_id]['name'] = $row->feeItem->name;
+            $sizes[$row->fee_item_id]['optionIds'][] = (int) $row->fee_item_option_id;
+        }
+
+        return $sizes;
+    }
+
+    /**
      * Everything the public form draws for one school: each open year with
      * its levels and grade levels, and, when parents pick the plan, the
      * plans and prices to pick from.
@@ -195,6 +224,7 @@ class AdmissionOffer
                     'key' => $key,
                     'label' => $item->feeItem->name,
                     'option' => $item->feeItemOption?->name,
+                    'optionId' => $item->fee_item_option_id,
                     'groupKey' => (string) $item->fee_item_id,
                     'splitAcrossPayments' => ! $item->paid_upon_enrollment,
                 ];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AvatarPlaceholder, type AvatarPlaceholderKind } from './AvatarPlaceholder';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -8,6 +9,8 @@ interface AvatarProps {
     /** Their picture, or null when they have not been given one. */
     src?: string | null;
     size?: AvatarSize;
+    /** Without a picture, draw this figure instead of the initials. Left off, initials. */
+    placeholder?: AvatarPlaceholderKind | null;
 }
 
 const sizes: Record<AvatarSize, string> = {
@@ -40,9 +43,11 @@ const tones = [
  *
  * Nobody has to upload one. Without a picture this draws their initials on a
  * colour picked from their name, so a list of staff is still scannable at a
- * glance and nothing ever shows an empty grey circle or a broken image.
+ * glance and nothing ever shows an empty grey circle or a broken image. Given
+ * a placeholder, it draws that figure instead, as a student's page does from
+ * their gender.
  */
-export function Avatar({ name, src = null, size = 'md' }: AvatarProps) {
+export function Avatar({ name, src = null, size = 'md', placeholder = null }: AvatarProps) {
     /* A path that 404s (a file deleted behind the record's back) falls back
        to the initials rather than leaving the browser's broken-image icon. */
     const [failed, setFailed] = useState(false);
@@ -59,6 +64,14 @@ export function Avatar({ name, src = null, size = 'md' }: AvatarProps) {
                 onError={() => setFailed(true)}
                 className={`${shape} ring-surface-line object-cover ring-1 ring-inset`}
             />
+        );
+    }
+
+    if (placeholder !== null) {
+        return (
+            <span aria-label={name} role="img" className={shape}>
+                <AvatarPlaceholder kind={placeholder} />
+            </span>
         );
     }
 

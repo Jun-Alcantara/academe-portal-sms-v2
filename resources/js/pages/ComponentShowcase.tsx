@@ -5,12 +5,14 @@ import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
     Alert,
+    AmountList,
     AppShell,
     Badge,
     Breadcrumb,
     Button,
     ButtonGroup,
     Card,
+    CardSection,
     Checkbox,
     DateInput,
     DatePicker,
@@ -1078,6 +1080,38 @@ export default function ComponentShowcase() {
                             </Specimen>
 
                             <Specimen
+                                name="CardSection"
+                                note="several titled parts in one card rather than cards inside a card, so every heading and every value starts on the same edge. A hairline between parts; aside is a quiet note on the right of a heading."
+                            >
+                                <Card>
+                                    <div className="space-y-5">
+                                        <CardSection title="Fees" aside="Quarterly · Unpaid">
+                                            <AmountList
+                                                lines={[
+                                                    { key: 'tuition', label: 'Tuition', amount: '₱20,000.00' },
+                                                    {
+                                                        key: 'books',
+                                                        label: 'Books',
+                                                        note: 'Due at enrollment',
+                                                        amount: '₱3,000.00',
+                                                    },
+                                                ]}
+                                                total={{ label: 'Total', amount: '₱23,000.00' }}
+                                            />
+                                        </CardSection>
+                                        <CardSection title="Student Information">
+                                            <DetailList
+                                                items={[
+                                                    { key: 'fn', label: 'First Name', value: 'Juan' },
+                                                    { key: 'ln', label: 'Last Name', value: 'Santos' },
+                                                ]}
+                                            />
+                                        </CardSection>
+                                    </div>
+                                </Card>
+                            </Specimen>
+
+                            <Specimen
                                 name="DetailList"
                                 note="questions and answers read down a page, e.g. one application. A blank answer reads as Not given."
                             >
@@ -1106,6 +1140,69 @@ export default function ComponentShowcase() {
                                             },
                                         ]}
                                     />
+                                </Card>
+                            </Specimen>
+
+                            <Specimen
+                                name="AmountList"
+                                note="things and what each comes to, read down like a bill, with a total under a rule. Amounts arrive already written out. Here, one student's fees: each item with what its discount took off, and when the payments fall."
+                            >
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <Card title="What they owe">
+                                        <AmountList
+                                            lines={[
+                                                {
+                                                    key: 'tuition',
+                                                    label: 'Tuition',
+                                                    note: '₱20,000.00 less Employee ₱5,000.00, Scholar ₱7,500.00',
+                                                    amount: '₱7,500.00',
+                                                },
+                                                {
+                                                    key: 'books',
+                                                    label: 'Books',
+                                                    note: 'Due at enrollment',
+                                                    amount: '₱3,000.00',
+                                                },
+                                                {
+                                                    key: 'uniform',
+                                                    label: 'Uniform (Medium)',
+                                                    amount: '₱550.00',
+                                                },
+                                            ]}
+                                            total={{ label: 'Total', amount: '₱11,050.00' }}
+                                        />
+                                    </Card>
+                                    <Card title="When it falls due">
+                                        <AmountList
+                                            lines={[
+                                                {
+                                                    key: 0,
+                                                    label: 'Due at enrollment',
+                                                    note: 'Jun 1, 2026',
+                                                    amount: '₱3,000.00',
+                                                },
+                                                {
+                                                    key: 1,
+                                                    label: 'Q1',
+                                                    note: 'Aug 1, 2026',
+                                                    amount: '₱4,025.00',
+                                                },
+                                                {
+                                                    key: 2,
+                                                    label: 'Q2',
+                                                    note: 'Nov 1, 2026',
+                                                    amount: '₱4,025.00',
+                                                },
+                                            ]}
+                                            total={{ label: 'Total', amount: '₱11,050.00' }}
+                                        />
+                                    </Card>
+                                </div>
+                            </Specimen>
+
+                            <Specimen name="AmountList" note="nothing to list yet">
+                                <Card title="What they owe">
+                                    <AmountList lines={[]} empty="No fees until the student is enrolled." />
                                 </Card>
                             </Specimen>
 
@@ -1213,6 +1310,18 @@ export default function ComponentShowcase() {
                                     columns={PRICE_COLUMNS}
                                     priceAt={(row, column) => PRICES[row]?.[column] ?? null}
                                     pick={{ selected: pickedPlan, onPick: setPickedPlan }}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="PriceCards"
+                                note="with chosen: the sizes were picked before the plans, as the admission form asks for them, so every way of paying shows one exact price and no size picker of its own."
+                            >
+                                <PriceCards
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    priceAt={(row, column) => PRICES[row]?.[column] ?? null}
+                                    chosen={{ uniform: 'uniform-l' }}
                                 />
                             </Specimen>
 
@@ -1336,6 +1445,33 @@ export default function ComponentShowcase() {
                                             content: (
                                                 <p>Every change, with who made it and when.</p>
                                             ),
+                                        },
+                                    ]}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="Tabs"
+                                note="selected: opened on Fees rather than the first tab, as a page does when its address names the tab, so a save made on Fees comes back to Fees"
+                            >
+                                <Tabs
+                                    id="demo-tabs-selected"
+                                    selected="fees"
+                                    tabs={[
+                                        {
+                                            id: 'information',
+                                            label: 'Information',
+                                            content: <p>What the family told the school.</p>,
+                                        },
+                                        {
+                                            id: 'fees',
+                                            label: 'Fees',
+                                            content: <p>Charges, discounts and payments.</p>,
+                                        },
+                                        {
+                                            id: 'documents',
+                                            label: 'Documents',
+                                            content: <p>The files sent with the application.</p>,
                                         },
                                     ]}
                                 />
