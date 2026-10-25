@@ -63,9 +63,13 @@ return [
     | will be used by the PHP date and date-time functions. The timezone
     | is set to "UTC" by default as it is suitable for most use cases.
     |
+    | SMS v2 serves Philippine schools only, so it keeps Philippine time: a
+    | date such as an enrollment's "due at enrollment" must be the school's
+    | own day, not UTC's, which is still yesterday until 8 AM in Manila.
+    |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Manila',
 
     /*
     |--------------------------------------------------------------------------
