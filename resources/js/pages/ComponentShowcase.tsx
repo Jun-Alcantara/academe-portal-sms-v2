@@ -1405,6 +1405,33 @@ export default function ComponentShowcase() {
                                 />
                             </Specimen>
 
+                            <Specimen
+                                name="Tabs"
+                                note="selected: opened on Fees rather than the first tab, as a page does when its address names the tab, so a save made on Fees comes back to Fees"
+                            >
+                                <Tabs
+                                    id="demo-tabs-selected"
+                                    selected="fees"
+                                    tabs={[
+                                        {
+                                            id: 'information',
+                                            label: 'Information',
+                                            content: <p>What the family told the school.</p>,
+                                        },
+                                        {
+                                            id: 'fees',
+                                            label: 'Fees',
+                                            content: <p>Charges, discounts and payments.</p>,
+                                        },
+                                        {
+                                            id: 'documents',
+                                            label: 'Documents',
+                                            content: <p>The files sent with the application.</p>,
+                                        },
+                                    ]}
+                                />
+                            </Specimen>
+
                             <Specimen name="Breadcrumb">
                                 <Breadcrumb
                                     crumbs={[

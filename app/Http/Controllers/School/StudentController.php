@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\School;
 
+use App\Admission\AnswerSheet;
 use App\Enrollment\StudentPage;
 use App\Enums\Permission;
 use App\Enums\StudentStatus;
@@ -29,6 +30,9 @@ use Inertia\Response;
 class StudentController extends Controller
 {
     private const PER_PAGE = 25;
+
+    /** The student page's tabs, the first opening when the address names none. */
+    public const TABS = ['information', 'fees', 'documents'];
 
     public function index(Request $request): Response
     {
@@ -76,10 +80,20 @@ class StudentController extends Controller
         ]);
     }
 
-    public function show(Request $request, Student $student, StudentPage $page): Response
+    /**
+     * One student, in three tabs: what the family told the school and where
+     * the student stands each year; their fees; and the files sent with the
+     * application. Which tab opens comes from the address, so a save made
+     * on the Fees tab lands back on it.
+     */
+    public function show(Request $request, Student $student, StudentPage $page, AnswerSheet $sheet): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
         $canGiveDiscounts = $request->user()->can(Permission::GiveDiscounts->value);
+        $canReviewApplicants = $request->user()->can(Permission::ReviewApplicants->value);
+
+        $application = $student->application?->load('documents');
+        $answers = $application === null ? [] : $sheet->for($application);
 
         return Inertia::render('School/Students/Show', [
             'student' => [
@@ -88,14 +102,63 @@ class StudentController extends Controller
                 'birthdate' => $student->birthdate->format('F j, Y'),
                 'gender' => $student->gender,
             ],
-            'applicationUrl' => $student->application_id !== null && $request->user()->can(Permission::ReviewApplicants->value)
-                ? route('school.applicants.show', $student->application_id)
+            'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : self::TABS[0],
+            'applicationUrl' => $application !== null && $canReviewApplicants
+                ? route('school.applicants.show', $application)
                 : null,
+            'details' => $this->withoutFiles($answers),
+            'documents' => $this->files($answers, $canReviewApplicants),
             'years' => $page->years($school, $student, $canGiveDiscounts),
-            'can' => ['giveDiscounts' => $canGiveDiscounts],
+            'can' => ['giveDiscounts' => $canGiveDiscounts, 'openDocuments' => $canReviewApplicants],
             'listUrl' => route('school.students'),
             'logoutUrl' => route('school.logout'),
         ]);
+    }
+
+    /**
+     * The application's answers for the Information tab, with the files
+     * taken out: those have a tab of their own.
+     *
+     * @param  list<array{label: string, answers: list<array<string, mixed>>}>  $groups
+     * @return list<array{label: string, answers: list<array<string, mixed>>}>
+     */
+    private function withoutFiles(array $groups): array
+    {
+        return collect($groups)
+            ->map(fn (array $group) => [
+                'label' => $group['label'],
+                'answers' => array_values(array_filter($group['answers'], fn (array $answer) => ! $answer['isFile'])),
+            ])
+            ->filter(fn (array $group) => $group['answers'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Every file question on the application, with the file sent for it, or
+     * none where nothing was sent.
+     *
+     * Opened the way the applicant's page opens them, through a link that
+     * lasts five minutes, and only by staff who may review applicants:
+     * these are minors' papers, and reaching the student's page does not
+     * widen who may read them. Others see the list without the links.
+     *
+     * @param  list<array{label: string, answers: list<array<string, mixed>>}>  $groups
+     * @return list<array{key: string, label: string, name: string|null, url: string|null}>
+     */
+    private function files(array $groups, bool $canOpen): array
+    {
+        return collect($groups)
+            ->flatMap(fn (array $group) => $group['answers'])
+            ->filter(fn (array $answer) => $answer['isFile'])
+            ->map(fn (array $answer) => [
+                'key' => $answer['key'],
+                'label' => $answer['label'],
+                'name' => $answer['document']['name'] ?? null,
+                'url' => $canOpen ? ($answer['document']['url'] ?? null) : null,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

@@ -46,9 +46,10 @@ trait SetsUpEnrollment
     private Section $rizal;
 
     /**
+     * @param  array<string, mixed>  $answers  more answers to send, such as an uploaded document
      * @return array{0: Student, 1: StudentYear}
      */
-    private function approvedStudent(string $firstName = 'Juan', ?PaymentPlan $plan = null, string $email = 'maria.santos@example.com'): array
+    private function approvedStudent(string $firstName = 'Juan', ?PaymentPlan $plan = null, string $email = 'maria.santos@example.com', array $answers = []): array
     {
         if (! isset($this->school)) {
             $this->enrollmentSchool();
@@ -60,7 +61,7 @@ trait SetsUpEnrollment
             $this->school,
             $this->year,
             $plan ?? $this->quarterly,
-            ['fn' => $firstName, 'guardian_email' => $email],
+            ['fn' => $firstName, 'guardian_email' => $email, ...$answers],
         ))->assertRedirect();
 
         $application = $this->within($this->school, fn () => Application::query()->latest('id')->firstOrFail());

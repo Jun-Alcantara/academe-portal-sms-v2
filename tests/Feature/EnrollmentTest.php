@@ -69,8 +69,9 @@ class EnrollmentTest extends TestCase
     {
         [$student, $record] = $this->approvedStudent();
 
+        // Back on the student's Fees tab, where what was just written is.
         $this->enroll($this->registrar, $student, $record)
-            ->assertRedirect($this->school->url("students/{$student->id}"));
+            ->assertRedirect($this->school->url("students/{$student->id}?tab=fees"));
 
         $record = $this->fresh($record);
 

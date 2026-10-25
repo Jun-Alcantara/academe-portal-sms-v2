@@ -87,7 +87,7 @@ class EnrollmentController extends Controller
     {
         $record = $enroller->enroll(app(CurrentSchool::class)->getOrFail(), $year, $request->validated(), $request->user());
 
-        return redirect()->route('school.students.show', $student)
+        return redirect()->route('school.students.show', ['student' => $student, 'tab' => 'fees'])
             ->with('status', "{$student->fullName()} is enrolled in {$record->schoolYear->name}. Their fees are below.");
     }
 

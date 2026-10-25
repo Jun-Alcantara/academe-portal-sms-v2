@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\SchoolStatus;
 use App\Enums\StudentStatus;
+use App\Models\ApplicationDocument;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\StudentYear;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\SetsUpAdmission;
 use Tests\Concerns\SetsUpEnrollment;
 use Tests\Concerns\SetsUpSchools;
@@ -102,6 +105,72 @@ class StudentYearsTest extends TestCase
             ->component('School/Students/Show')
             ->where('student.number', $student->student_number)
             ->where('years.0.status', 'Pending enrollment'));
+    }
+
+    public function test_the_student_page_has_information_fees_and_documents_tabs(): void
+    {
+        Storage::fake(ApplicationDocument::DISK);
+        $this->enrollmentSchool();
+
+        auth()->logout();
+        $token = $this->postJson($this->school->url('online-admission/documents'), [
+            'field' => 'psa_birth_certificate',
+            'file' => UploadedFile::fake()->createWithContent('psa.pdf', '%PDF-1.4 the birth certificate'),
+        ])->json('token');
+
+        [$student] = $this->approvedStudent(answers: ['psa_birth_certificate' => ['token' => $token]]);
+        $document = $this->within($this->school, fn () => ApplicationDocument::query()->sole());
+
+        $page = $this->actingAs($this->registrar)->get($this->school->url("students/{$student->id}"))->inertiaProps();
+
+        $this->assertSame('information', $page['tab']);
+
+        // The answers are on Information, without the files.
+        $labels = array_column($page['details'], 'label');
+        $this->assertContains('Student Information', $labels);
+        $this->assertNotContains('Documents', $labels);
+
+        // Every file question is on Documents. The one answered opens through the applicant's fresh-link address.
+        $documents = collect($page['documents'])->keyBy('key');
+        $this->assertSame([
+            'key' => 'psa_birth_certificate',
+            'label' => 'PSA Birth Certificate',
+            'name' => 'psa.pdf',
+            'url' => $this->school->url("applicants/{$student->application_id}/documents/{$document->id}"),
+        ], $documents['psa_birth_certificate']);
+        $this->assertTrue($documents->except('psa_birth_certificate')->every(fn ($row) => $row['name'] === null && $row['url'] === null));
+
+        // The address picks the tab; anything else opens on Information.
+        $this->get($this->school->url("students/{$student->id}?tab=fees"))->assertInertia(fn ($p) => $p->where('tab', 'fees'));
+        $this->get($this->school->url("students/{$student->id}?tab=nope"))->assertInertia(fn ($p) => $p->where('tab', 'information'));
+    }
+
+    public function test_staff_who_cannot_review_applicants_see_the_documents_listed_but_cannot_open_them(): void
+    {
+        Storage::fake(ApplicationDocument::DISK);
+        $this->enrollmentSchool();
+
+        auth()->logout();
+        $token = $this->postJson($this->school->url('online-admission/documents'), [
+            'field' => 'psa_birth_certificate',
+            'file' => UploadedFile::fake()->createWithContent('psa.pdf', '%PDF-1.4'),
+        ])->json('token');
+
+        [$student] = $this->approvedStudent(answers: ['psa_birth_certificate' => ['token' => $token]]);
+        $document = $this->within($this->school, fn () => ApplicationDocument::query()->sole());
+        $enroller = $this->enrollerWithDiscounts();
+
+        $this->actingAs($enroller)
+            ->get($this->school->url("students/{$student->id}?tab=documents"))
+            ->assertInertia(fn ($page) => $page
+                ->where('can.openDocuments', false)
+                ->where('documents', fn ($documents) => collect($documents)->firstWhere('key', 'psa_birth_certificate')['name'] === 'psa.pdf'
+                    && collect($documents)->every(fn ($row) => $row['url'] === null))
+                ->where('applicationUrl', null));
+
+        $this->actingAs($enroller)
+            ->get($this->school->url("applicants/{$student->application_id}/documents/{$document->id}"))
+            ->assertRedirect($this->school->url());
     }
 
     public function test_opened_fresh_the_list_shows_the_latest_year_taking_admission(): void

@@ -1,16 +1,24 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Alert, Breadcrumb } from '@/components/ui';
+import { Alert, Breadcrumb, Tabs } from '@/components/ui';
+import type { AnswerGroup } from '../Applicants/types';
 import { SchoolShell } from '../SchoolShell';
+import { DocumentsTab, type StudentDocument } from './DocumentsTab';
+import { FeesTab } from './FeesTab';
+import { InformationTab } from './InformationTab';
 import type { YearRecord } from './types';
-import { YearPanel } from './YearPanel';
 
 interface ShowProps {
     student: { name: string; number: string; birthdate: string; gender: string };
+    /** Which tab opens: information, fees or documents. Taken from the address. */
+    tab: string;
     /** The application the student came from, for staff who can read it. */
     applicationUrl: string | null;
+    /** The application's answers, files left out. */
+    details: AnswerGroup[];
+    documents: StudentDocument[];
     /** Newest school year first. */
     years: YearRecord[];
-    can: { giveDiscounts: boolean };
+    can: { giveDiscounts: boolean; openDocuments: boolean };
     listUrl: string;
     logoutUrl: string;
 }
@@ -19,8 +27,8 @@ interface ShowProps {
 const PAGE_ERRORS = ['enrollment', 'fees', 'discount_type_id'] as const;
 
 /**
- * One student: each school year they take part in, with where they are
- * placed, what they owe and when, their discounts and the history.
+ * One student, in three tabs: their information and where they stand each
+ * year, their fees, and the documents sent with their application.
  */
 export default function Show(props: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
@@ -57,15 +65,44 @@ export default function Show(props: ShowProps) {
                 </div>
             ))}
 
-            <div className="mt-6 space-y-10">
-                {props.years.map((record) => (
-                    <YearPanel
-                        key={record.id}
-                        record={record}
-                        studentName={props.student.name}
-                        canGiveDiscounts={props.can.giveDiscounts}
-                    />
-                ))}
+            <div className="mt-6">
+                <Tabs
+                    id="student"
+                    selected={props.tab}
+                    tabs={[
+                        {
+                            id: 'information',
+                            label: 'Information',
+                            content: (
+                                <InformationTab
+                                    details={props.details}
+                                    years={props.years}
+                                    studentName={props.student.name}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'fees',
+                            label: 'Fees',
+                            content: (
+                                <FeesTab
+                                    years={props.years}
+                                    canGiveDiscounts={props.can.giveDiscounts}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'documents',
+                            label: 'Documents',
+                            content: (
+                                <DocumentsTab
+                                    documents={props.documents}
+                                    canOpen={props.can.openDocuments}
+                                />
+                            ),
+                        },
+                    ]}
+                />
             </div>
         </SchoolShell>
     );

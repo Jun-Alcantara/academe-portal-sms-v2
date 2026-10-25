@@ -27,7 +27,7 @@ class StudentDiscountController extends Controller
 
         $this->discounts->give($school, $year, $type, $request->user());
 
-        return back()->with('status', "{$type->name} given. {$student->fullName()}'s fees have been worked out again.");
+        return $this->toFees($student)->with('status', "{$type->name} given. {$student->fullName()}'s fees have been worked out again.");
     }
 
     /**
@@ -39,6 +39,12 @@ class StudentDiscountController extends Controller
     {
         $this->discounts->remove($year, $discount, $request->user(), $request->boolean('work_others_out', true));
 
-        return back()->with('status', "{$discount->name} removed. {$student->fullName()}'s fees have been updated.");
+        return $this->toFees($student)->with('status', "{$discount->name} removed. {$student->fullName()}'s fees have been updated.");
+    }
+
+    /** Back to the Fees tab, where discounts are given and removed. */
+    private function toFees(Student $student): RedirectResponse
+    {
+        return redirect()->route('school.students.show', ['student' => $student, 'tab' => 'fees']);
     }
 }

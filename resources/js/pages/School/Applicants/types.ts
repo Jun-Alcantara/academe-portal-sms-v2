@@ -21,6 +21,8 @@ export interface AnswerRow {
     label: string;
     value: string | null;
     document: { name: string; url: string } | null;
+    /** A file question, whether or not a file was sent for it. */
+    isFile: boolean;
 }
 
 export interface AnswerGroup {

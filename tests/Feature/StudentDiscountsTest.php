@@ -123,7 +123,10 @@ class StudentDiscountsTest extends TestCase
         $officer = $this->enrollerWithDiscounts();
         $this->enroll($officer, $student, $record);
 
-        $this->give($officer, $student, $record, $scholar->id)->assertSessionHasNoErrors();
+        // Back on the Fees tab, where discounts are given.
+        $this->give($officer, $student, $record, $scholar->id)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect($this->school->url("students/{$student->id}?tab=fees"));
         $this->assertSame(10_000_00, $this->owed($record)['Tuition']);
 
         $given = $this->within($this->school, fn () => $record->activeDiscounts()->sole());

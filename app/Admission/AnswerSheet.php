@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
 class AnswerSheet
 {
     /**
-     * @return list<array{label: string, answers: list<array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null}>}>
+     * @return list<array{label: string, answers: list<array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null, isFile: bool}>}>
      */
     public function for(Application $application): array
     {
@@ -59,7 +59,7 @@ class AnswerSheet
     }
 
     /**
-     * @return array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null}
+     * @return array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null, isFile: bool}
      */
     private function row(Application $application, AdmissionFormField $field, mixed $answer): array
     {
@@ -70,6 +70,8 @@ class AnswerSheet
             'label' => $field->label,
             'value' => $document === null ? $this->text($application, $field->type, $answer) : null,
             'document' => $document,
+            // A file question, whether or not a file came: the student's Documents tab lists every one.
+            'isFile' => $field->type === AdmissionFieldType::File,
         ];
     }
 
