@@ -9,14 +9,21 @@ export interface SizeGroup {
 export type PickedSizes = Record<string, number>;
 
 /**
- * What every size choice starts on for a plan: the school's own first size,
- * the same as the price cards on the admission form.
+ * What every size choice starts on for a plan: the size the parent picked on
+ * the admission form, while the plan still prices it, otherwise the school's
+ * own first size.
  */
-export function firstSizes(groups: SizeGroup[] | undefined): PickedSizes {
+export function firstSizes(
+    groups: SizeGroup[] | undefined,
+    parents: PickedSizes = {},
+): PickedSizes {
     const picked: PickedSizes = {};
 
     for (const group of groups ?? []) {
-        picked[String(group.feeItemId)] = group.options[0].id;
+        const parentsPick = parents[String(group.feeItemId)];
+        const priced = group.options.some((option) => option.id === parentsPick);
+
+        picked[String(group.feeItemId)] = priced ? parentsPick : group.options[0].id;
     }
 
     return picked;

@@ -50,12 +50,13 @@ class SubmitApplication
      * @param  Collection<string, AdmissionFormField>  $fields  the fields shown for these answers
      * @param  array<string, mixed>  $answers
      * @param  bool  $privacyAccepted  whether the parent ticked the privacy notice; the request requires it when the school has one
+     * @param  array<int, int>  $sizes  fee item id to the size picked, already checked against the grade level
      *
      * @throws ValidationException when the year has closed or the choice is no longer offered
      */
-    public function submit(School $school, Collection $fields, array $answers, ?int $paymentPlanId, bool $privacyAccepted = false): Application
+    public function submit(School $school, Collection $fields, array $answers, ?int $paymentPlanId, bool $privacyAccepted = false, array $sizes = []): Application
     {
-        return DB::transaction(function () use ($school, $fields, $answers, $paymentPlanId, $privacyAccepted) {
+        return DB::transaction(function () use ($school, $fields, $answers, $paymentPlanId, $privacyAccepted, $sizes) {
             $yearId = (int) $this->ofType($fields, $answers, AdmissionFieldType::SchoolYear);
 
             /*
@@ -86,6 +87,7 @@ class SubmitApplication
                 'level_category_id' => $offered['level']->level_category_id,
                 'grade_level_id' => $gradeLevelId,
                 'payment_plan_id' => $school->admission_parents_pick_plan ? $paymentPlanId : null,
+                'sizes' => $school->admission_parents_pick_plan && $sizes !== [] ? $sizes : null,
                 'reference' => $this->reference($school, $year, $sequence),
                 'sequence' => $sequence,
                 'status' => ApplicationStatus::Submitted,

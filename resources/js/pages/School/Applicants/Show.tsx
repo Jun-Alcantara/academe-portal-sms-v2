@@ -109,6 +109,11 @@ export default function Show(props: ShowProps) {
                                     label: 'Payment plan',
                                     value: application.plan ?? 'Staff will choose',
                                 },
+                                ...application.sizes.map((size) => ({
+                                    key: `size-${size.item}`,
+                                    label: size.item,
+                                    value: size.size,
+                                })),
                             ]}
                         />
                     </Card>

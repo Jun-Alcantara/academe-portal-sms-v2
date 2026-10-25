@@ -60,6 +60,8 @@ export interface FeeRow {
     key: string;
     label: string;
     option: string | null;
+    /** The size's id, sent back as the parent's pick. Null for anything without sizes. */
+    optionId: number | null;
     groupKey: string;
     splitAcrossPayments: boolean;
 }

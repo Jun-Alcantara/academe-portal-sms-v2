@@ -7,7 +7,13 @@ use App\Enums\SchoolStatus;
 use App\Http\Requests\Admission\SubmitApplicationRequest;
 use App\Mail\ApplicationReceived;
 use App\Models\Application;
+use App\Models\FeeItem;
+use App\Models\FeeItemOption;
+use App\Models\FeeSchedule;
+use App\Models\PaymentPlan;
 use App\Models\PsgcArea;
+use App\Models\School;
+use App\Models\SchoolYear;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -306,6 +312,51 @@ class OnlineAdmissionTest extends TestCase
         $this->assertNull($this->within($school, fn () => Application::sole()->payment_plan_id));
     }
 
+    public function test_the_parent_picks_a_size_of_each_thing_sold_in_sizes_and_it_is_kept(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+        [$small, $medium] = $this->uniformIn($school, $year, $cash);
+        $gradeSeven = $this->level($school, 'Grade 7')->id;
+
+        $this->get($school->url('online-admission'))
+            ->assertInertia(fn ($page) => $page->where("years.0.fees.{$gradeSeven}.rows.1.optionId", $small->id));
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash))
+            ->assertSessionHasErrors(["sizes.{$small->fee_item_id}" => 'Choose a size of Uniform.']);
+
+        // A size that is not one of this thing's is no answer either.
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash) + ['sizes' => [$small->fee_item_id => 999_999]])
+            ->assertSessionHasErrors("sizes.{$small->fee_item_id}");
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash) + ['sizes' => [$small->fee_item_id => $medium->id]])
+            ->assertSessionHasNoErrors();
+
+        $application = $this->within($school, fn () => Application::sole());
+        $this->assertSame([$small->fee_item_id => $medium->id], $application->sizes);
+
+        $this->actingAs($this->admin($school))
+            ->get($school->url("applicants/{$application->id}"))
+            ->assertInertia(fn ($page) => $page->where('application.sizes', [['item' => 'Uniform', 'size' => 'Medium']]));
+    }
+
+    public function test_with_staff_picking_the_plan_no_size_is_asked_or_kept(): void
+    {
+        [$school] = $this->admissionSchool();
+        $year = $this->runningYear($school);
+        $cash = $this->completeYear($school, $year);
+        $this->openAdmission($school, $year);
+        [$small] = $this->uniformIn($school, $year, $cash);
+        $this->within($school, fn () => $school->update(['admission_parents_pick_plan' => false]));
+
+        $this->post($school->url('online-admission'), $this->application($school, $year, $cash) + ['sizes' => [$small->fee_item_id => $small->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($this->within($school, fn () => Application::sole()->sizes));
+    }
+
     public function test_a_form_left_open_after_admission_closed_is_refused(): void
     {
         [$school] = $this->admissionSchool();
@@ -420,5 +471,32 @@ class OnlineAdmissionTest extends TestCase
             ['code' => '0730600000', 'name' => 'City of Cebu', 'level' => 'City', 'parent_code' => '0700000000', 'city_code' => null],
             ['code' => '0730600001', 'name' => 'Lahug', 'level' => 'Bgy', 'parent_code' => '0730600000', 'city_code' => '0730600000'],
         ]);
+    }
+
+    /**
+     * A uniform in Small and Medium on Grade 7's list, priced on the plan.
+     *
+     * @return list<FeeItemOption>
+     */
+    private function uniformIn(School $school, SchoolYear $year, PaymentPlan $plan): array
+    {
+        return $this->within($school, function () use ($school, $year, $plan) {
+            $uniform = FeeItem::query()->create(['school_id' => $school->id, 'name' => 'Uniform']);
+            $schedule = FeeSchedule::query()
+                ->where('school_year_id', $year->id)
+                ->where('grade_level_id', $this->level($school, 'Grade 7')->id)
+                ->sole();
+
+            $options = [];
+
+            foreach (['Small' => 500_00, 'Medium' => 550_00] as $name => $centavos) {
+                $option = $uniform->options()->create(['school_id' => $school->id, 'name' => $name, 'price_centavos' => $centavos, 'position' => count($options)]);
+                $row = $schedule->items()->create(['school_id' => $school->id, 'fee_item_id' => $uniform->id, 'fee_item_option_id' => $option->id]);
+                $row->prices()->create(['school_id' => $school->id, 'payment_plan_id' => $plan->id, 'price_centavos' => $centavos]);
+                $options[] = $option;
+            }
+
+            return $options;
+        });
     }
 }

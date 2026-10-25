@@ -1,4 +1,5 @@
 import { Card, PriceCards, type PriceGridColumn, type PriceGridRow } from '@/components/ui';
+import { sizedItems } from './SizeChoice';
 import type { GradeLevelFees, OfferedGradeLevel, OfferedPlan } from './types';
 
 /**
@@ -6,12 +7,15 @@ import type { GradeLevelFees, OfferedGradeLevel, OfferedPlan } from './types';
  * from. The same cards staff see with "See what it looks like", so what a
  * family is shown is what the school set.
  *
- * Only the plans complete for this grade level are columns.
+ * Only the plans complete for this grade level are columns. Anything sold
+ * in sizes is priced on the sizes the parent picked above, so the plans
+ * wait until every size is picked, and then each shows one exact price.
  */
 export function PlanChoice({
     gradeLevel,
     plans,
     fees,
+    sizes,
     selected,
     error,
     onPick,
@@ -19,6 +23,8 @@ export function PlanChoice({
     gradeLevel: OfferedGradeLevel | undefined;
     plans: OfferedPlan[];
     fees: GradeLevelFees | undefined;
+    /** By fee item id: the size picked for each thing sold in sizes. */
+    sizes: Record<string, number>;
     selected: number | null;
     error?: string;
     onPick: (planId: number) => void;
@@ -34,6 +40,28 @@ export function PlanChoice({
             </Card>
         );
     }
+
+    const sized = sizedItems(fees);
+
+    if (sized.some((item) => sizes[item.feeItemId] === undefined)) {
+        return (
+            <Card title="Payment plan">
+                {error && <p className="text-destructive mb-2 text-sm">{error}</p>}
+                <p className="text-muted-foreground text-sm">
+                    Choose the sizes above first, and the ways of paying are shown here with their
+                    prices.
+                </p>
+            </Card>
+        );
+    }
+
+    // By thing sold in sizes: the row of the size picked, which is what the cards price.
+    const chosen = Object.fromEntries(
+        sized.map((item) => [
+            item.feeItemId,
+            item.sizes.find((size) => size.optionId === sizes[item.feeItemId])?.key ?? '',
+        ]),
+    );
 
     const columns: PriceGridColumn[] = plans
         .filter((plan) => gradeLevel.planIds.includes(plan.id))
@@ -66,11 +94,19 @@ export function PlanChoice({
                 rows={rows}
                 columns={columns}
                 priceAt={(rowKey, columnKey) => fees?.prices[rowKey]?.[columnKey] ?? null}
+                chosen={sized.length > 0 ? chosen : undefined}
                 pick={{
                     selected: selected === null ? null : String(selected),
                     onPick: (columnKey) => onPick(Number(columnKey)),
                 }}
             />
+
+            {sized.length > 0 && (
+                <p className="text-muted-foreground mt-3 text-xs">
+                    Prices are for the sizes you picked. The price may change if a size is changed
+                    at enrollment.
+                </p>
+            )}
         </Card>
     );
 }

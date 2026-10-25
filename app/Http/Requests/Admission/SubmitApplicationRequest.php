@@ -70,6 +70,8 @@ class SubmitApplicationRequest extends FormRequest
 
         if ($this->school()->admission_parents_pick_plan) {
             $rules['payment_plan_id'] = ['required', 'integer', Rule::in($this->planIds())];
+            // Which sizes each thing needs depends on the grade level; checked in after().
+            $rules['sizes'] = ['nullable', 'array'];
         }
 
         return $rules;
@@ -90,6 +92,15 @@ class SubmitApplicationRequest extends FormRequest
             function (Validator $validator) {
                 if ($this->chosenYear() === null) {
                     $validator->errors()->add(self::FORM_ERROR, self::CLOSED);
+                }
+            },
+            function (Validator $validator) {
+                $picked = (array) $this->input('sizes', []);
+
+                foreach ($this->sizesAsked() as $feeItemId => $item) {
+                    if (! in_array((int) ($picked[$feeItemId] ?? 0), $item['optionIds'], true)) {
+                        $validator->errors()->add("sizes.{$feeItemId}", "Choose a size of {$item['name']}.");
+                    }
                 }
             },
             function (Validator $validator) {
@@ -274,6 +285,41 @@ class SubmitApplicationRequest extends FormRequest
             ->filter(fn (array $offer) => is_numeric($category) && (int) $offer['level']->level_category_id === (int) $category)
             ->keys()
             ->all();
+    }
+
+    /**
+     * The sizes picked, fee item id to size id, for exactly the things the
+     * chosen grade level sells in sizes. Empty when the school leaves the
+     * plan, and so the sizes, to staff.
+     *
+     * @return array<int, int>
+     */
+    public function chosenSizes(): array
+    {
+        $picked = (array) $this->input('sizes', []);
+
+        return collect($this->sizesAsked())
+            ->map(fn (array $item, int $feeItemId) => (int) $picked[$feeItemId])
+            ->all();
+    }
+
+    /**
+     * The things the chosen grade level sells in sizes, when the parent is
+     * the one choosing the plan.
+     *
+     * @return array<int, array{name: string, optionIds: list<int>}>
+     */
+    private function sizesAsked(): array
+    {
+        $year = $this->chosenYear();
+        $gradeLevel = $this->answerOfType(AdmissionFieldType::GradeLevel);
+
+        if (! $this->school()->admission_parents_pick_plan || $year === null
+            || ! is_numeric($gradeLevel) || ! in_array((int) $gradeLevel, $this->gradeLevelIds(), true)) {
+            return [];
+        }
+
+        return app(AdmissionOffer::class)->sizes($year, (int) $gradeLevel);
     }
 
     /** @return list<int> the plans offered for the grade level chosen */

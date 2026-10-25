@@ -1313,6 +1313,18 @@ export default function ComponentShowcase() {
                                 />
                             </Specimen>
 
+                            <Specimen
+                                name="PriceCards"
+                                note="with chosen: the sizes were picked before the plans, as the admission form asks for them, so every way of paying shows one exact price and no size picker of its own."
+                            >
+                                <PriceCards
+                                    rows={PRICE_ROWS}
+                                    columns={PRICE_COLUMNS}
+                                    priceAt={(row, column) => PRICES[row]?.[column] ?? null}
+                                    chosen={{ uniform: 'uniform-l' }}
+                                />
+                            </Specimen>
+
                             <Specimen name="PriceCards" note="nothing on the list yet">
                                 <PriceCards
                                     rows={[]}

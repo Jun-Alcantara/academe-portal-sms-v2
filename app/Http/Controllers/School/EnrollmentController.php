@@ -64,6 +64,8 @@ class EnrollmentController extends Controller
             'planId' => in_array((int) $year->payment_plan_id, $planIds, true) ? (int) $year->payment_plan_id : null,
             'parentsPickPlan' => $school->admission_parents_pick_plan,
             'sizes' => (object) $plans->mapWithKeys(fn (PaymentPlan $plan) => [$plan->id => $this->sizes($rows, $plan)])->all(),
+            // The sizes the parent picked on the form, by fee item id: where each size starts.
+            'parentSizes' => (object) ($student->application?->sizes ?? []),
             'discounts' => $canGiveDiscounts
                 ? $school->discountTypes()->get()
                     ->map(fn (DiscountType $type) => [

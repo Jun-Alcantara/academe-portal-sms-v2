@@ -10,6 +10,8 @@ export interface ApplicationSummary {
     category: string;
     /** Null when the school leaves the plan to staff at enrollment. */
     plan: string | null;
+    /** The sizes the parent picked, such as which uniform. Empty when staff pick them at enrollment. */
+    sizes: { item: string; size: string }[];
     guardianName: string;
     guardianEmail: string;
     submittedOn: string;

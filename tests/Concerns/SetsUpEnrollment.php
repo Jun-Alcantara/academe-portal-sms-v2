@@ -47,9 +47,10 @@ trait SetsUpEnrollment
 
     /**
      * @param  array<string, mixed>  $answers  more answers to send, such as an uploaded document
+     * @param  array<int, int>  $sizes  fee item id to the size the parent picks
      * @return array{0: Student, 1: StudentYear}
      */
-    private function approvedStudent(string $firstName = 'Juan', ?PaymentPlan $plan = null, string $email = 'maria.santos@example.com', array $answers = []): array
+    private function approvedStudent(string $firstName = 'Juan', ?PaymentPlan $plan = null, string $email = 'maria.santos@example.com', array $answers = [], array $sizes = []): array
     {
         if (! isset($this->school)) {
             $this->enrollmentSchool();
@@ -62,7 +63,7 @@ trait SetsUpEnrollment
             $this->year,
             $plan ?? $this->quarterly,
             ['fn' => $firstName, 'guardian_email' => $email, ...$answers],
-        ))->assertRedirect();
+        ) + ['sizes' => $sizes])->assertSessionHasNoErrors();
 
         $application = $this->within($this->school, fn () => Application::query()->latest('id')->firstOrFail());
 

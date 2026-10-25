@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * parent applies; that comes with approval (see DecideApplication).
  */
 #[Fillable([
-    'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id',
+    'school_id', 'school_year_id', 'level_category_id', 'grade_level_id', 'payment_plan_id', 'sizes',
     'reference', 'sequence', 'status', 'student_category',
     'student_first_name', 'student_last_name', 'student_gender', 'student_birthdate',
     'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers', 'privacy_accepted_at',
@@ -41,6 +41,8 @@ class Application extends Model
             'student_category' => StudentCategory::class,
             'student_birthdate' => 'date',
             'answers' => 'array',
+            // Fee item id to the size picked, as the parent chose on the form.
+            'sizes' => 'array',
             'privacy_accepted_at' => 'datetime',
             'decided_at' => 'datetime',
         ];

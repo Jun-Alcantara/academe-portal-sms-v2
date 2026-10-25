@@ -42,6 +42,7 @@ export function PriceCards({
     priceAt,
     empty,
     pick,
+    chosen: chosenOutside,
 }: {
     rows: PriceGridRow[];
     columns: PriceGridColumn[];
@@ -51,6 +52,12 @@ export function PriceCards({
     empty?: string;
     /** Given, each column can be chosen, as a family does on the admission form. */
     pick?: PlanPick;
+    /**
+     * Sizes already chosen somewhere else, by group key to row key, such as
+     * the admission form asking for them before the plans. The cards are
+     * then priced on these, and offer no size picker of their own.
+     */
+    chosen?: ChosenOptions;
 }) {
     /*
      * Which size each thing is being priced at. Held for the whole
@@ -65,11 +72,12 @@ export function PriceCards({
      * would drop every one of their sizes from the table. Anything not
      * answered for falls back to the first.
      */
-    const answered: ChosenOptions = { ...firstChoices(rows), ...chosen };
+    const answered: ChosenOptions = { ...firstChoices(rows), ...(chosenOutside ?? chosen) };
     const shown = chosenRows(rows, answered);
 
     const choicesFor = (row: PriceGridRow) => {
-        const group = row.groupKey === undefined ? undefined : groups[row.groupKey];
+        const group =
+            row.groupKey === undefined || chosenOutside ? undefined : groups[row.groupKey];
 
         return group === undefined
             ? null

@@ -198,15 +198,17 @@ class EnrollmentTest extends TestCase
     {
         $this->schoolReady();
         [$small, $medium] = $this->uniform(['Small' => 500_00, 'Medium' => 550_00]);
-        [$student, $record] = $this->approvedStudent();
+        $uniformId = $small->fee_item_id;
+
+        // The parent picked Small on the form; staff start there, and may change it.
+        [$student, $record] = $this->approvedStudent(sizes: [$uniformId => $small->fee_item_option_id]);
 
         $this->actingAs($this->registrar)
             ->get($this->school->url("students/{$student->id}/years/{$record->id}/enroll"))
             ->assertInertia(fn ($page) => $page
                 ->where("sizes.{$this->quarterly->id}.0.name", 'Uniform')
-                ->where("sizes.{$this->quarterly->id}.0.options.1.price", 550_00));
-
-        $uniformId = $small->fee_item_id;
+                ->where("sizes.{$this->quarterly->id}.0.options.1.price", 550_00)
+                ->where("parentSizes.{$uniformId}", $small->fee_item_option_id));
 
         $this->enroll($this->registrar, $student, $record, ['sizes' => []])
             ->assertSessionHasErrors("sizes.{$uniformId}");

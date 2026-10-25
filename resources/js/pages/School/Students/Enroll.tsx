@@ -4,7 +4,7 @@ import { Alert, Breadcrumb, Button, Card, DetailList } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { DiscountPicker } from './DiscountPicker';
 import { EnrollBlocked } from './EnrollBlocked';
-import { firstSizes, type SizeGroup } from './enrollChoices';
+import { firstSizes, type PickedSizes, type SizeGroup } from './enrollChoices';
 import { PlacementFields } from './PlacementFields';
 import { SizeFields } from './SizeFields';
 import type { DiscountChoice } from './types';
@@ -21,6 +21,8 @@ interface EnrollProps {
     parentsPickPlan: boolean;
     /** By plan id: the things that come in sizes on that plan. */
     sizes: Record<string, SizeGroup[]>;
+    /** The sizes the parent picked on the admission form, by fee item id. */
+    parentSizes: PickedSizes;
     discounts: DiscountChoice[];
     allowsMultipleDiscounts: boolean;
     canGiveDiscounts: boolean;
@@ -40,19 +42,22 @@ export default function Enroll(props: EnrollProps) {
     const form = useForm({
         section_id: props.sections.length === 1 ? String(props.sections[0].id) : '',
         payment_plan_id: props.planId === null ? '' : String(props.planId),
-        sizes: firstSizes(props.planId === null ? undefined : props.sizes[props.planId]),
+        sizes: firstSizes(
+            props.planId === null ? undefined : props.sizes[props.planId],
+            props.parentSizes,
+        ),
         discount_type_ids: [] as number[],
     });
 
     const sizeGroups = props.sizes[form.data.payment_plan_id] ?? [];
     const blocked = props.plans.length === 0 || props.sections.length === 0;
 
-    // Another plan prices other sizes, so each choice starts over on the new plan's first size.
+    // Another plan prices other sizes, so each choice starts over: on the parent's, where the new plan has it.
     const pickPlan = (planId: string) =>
         form.setData({
             ...form.data,
             payment_plan_id: planId,
-            sizes: firstSizes(props.sizes[planId]),
+            sizes: firstSizes(props.sizes[planId], props.parentSizes),
         });
 
     const submit = (event: FormEvent) => {
