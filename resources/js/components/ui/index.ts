@@ -6,6 +6,7 @@
  * add it here and to the showcase first, then use it.
  */
 export { Button, ButtonGroup } from './Button';
+export { ButtonLink } from './ButtonLink';
 export { FloatingActions } from './FloatingActions';
 export { Card, Divider } from './Card';
 export { CardSection } from './CardSection';
@@ -59,6 +60,14 @@ export { StatusDot } from './StatusDot';
 export type { StatusTone } from './StatusDot';
 export { WizardProgress } from './WizardProgress';
 export type { WizardStep } from './WizardProgress';
+export { StairMeter } from './StairMeter';
+export { CountRoll } from './CountRoll';
+export { IconTile } from './IconTile';
+export { ChecklistRow } from './ChecklistRow';
+export type { ChecklistStatus } from './ChecklistRow';
+export { StepParts } from './StepParts';
+export type { StepPart } from './StepParts';
+export { PillButton } from './PillButton';
 export { ReorderableList } from './ReorderableList';
 export { MasterDetail, MasterDetailPane, MasterDetailEmpty } from './MasterDetail';
 export { ToastStack } from './Toast';
