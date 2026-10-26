@@ -18,7 +18,8 @@ use Illuminate\Support\Collection;
  * have their own versions that count unsaved drafts; those are for the
  * screen, and this is the one that decides.
  *
- * Two questions, from one reading:
+ * Two questions, from one reading, and a summary of both for the School
+ * Admin's Getting started list (progress()):
  * - What is missing (missing()). Opening admission is refused while
  *   anything is, and an open year shows the same list as a warning.
  * - What a parent may pick (offered()). A payment plan is complete for a
@@ -124,6 +125,32 @@ class PaymentStructure
     }
 
     /**
+     * How far the year's payment plans and price lists have got, for the
+     * School Admin's Getting started list. Answered from the same reading
+     * as the two questions above, so the list never calls finished what
+     * admission would call missing.
+     *
+     * - plansDated: at least one plan is still offered, and every one of
+     *   them has payments, each with a due date in the year.
+     * - everyLevelPriced: at least one grade level is in use, and every one
+     *   has a price in the year on a plan still offered. Prices, not rows:
+     *   a grade level's list can still be there with every price cleared.
+     *
+     * @return array{plansDated: bool, everyLevelPriced: bool}
+     */
+    public function progress(School $school, SchoolYear $schoolYear): array
+    {
+        $reading = $this->read($school, $schoolYear);
+
+        return [
+            'plansDated' => $reading['plans']->isNotEmpty()
+                && $this->completePlans($reading)->count() === $reading['plans']->count(),
+            'everyLevelPriced' => $reading['gradeLevels']->isNotEmpty()
+                && $reading['gradeLevels']->every(fn (GradeLevel $level) => isset($reading['pricedPlans'][$level->id])),
+        ];
+    }
+
+    /**
      * The plans still offered whose every payment has a due date this year.
      *
      * @param  array{plans: Collection<int, PaymentPlan>, dated: array<int, true>}  $reading
@@ -136,7 +163,7 @@ class PaymentStructure
     }
 
     /**
-     * Everything both questions are answered from, in four queries.
+     * Everything the questions are answered from, in four queries.
      *
      * @return array{
      *     gradeLevels: Collection<int, GradeLevel>,

@@ -23,6 +23,11 @@ use Throwable;
  * removed from disk again if the write fails. Old ones are deleted only once
  * nothing points at them, so no record is ever left holding a path to a file
  * that is gone.
+ *
+ * Every save, either way, records when it happened. Choosing the Academe
+ * Portal page leaves the school looking exactly as it did before anyone
+ * opened the screen, so the record is the only way the dashboard's
+ * "Getting started" list can tell that a choice was made.
  */
 class SavePaymentSettings
 {
@@ -72,6 +77,7 @@ class SavePaymentSettings
                 'payment_mode' => PaymentMode::AcademePortal,
                 'payment_instructions' => null,
                 'payment_notification_emails' => null,
+                'payment_settings_saved_at' => now(),
             ]);
 
             return $paths;
@@ -92,6 +98,7 @@ class SavePaymentSettings
             'payment_mode' => PaymentMode::Instructions,
             'payment_instructions' => $instructions,
             'payment_notification_emails' => $recipients,
+            'payment_settings_saved_at' => now(),
         ]);
 
         $letGo = [];

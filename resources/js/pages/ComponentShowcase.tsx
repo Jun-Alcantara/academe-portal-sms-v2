@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessSection } from '@/components/showcase/AccessSection';
+import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import {
@@ -11,6 +12,7 @@ import {
     Breadcrumb,
     Button,
     ButtonGroup,
+    ButtonLink,
     Card,
     CardSection,
     Checkbox,
@@ -74,6 +76,7 @@ const GROUPS = [
     { id: 'layout', label: 'Page layout' },
     { id: 'step-by-step', label: 'Step by step' },
     { id: 'access', label: 'People and access' },
+    { id: 'getting-started', label: 'Getting started' },
 ];
 
 /* The list the reorder demo is working on. Grade levels, because getting
@@ -447,6 +450,21 @@ export default function ComponentShowcase() {
                                     <Button variant="secondary" disabled>
                                         Unavailable
                                     </Button>
+                                </Row>
+                            </Specimen>
+
+                            <Specimen
+                                name="ButtonLink"
+                                note="a link to another screen that looks like a Button, in the same variants and sizes"
+                            >
+                                <Row>
+                                    <ButtonLink href="#buttons">Set up fees</ButtonLink>
+                                    <ButtonLink href="#buttons" variant="ghost-primary" size="sm">
+                                        Add discount types
+                                    </ButtonLink>
+                                    <ButtonLink href="#buttons" variant="ghost" size="sm">
+                                        Open
+                                    </ButtonLink>
                                 </Row>
                             </Specimen>
 
@@ -1917,6 +1935,8 @@ export default function ComponentShowcase() {
                         </Section>
 
                         <AccessSection />
+
+                        <GettingStartedSection />
                     </main>
                 </div>
             </div>

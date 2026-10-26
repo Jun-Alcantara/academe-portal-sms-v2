@@ -20,6 +20,10 @@ class UpdateSectionsRequest extends FormRequest
      * No adviser is accepted. There are no teachers to pick from until staff
      * invites exist, so the screen does not ask and this does not take one.
      *
+     * Skipped says the admin pressed Skip for now rather than Continue, so
+     * the dashboard can remind them about sections later. Left out, it is
+     * a Continue.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
@@ -29,6 +33,7 @@ class UpdateSectionsRequest extends FormRequest
             'sections.*.id' => ['present', 'nullable', 'integer'],
             'sections.*.grade_level_id' => ['required', 'integer'],
             'sections.*.name' => ['required', 'string', 'max:255'],
+            'skipped' => ['sometimes', 'boolean'],
         ];
     }
 

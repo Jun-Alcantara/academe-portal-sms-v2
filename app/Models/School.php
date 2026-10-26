@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
     'subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id',
     'admission_privacy_text', 'admission_parents_pick_plan',
     'payment_mode', 'payment_instructions', 'payment_notification_emails',
+    'payment_settings_saved_at', 'admission_form_saved_at', 'sections_skipped_at',
 ])]
 class School extends Model
 {
@@ -45,6 +46,9 @@ class School extends Model
             'allows_multiple_discounts' => 'boolean',
             'payment_mode' => PaymentMode::class,
             'payment_notification_emails' => 'array',
+            'payment_settings_saved_at' => 'datetime',
+            'admission_form_saved_at' => 'datetime',
+            'sections_skipped_at' => 'datetime',
         ];
     }
 
