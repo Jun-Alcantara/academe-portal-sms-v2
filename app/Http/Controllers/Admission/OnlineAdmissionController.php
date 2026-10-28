@@ -91,6 +91,7 @@ class OnlineAdmissionController extends Controller
             'schoolName' => $school->name,
             'logoUrl' => $school->logoUrl(),
             'application' => $application,
+            'statusUrl' => route('school.admission.status'),
         ]);
     }
 }

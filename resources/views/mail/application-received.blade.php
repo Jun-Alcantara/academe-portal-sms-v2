@@ -11,7 +11,11 @@ Your reference number is:
 
 Keep this number. Quote it whenever you contact the school about this application.
 
-The school will review the application and let you know what happens next.
+The school will review the application. To see where it stands, open the status page and type your reference number and this email address.
+
+<x-mail::button :url="$statusUrl">
+Check your application
+</x-mail::button>
 
 Thanks,<br>
 {{ $schoolName }}

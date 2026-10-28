@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Requests\Admission\CheckApplicationStatusRequest;
 use App\Http\Requests\Admission\SubmitApplicationRequest;
 use App\Models\School;
 use App\Models\User;
@@ -79,6 +80,18 @@ class AppServiceProvider extends ServiceProvider
                 : back()->withErrors([
                     SubmitApplicationRequest::FORM_ERROR => SubmitApplicationRequest::TOO_MANY,
                 ])));
+
+        /*
+         * Lookups on the public application status page, per school and per
+         * place. A reference number needs the guardian email beside it, so
+         * this is about slowing down guessing, not about parents: one who
+         * found their application is remembered and does not look it up again.
+         */
+        RateLimiter::for('admission-status', fn (Request $request) => Limit::perHour(20)
+            ->by(app(CurrentSchool::class)->getOrFail()->id.'|'.$request->ip())
+            ->response(fn () => back()->withErrors([
+                CheckApplicationStatusRequest::FORM_ERROR => CheckApplicationStatusRequest::TOO_MANY,
+            ])));
 
         Route::bind('staff', fn (string $id) => app(CurrentSchool::class)->getOrFail()
             ->users()

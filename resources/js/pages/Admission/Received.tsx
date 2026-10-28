@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Card } from '@/components/ui';
+import { ButtonLink, Card } from '@/components/ui';
 import { SchoolMasthead } from '../School/SchoolMasthead';
 
 interface Props {
@@ -11,10 +11,11 @@ interface Props {
         guardianEmail: string;
         schoolYearName: string;
     };
+    statusUrl: string;
 }
 
-/** What a parent sees once the application is sent: proof, and the number to quote. */
-export default function Received({ schoolName, logoUrl, application }: Props) {
+/** What a parent sees once the application is sent: proof, the number to quote, and where to check on it. */
+export default function Received({ schoolName, logoUrl, application, statusUrl }: Props) {
     return (
         <div className="bg-background min-h-screen px-4 py-8 sm:px-6">
             <Head title={`Application received · ${schoolName}`} />
@@ -43,9 +44,13 @@ export default function Received({ schoolName, logoUrl, application }: Props) {
 
                         <p className="text-muted-foreground">
                             We also sent this number to {application.guardianEmail}. Keep it, and
-                            quote it whenever you contact the school about this application. The
-                            school will let you know what happens next.
+                            quote it whenever you contact the school about this application. To see
+                            where it stands, use it with that email on the status page.
                         </p>
+
+                        <ButtonLink href={statusUrl} variant="secondary">
+                            Check your application
+                        </ButtonLink>
                     </div>
                 </Card>
             </div>
