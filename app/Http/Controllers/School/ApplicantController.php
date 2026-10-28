@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\School;
 
 use App\Admission\AnswerSheet;
+use App\Admission\DefaultAdmissionForm;
 use App\Enums\ApplicantStage;
+use App\Enums\ApplicationStatus;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\ApplicationEvent;
 use App\Models\FeeItemOption;
 use App\Models\GradeLevel;
 use App\Models\PaymentPlan;
@@ -128,7 +131,7 @@ class ApplicantController extends Controller
 
     public function show(Request $request, Application $application, AnswerSheet $sheet): Response
     {
-        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'staffNoteBy', 'student.guardians', 'student.years']);
+        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'events.doneBy', 'student.guardians', 'student.years']);
 
         return Inertia::render('School/Applicants/Show', [
             'application' => [
@@ -140,22 +143,16 @@ class ApplicantController extends Controller
                 'gradeLevel' => $application->gradeLevel->name,
                 'schoolYear' => $application->schoolYear->name,
                 'category' => $application->student_category->label(),
-                'plan' => $application->paymentPlan?->name,
-                'sizes' => $this->sizes($application),
                 'guardianName' => $application->guardianName(),
                 'guardianEmail' => $application->guardian_email,
                 'submittedOn' => $application->created_at->format('F j, Y'),
                 // Set once the family has sent it again after it was sent back.
                 'resubmittedOn' => $application->resubmitted_at?->format('F j, Y'),
             ],
-            // The latest note sent to the family, while it is with them or on the waiting list, or after they changed it.
-            'staffNote' => $application->staff_note_at === null || $application->status->isDecided() ? null : [
-                'status' => $application->status->value,
-                'text' => $application->staff_note,
-                'by' => $application->staffNoteBy?->name ?? 'A former staff member',
-                'on' => $application->staff_note_at->format('F j, Y \a\t g:i A'),
-            ],
-            'groups' => $sheet->for($application),
+            'nextStep' => $this->nextStep($application),
+            'actions' => $this->actions($application),
+            'history' => $this->history($application),
+            'groups' => $this->withChoices($application, $sheet->for($application)),
             'decision' => $application->status->isDecided() ? [
                 'status' => $application->status->value,
                 'by' => $application->decidedBy?->name ?? 'A former staff member',
@@ -181,6 +178,93 @@ class ApplicantController extends Controller
             'listUrl' => route('school.applicants'),
             'logoutUrl' => route('school.logout'),
         ]);
+    }
+
+    /**
+     * Whose move it is, said plainly, while the application is undecided:
+     * staff's, or the family's while it is sent back to them.
+     *
+     * @return array{waitingOn: 'staff'|'family', text: string}|null
+     */
+    private function nextStep(Application $application): ?array
+    {
+        $on = fn (?Carbon $at) => $at?->format('M j, Y') ?? 'an earlier date';
+
+        return match ($application->status) {
+            ApplicationStatus::Submitted => ['waitingOn' => 'staff', 'text' => $application->resubmitted_at === null
+                ? 'Waiting for your decision.'
+                : "The family sent changes on {$on($application->resubmitted_at)}. Check them in the history, then decide."],
+            ApplicationStatus::NeedsChanges => ['waitingOn' => 'family', 'text' => "Waiting for the family's changes. Sent back on {$on($application->staff_note_at)}."],
+            ApplicationStatus::WaitingList => ['waitingOn' => 'staff', 'text' => "On the waiting list since {$on($application->staff_note_at)}. Approve it when a place opens."],
+            default => null,
+        };
+    }
+
+    /**
+     * What staff can do from where it stands. Sending back again what is
+     * already with the family, or waitlisting what is already waiting, is
+     * left out.
+     *
+     * @return list<'approve'|'send_back'|'waitlist'|'decline'>
+     */
+    private function actions(Application $application): array
+    {
+        return match ($application->status) {
+            ApplicationStatus::Submitted => ['approve', 'send_back', 'waitlist', 'decline'],
+            ApplicationStatus::NeedsChanges => ['approve', 'waitlist', 'decline'],
+            ApplicationStatus::WaitingList => ['approve', 'send_back', 'decline'],
+            default => [],
+        };
+    }
+
+    /**
+     * Every step of the back and forth, newest first, for staff only.
+     *
+     * @return list<array{id: int, kind: string, title: string, actor: string, at: string, note: string|null, noteLabel: string, changes: list<array{label: string, before: string|null, after: string|null}>|null}>
+     */
+    private function history(Application $application): array
+    {
+        return $application->events
+            ->map(fn (ApplicationEvent $event) => [
+                'id' => $event->id,
+                'kind' => $event->kind->value,
+                'title' => $event->kind->label(),
+                'actor' => $event->kind->isFamilys() ? 'the family' : ($event->doneBy?->name ?? 'a former staff member'),
+                'at' => $event->happened_at->format('M j, Y \a\t g:i A'),
+                'note' => $event->note,
+                'noteLabel' => $event->kind->noteLabel(),
+                // Null where it was never recorded: changes sent before the history kept them.
+                'changes' => $event->changes,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The answers, with the payment plan and sizes added under "Applying
+     * for", since they are what the family applied for too but are not
+     * questions on the form.
+     *
+     * @param  list<array{key: string, label: string, answers: list<array<string, mixed>>}>  $groups
+     * @return list<array{key: string, label: string, answers: list<array<string, mixed>>}>
+     */
+    private function withChoices(Application $application, array $groups): array
+    {
+        $row = fn (string $key, string $label, string $value) => [
+            'key' => $key, 'label' => $label, 'value' => $value, 'document' => null, 'isFile' => false,
+        ];
+
+        $choices = [
+            $row('payment_plan', 'Payment plan', $application->paymentPlan?->name ?? 'Staff will choose'),
+            ...array_map(fn (array $size) => $row("size_{$size['item']}", $size['item'], $size['size']), $this->sizes($application)),
+        ];
+
+        return array_map(
+            fn (array $group) => $group['key'] === DefaultAdmissionForm::LOCKED_GROUP
+                ? [...$group, 'answers' => [...$group['answers'], ...$choices]]
+                : $group,
+            $groups,
+        );
     }
 
     /**

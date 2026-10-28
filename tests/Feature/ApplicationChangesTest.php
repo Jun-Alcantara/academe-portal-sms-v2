@@ -148,7 +148,9 @@ class ApplicationChangesTest extends TestCase
 
         $page = $this->actingAs($this->registrar)->get($this->school->url("applicants/{$application->id}"))->inertiaProps();
         $this->assertSame('Needs changes', $page['application']['status']);
-        $this->assertSame('Please attach the Grade 6 report card.', $page['staffNote']['text']);
+        $this->assertSame('sent_back', $page['history'][0]['kind']);
+        $this->assertSame('Please attach the Grade 6 report card.', $page['history'][0]['note']);
+        $this->assertSame('family', $page['nextStep']['waitingOn']);
         $this->assertTrue($page['can']['decide']);
 
         $this->assertSame(
@@ -224,7 +226,8 @@ class ApplicationChangesTest extends TestCase
         $page = $this->actingAs($this->registrar)->get($this->school->url("applicants/{$application->id}"))->inertiaProps();
         $this->assertSame('Waiting for approval', $page['application']['status']);
         $this->assertNotNull($page['application']['resubmittedOn']);
-        $this->assertSame('submitted', $page['staffNote']['status']);
+        $this->assertSame('staff', $page['nextStep']['waitingOn']);
+        $this->assertStringStartsWith('The family sent changes on', $page['nextStep']['text']);
 
         // Sent, it can no longer be changed until the school asks again.
         $this->sendChanges(['fn' => 'Again'])->assertSessionHasErrors([UpdateApplicationRequest::FORM_ERROR => UpdateApplicationRequest::NOT_OPEN]);

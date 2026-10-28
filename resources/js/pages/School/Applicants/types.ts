@@ -10,10 +10,6 @@ export interface ApplicationSummary {
     gradeLevel: string;
     schoolYear: string;
     category: string;
-    /** Null when the school leaves the plan to staff at enrollment. */
-    plan: string | null;
-    /** The sizes the parent picked, such as which uniform. Empty when staff pick them at enrollment. */
-    sizes: { item: string; size: string }[];
     guardianName: string;
     guardianEmail: string;
     submittedOn: string;
@@ -21,13 +17,33 @@ export interface ApplicationSummary {
     resubmittedOn: string | null;
 }
 
-/** The latest note sent to the family before a decision. */
-export interface StaffNote {
-    /** Where the application stands now: still with the family, waiting for a seat, or sent again. */
-    status: 'needs_changes' | 'waiting_list' | 'submitted';
-    text: string | null;
-    by: string;
-    on: string;
+/** Whose move it is while the application is undecided, said plainly. */
+export interface NextStep {
+    waitingOn: 'staff' | 'family';
+    text: string;
+}
+
+/** What staff can do from where the application stands. */
+export type ApplicantAction = 'approve' | 'send_back' | 'waitlist' | 'decline';
+
+/** One answer the family changed, in words, as it read at the time. */
+export interface AnswerChange {
+    label: string;
+    before: string | null;
+    after: string | null;
+}
+
+/** One step of the back and forth between the family and the school. */
+export interface HistoryEntry {
+    id: number;
+    kind: 'sent' | 'sent_back' | 'waitlisted' | 'changed' | 'approved' | 'declined';
+    title: string;
+    actor: string;
+    at: string;
+    note: string | null;
+    noteLabel: string;
+    /** On a family change: what changed. Null where that was never recorded. */
+    changes: AnswerChange[] | null;
 }
 
 /** One question and what the parent answered, as text or as a file to open. */
@@ -41,6 +57,7 @@ export interface AnswerRow {
 }
 
 export interface AnswerGroup {
+    key: string;
     label: string;
     answers: AnswerRow[];
 }
