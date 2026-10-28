@@ -43,19 +43,23 @@ Work lives on the AI Joe kanban board **"SMS v2"**, flowing `To Do → In Progre
 
 Laravel 13 · Inertia 3 · React 19 with TypeScript · Tailwind 4 · Preline UI 4 · MySQL · spatie/laravel-permission with its teams feature on, `school_id` as the team key.
 
-Served by `php artisan serve` on **port 8000**, not Herd, and `sms-v2.test` does not resolve. Repository: `Jun-Alcantara/academe-portal-sms-v2`, private.
+Repository: `Jun-Alcantara/academe-portal-sms-v2`, private.
 
 ### Every address hangs off one base domain
 
 `SCHOOL_BASE_DOMAIN` in `.env`, read only through `config/schools.php`. Nothing else in the codebase may know a host.
 
-| Who | Locally |
-| --- | ------- |
-| Super Admin | `http://admin.localhost:8000` |
-| A school | `http://{subdomain}.localhost:8000` |
-| Component showcase | `http://localhost:8000/component-showcase` |
+**How the app is served depends on the machine**, and each machine's `.env` already says which. Read `SCHOOL_BASE_DOMAIN` there, or use Boost's `get-absolute-url`, before opening a page. Never assume one setup.
 
-Browsers resolve `*.localhost` themselves, so a school created a moment ago is reachable with nothing to install. Two consequences worth knowing before debugging anything:
+| Who | Windows (Herd, `SCHOOL_BASE_DOMAIN=sms-v2.test`) | WSL or Mac (`php artisan serve`, `SCHOOL_BASE_DOMAIN=localhost:8000`) |
+| --- | --- | --- |
+| Super Admin | `https://admin.sms-v2.test` | `http://admin.localhost:8000` |
+| A school | `https://{subdomain}.sms-v2.test` | `http://{subdomain}.localhost:8000` |
+| Component showcase | `https://sms-v2.test/component-showcase` | `http://localhost:8000/component-showcase` |
+
+On Windows, Herd serves PHP with nothing to start; Vite still has to be running (`npm run dev`), and the address it is on is written to `public/hot`. On WSL or Mac, both `php artisan serve` (port 8000) and `npm run dev` have to be running. On Windows, port 8000 may belong to another project running in WSL, so a 404 there is not this app.
+
+On the WSL or Mac setup, browsers resolve `*.localhost` themselves, so a school created a moment ago is reachable with nothing to install. Two consequences worth knowing before debugging anything:
 
 - **The first visit to a new subdomain is slow** while the name is looked up, then instant. Not the app.
 - **Each address keeps its own session locally**, because browsers refuse a cookie scoped to `.localhost`. Production shares one session across every subdomain, which is why school membership is re-checked on every request in `EnsureUserBelongsToSchool`. That production behaviour can only be exercised in a test, not by hand; see `tests/Feature/SchoolAccessTest.php` and README → Web addresses.
@@ -72,7 +76,7 @@ Preline's dropdowns, modals and the rest are plain JavaScript, not React. Inerti
 
 ## The component showcase is the design reference
 
-**Every screen is built from what is on http://localhost:8000/component-showcase.** The shared components live in `resources/js/components/ui/`, and that page shows all of them working, in each of their states.
+**Every screen is built from what is on the component showcase** (`/component-showcase` on the base domain; see the address table above). The shared components live in `resources/js/components/ui/`, and that page shows all of them working, in each of their states.
 
 - Before building a screen, look at what already exists there and reuse it.
 - If a screen needs something the set does not have, add it to `components/ui/` **and** to the showcase first, then use it. A component that is not on the showcase is treated as unfinished.
