@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ApplicantStage;
+use App\Enums\ApplicationEventKind;
 use App\Enums\ApplicationStatus;
 use App\Enums\StudentCategory;
 use App\Enums\StudentStatus;
@@ -123,6 +124,33 @@ class Application extends Model
     public function paymentPlan(): BelongsTo
     {
         return $this->belongsTo(PaymentPlan::class);
+    }
+
+    /**
+     * Every step of its back and forth, newest first.
+     *
+     * @return HasMany<ApplicationEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(ApplicationEvent::class)->latest('happened_at')->latest('id');
+    }
+
+    /**
+     * Writes one step of its history, at this moment.
+     *
+     * @param  list<array{label: string, before: string|null, after: string|null}>|null  $changes
+     */
+    public function record(ApplicationEventKind $kind, ?User $by = null, ?string $note = null, ?array $changes = null): ApplicationEvent
+    {
+        return $this->events()->create([
+            'school_id' => $this->school_id,
+            'kind' => $kind,
+            'done_by' => $by?->id,
+            'note' => $note,
+            'changes' => $changes,
+            'happened_at' => now(),
+        ]);
     }
 
     /**

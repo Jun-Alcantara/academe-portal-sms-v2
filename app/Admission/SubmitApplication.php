@@ -3,6 +3,7 @@
 namespace App\Admission;
 
 use App\Enums\AdmissionFieldType;
+use App\Enums\ApplicationEventKind;
 use App\Enums\ApplicationStatus;
 use App\Http\Requests\Admission\SubmitApplicationRequest;
 use App\Http\Requests\Admission\UpdateApplicationRequest;
@@ -48,6 +49,7 @@ class SubmitApplication
     public function __construct(
         private readonly AdmissionOffer $offer,
         private readonly Places $places,
+        private readonly AnswerChanges $changes,
     ) {}
 
     /**
@@ -105,6 +107,8 @@ class SubmitApplication
                 ->whereKey($documents->pluck('id'))
                 ->update(['application_id' => $application->id]);
 
+            $application->record(ApplicationEventKind::Sent);
+
             return $application;
         });
     }
@@ -153,14 +157,20 @@ class SubmitApplication
                     ->filter(fn (ApplicationDocument $document) => ($keptDocuments[$document->field_key] ?? null) === $document->id)
                     ->keyBy('field_key'));
 
+            $kept = $this->kept($fields, $answers, $documents);
+            $planId = $school->admission_parents_pick_plan ? $paymentPlanId : null;
+            $sizes = $school->admission_parents_pick_plan && $sizes !== [] ? $sizes : null;
+            // Read before saving: what it was against what it is about to be.
+            $changes = $this->changes->between($application, $kept, $planId, $sizes);
+
             $application->update([
                 'level_category_id' => $offered['level']->level_category_id,
                 'grade_level_id' => $gradeLevelId,
-                'payment_plan_id' => $school->admission_parents_pick_plan ? $paymentPlanId : null,
-                'sizes' => $school->admission_parents_pick_plan && $sizes !== [] ? $sizes : null,
+                'payment_plan_id' => $planId,
+                'sizes' => $sizes,
                 'status' => ApplicationStatus::Submitted,
                 'student_category' => $this->ofType($fields, $answers, AdmissionFieldType::StudentCategory),
-                'answers' => $this->kept($fields, $answers, $documents),
+                'answers' => $kept,
                 'privacy_accepted_at' => $privacyAccepted && $school->admission_privacy_text !== null ? now() : $application->privacy_accepted_at,
                 'resubmitted_at' => now(),
                 ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
@@ -170,6 +180,8 @@ class SubmitApplication
             ApplicationDocument::query()
                 ->whereKey($documents->pluck('id'))
                 ->update(['application_id' => $application->id]);
+
+            $application->record(ApplicationEventKind::Changed, changes: $changes);
 
             return $application;
         });

@@ -7,6 +7,7 @@ use App\Enums\StudentCategory;
 use App\Models\AdmissionFormField;
 use App\Models\AdmissionFormGroup;
 use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\GradeLevel;
 use App\Models\LevelCategory;
 use Illuminate\Support\Carbon;
@@ -25,7 +26,7 @@ class AnswerSheet
 {
     /**
      * @param  list<string>  $leaveOut  keys of groups not to show, such as "Applying for" on a student's page
-     * @return list<array{label: string, answers: list<array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null, isFile: bool}>}>
+     * @return list<array{key: string, label: string, answers: list<array{key: string, label: string, value: string|null, document: array{name: string, url: string}|null, isFile: bool}>}>
      */
     public function for(Application $application, array $leaveOut = []): array
     {
@@ -49,6 +50,7 @@ class AnswerSheet
 
         return $groups
             ->map(fn (AdmissionFormGroup $group) => [
+                'key' => $group->key,
                 'label' => $group->label,
                 'answers' => ($fields->get($group->id) ?? collect())
                     ->map(fn (AdmissionFormField $field) => $this->row($application, $field, $answers[$field->key]))
@@ -75,6 +77,21 @@ class AnswerSheet
             // A file question, whether or not a file came: the student's Documents tab lists every one.
             'isFile' => $field->type === AdmissionFieldType::File,
         ];
+    }
+
+    /**
+     * One answer as words, as the history keeps it: a file by its name,
+     * everything else as text() reads it. Null means nothing was given.
+     */
+    public function describe(Application $application, AdmissionFormField $field, mixed $answer): ?string
+    {
+        if ($field->type !== AdmissionFieldType::File) {
+            return $this->text($application, $field->type, $answer);
+        }
+
+        $id = is_array($answer) ? ($answer['document_id'] ?? null) : null;
+
+        return $id === null ? null : ApplicationDocument::query()->find($id)?->original_name;
     }
 
     /**
