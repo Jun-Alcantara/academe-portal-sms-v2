@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthentica
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
 use App\Http\Controllers\Admission\ApplicationStatusController;
+use App\Http\Controllers\Admission\ApplicationUpdateController;
 use App\Http\Controllers\Admission\DocumentController;
 use App\Http\Controllers\Admission\OnlineAdmissionController;
 use App\Http\Controllers\Admission\PlaceController;
@@ -175,6 +176,10 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         Route::get('status', [ApplicationStatusController::class, 'show'])->name('.status');
         Route::post('status', [ApplicationStatusController::class, 'check'])->middleware('throttle:admission-status')->name('.status.check');
         Route::post('status/forget', [ApplicationStatusController::class, 'forget'])->name('.status.forget');
+
+        // Changing an application the school sent back, found first on the status page. Held to the same loose limit as sending.
+        Route::get('status/update', [ApplicationUpdateController::class, 'edit'])->name('.status.edit');
+        Route::post('status/update', [ApplicationUpdateController::class, 'update'])->middleware('throttle:admission')->name('.status.update');
 
         // A draft of the form, by its own link. Never the live form; nothing can be sent from it.
         Route::get('preview/{token}', PreviewController::class)->middleware('throttle:60,1')->name('.preview');

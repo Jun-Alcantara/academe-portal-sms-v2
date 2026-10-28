@@ -1,18 +1,20 @@
 import { router } from '@inertiajs/react';
-import { Badge, Button, Card, DetailList } from '@/components/ui';
+import { Badge, Button, ButtonLink, Card, DetailList } from '@/components/ui';
 
 export interface ApplicationStatus {
     reference: string;
     studentName: string;
     schoolYear: string;
     gradeLevel: string;
-    /** Submitted, Approved, Enrolled or Declined. */
+    /** Submitted, Needs changes, Waiting list, Approved, Enrolled or Declined. */
     status: string;
-    tone: 'success' | 'warning' | 'info' | 'neutral';
+    tone: 'success' | 'warning' | 'error' | 'info' | 'neutral';
     message: string;
-    /** The school's next steps once approved, or its reason when declined. */
+    /** The school's note, its next steps once approved, or its reason when declined. */
     noteTitle: string | null;
     note: string | null;
+    /** Set only while the school is waiting on the family's changes. */
+    updateUrl: string | null;
 }
 
 /** Where one application stands now, and nothing else from it. */
@@ -53,9 +55,14 @@ export function StatusResult({
                         </div>
                     )}
 
-                    <Button variant="secondary" onClick={() => router.post(forgetUrl)}>
-                        Check another application
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        {application.updateUrl && (
+                            <ButtonLink href={application.updateUrl}>Update application</ButtonLink>
+                        )}
+                        <Button variant="secondary" onClick={() => router.post(forgetUrl)}>
+                            Check another application
+                        </Button>
+                    </div>
                 </div>
             </div>
         </Card>
