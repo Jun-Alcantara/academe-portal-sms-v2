@@ -431,6 +431,10 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::post('{application}/approve', [ApplicationDecisionController::class, 'approve'])->name('.approve');
                     Route::post('{application}/decline', [ApplicationDecisionController::class, 'decline'])->name('.decline');
 
+                    // Not decisions: both leave the application open for one later.
+                    Route::post('{application}/send-back', [ApplicationDecisionController::class, 'sendBack'])->name('.send-back');
+                    Route::post('{application}/waitlist', [ApplicationDecisionController::class, 'waitlist'])->name('.waitlist');
+
                     Route::get('{application}/documents/{document}', [ApplicationDocumentController::class, 'show'])
                         ->name('.document');
                     Route::get('{application}/documents/{document}/file', [ApplicationDocumentController::class, 'file'])

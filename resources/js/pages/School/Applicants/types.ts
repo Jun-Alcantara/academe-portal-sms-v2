@@ -17,6 +17,17 @@ export interface ApplicationSummary {
     guardianName: string;
     guardianEmail: string;
     submittedOn: string;
+    /** When the family last sent it again after it was sent back; null if never. */
+    resubmittedOn: string | null;
+}
+
+/** The latest note sent to the family before a decision. */
+export interface StaffNote {
+    /** Where the application stands now: still with the family, waiting for a seat, or sent again. */
+    status: 'needs_changes' | 'waiting_list' | 'submitted';
+    text: string | null;
+    by: string;
+    on: string;
 }
 
 /** One question and what the parent answered, as text or as a file to open. */

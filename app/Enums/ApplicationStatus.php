@@ -5,13 +5,18 @@ namespace App\Enums;
 /**
  * Where an application stands.
  *
- * Every application starts as Submitted, and staff decide it once: Approved
- * or Declined. A decision is final. A declined family applies again, and an
- * approval made by mistake is undone at enrollment.
+ * Every application starts as Submitted. Before deciding, staff may send it
+ * back to the family for changes, which the family sends again as Submitted,
+ * or put it on the waiting list. Both stay open: staff can still approve,
+ * decline or send back from either. Approved and Declined are final. A
+ * declined family applies again, and an approval made by mistake is undone
+ * at enrollment.
  */
 enum ApplicationStatus: string
 {
     case Submitted = 'submitted';
+    case NeedsChanges = 'needs_changes';
+    case WaitingList = 'waiting_list';
     case Approved = 'approved';
     case Declined = 'declined';
 
@@ -22,6 +27,8 @@ enum ApplicationStatus: string
     {
         return match ($this) {
             self::Submitted => 'Submitted',
+            self::NeedsChanges => 'Needs changes',
+            self::WaitingList => 'Waiting list',
             self::Approved => 'Approved',
             self::Declined => 'Declined',
         };
@@ -34,13 +41,15 @@ enum ApplicationStatus: string
     {
         return match ($this) {
             self::Submitted => 'info',
+            self::NeedsChanges, self::WaitingList => 'warning',
             self::Approved => 'success',
             self::Declined => 'neutral',
         };
     }
 
+    /** Approved or Declined: nothing more can happen to it here. */
     public function isDecided(): bool
     {
-        return $this !== self::Submitted;
+        return $this === self::Approved || $this === self::Declined;
     }
 }

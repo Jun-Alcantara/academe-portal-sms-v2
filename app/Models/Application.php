@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'student_first_name', 'student_last_name', 'student_gender', 'student_birthdate',
     'guardian_first_name', 'guardian_last_name', 'guardian_email', 'answers', 'privacy_accepted_at',
     'decided_by', 'decided_at', 'decline_reason',
+    'staff_note', 'staff_note_by', 'staff_note_at', 'resubmitted_at',
 ])]
 class Application extends Model
 {
@@ -47,7 +48,20 @@ class Application extends Model
             'sizes' => 'array',
             'privacy_accepted_at' => 'datetime',
             'decided_at' => 'datetime',
+            'staff_note_at' => 'datetime',
+            'resubmitted_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The staff member who last sent it back for changes or put it on the
+     * waiting list.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function staffNoteBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'staff_note_by');
     }
 
     /**
@@ -130,6 +144,8 @@ class Application extends Model
     {
         return match ($this->status) {
             ApplicationStatus::Submitted => ApplicantStage::Waiting,
+            ApplicationStatus::NeedsChanges => ApplicantStage::NeedsChanges,
+            ApplicationStatus::WaitingList => ApplicantStage::WaitingList,
             ApplicationStatus::Declined => ApplicantStage::Declined,
             ApplicationStatus::Approved => $this->student?->years->contains(
                 fn (StudentYear $year) => $year->school_year_id === $this->school_year_id && $year->status === StudentStatus::Enrolled,
@@ -150,6 +166,8 @@ class Application extends Model
 
         match ($stage) {
             ApplicantStage::Waiting => $query->where('status', ApplicationStatus::Submitted),
+            ApplicantStage::NeedsChanges => $query->where('status', ApplicationStatus::NeedsChanges),
+            ApplicantStage::WaitingList => $query->where('status', ApplicationStatus::WaitingList),
             ApplicantStage::Declined => $query->where('status', ApplicationStatus::Declined),
             ApplicantStage::Approved => $query->where('status', ApplicationStatus::Approved)->whereDoesntHave('student.years', $enrolled),
             ApplicantStage::Enrolled => $query->where('status', ApplicationStatus::Approved)->whereHas('student.years', $enrolled),

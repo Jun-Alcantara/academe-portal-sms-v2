@@ -24,7 +24,8 @@ use Inertia\Response;
  * Every application sent to the school, newest first, and one application
  * in full: every answer, how it was decided, and the student it made.
  *
- * Approving and declining are ApplicationDecisionController's. Both sit
+ * Approving, declining, sending back and the waiting list are
+ * ApplicationDecisionController's. Both sit
  * behind the Review applicants permission; an application of another
  * school is never found, because Application is scoped to this one.
  */
@@ -60,8 +61,8 @@ class ApplicantController extends Controller
             ->when($sentFrom !== null, fn ($query) => $query->where('created_at', '>=', $sentFrom->startOfDay()))
             ->when($sentTo !== null, fn ($query) => $query->where('created_at', '<=', $sentTo->endOfDay()))
             ->when($search !== '', fn ($query) => $query->matching($search))
-            ->latest()
-            ->latest('id')
+            // The waiting list reads oldest first: the order seats are given out in.
+            ->when($stage === ApplicantStage::WaitingList, fn ($query) => $query->oldest()->oldest('id'), fn ($query) => $query->latest()->latest('id'))
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -127,7 +128,7 @@ class ApplicantController extends Controller
 
     public function show(Request $request, Application $application, AnswerSheet $sheet): Response
     {
-        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'student.guardians', 'student.years']);
+        $application->load(['schoolYear', 'gradeLevel', 'paymentPlan', 'documents', 'decidedBy', 'staffNoteBy', 'student.guardians', 'student.years']);
 
         return Inertia::render('School/Applicants/Show', [
             'application' => [
@@ -144,6 +145,15 @@ class ApplicantController extends Controller
                 'guardianName' => $application->guardianName(),
                 'guardianEmail' => $application->guardian_email,
                 'submittedOn' => $application->created_at->format('F j, Y'),
+                // Set once the family has sent it again after it was sent back.
+                'resubmittedOn' => $application->resubmitted_at?->format('F j, Y'),
+            ],
+            // The latest note sent to the family, while it is with them or on the waiting list, or after they changed it.
+            'staffNote' => $application->staff_note_at === null || $application->status->isDecided() ? null : [
+                'status' => $application->status->value,
+                'text' => $application->staff_note,
+                'by' => $application->staffNoteBy?->name ?? 'A former staff member',
+                'on' => $application->staff_note_at->format('F j, Y \a\t g:i A'),
             ],
             'groups' => $sheet->for($application),
             'decision' => $application->status->isDecided() ? [
@@ -166,6 +176,8 @@ class ApplicantController extends Controller
             ],
             'approveUrl' => route('school.applicants.approve', $application),
             'declineUrl' => route('school.applicants.decline', $application),
+            'sendBackUrl' => route('school.applicants.send-back', $application),
+            'waitlistUrl' => route('school.applicants.waitlist', $application),
             'listUrl' => route('school.applicants'),
             'logoutUrl' => route('school.logout'),
         ]);
