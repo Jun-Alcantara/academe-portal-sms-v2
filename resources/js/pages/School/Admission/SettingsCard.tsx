@@ -14,6 +14,7 @@ export function SettingsCard({
     const form = useForm({
         privacy_text: settings.privacyText,
         parents_pick_plan: settings.parentsPickPlan,
+        next_steps: settings.nextSteps,
     });
 
     const submit = (event: FormEvent) => {
@@ -44,6 +45,21 @@ export function SettingsCard({
                         value={form.data.privacy_text}
                         hasError={Boolean(form.errors.privacy_text)}
                         onChange={(event) => form.setData('privacy_text', event.target.value)}
+                    />
+                </Field>
+
+                <Field
+                    label="Next steps after approval"
+                    htmlFor="next-steps"
+                    help="What the application status page tells a family once you approve them. Leave it empty to use the standard text."
+                    error={form.errors.next_steps}
+                >
+                    <Textarea
+                        id="next-steps"
+                        rows={4}
+                        value={form.data.next_steps}
+                        hasError={Boolean(form.errors.next_steps)}
+                        onChange={(event) => form.setData('next_steps', event.target.value)}
                     />
                 </Field>
 

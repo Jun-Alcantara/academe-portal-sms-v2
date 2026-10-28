@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'subdomain', 'name', 'prefix', 'logo_path', 'status', 'setup_step', 'setup_template_id',
-    'admission_privacy_text', 'admission_parents_pick_plan',
+    'admission_privacy_text', 'admission_parents_pick_plan', 'admission_next_steps',
     'payment_mode', 'payment_instructions', 'payment_notification_emails',
     'payment_settings_saved_at', 'admission_form_saved_at', 'sections_skipped_at',
 ])]
@@ -30,6 +30,12 @@ class School extends Model
      * AppServiceProvider). The ready-made roles beside it are in StarterRole.
      */
     public const ADMIN_ROLE = 'School Admin';
+
+    /**
+     * What the application status page tells a parent once the application
+     * is approved, until the school writes its own.
+     */
+    public const DEFAULT_ADMISSION_NEXT_STEPS = "Your application has been approved. Please visit the school to complete your child's enrollment and settle the enrollment payment. Bring your reference number.";
 
     /** @use HasFactory<SchoolFactory> */
     use HasFactory;
@@ -493,5 +499,14 @@ class School extends Model
     public function logoUrl(): string
     {
         return Storage::disk('public')->url($this->logo_path);
+    }
+
+    /**
+     * What a parent is told to do once their application is approved: the
+     * school's own words, or the standard text while it has none.
+     */
+    public function admissionNextSteps(): string
+    {
+        return $this->admission_next_steps ?? self::DEFAULT_ADMISSION_NEXT_STEPS;
     }
 }
