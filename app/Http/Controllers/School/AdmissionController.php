@@ -7,6 +7,7 @@ use App\Admission\SwitchAdmission;
 use App\Enums\SchoolYearStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Admission\SaveAdmissionSettingsRequest;
+use App\Models\School;
 use App\Models\SchoolYear;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,8 @@ class AdmissionController extends Controller
             'settings' => [
                 'privacyText' => $school->admission_privacy_text ?? '',
                 'parentsPickPlan' => $school->admission_parents_pick_plan,
+                // The standard text until the school writes its own, so there is always something to edit.
+                'nextSteps' => $school->admissionNextSteps(),
             ],
             'formUrl' => $school->url('online-admission'),
             'builderUrl' => route('school.admission.form'),
@@ -60,10 +63,13 @@ class AdmissionController extends Controller
     public function save(SaveAdmissionSettingsRequest $request): RedirectResponse
     {
         $privacyText = trim((string) $request->validated('privacy_text'));
+        $nextSteps = trim((string) $request->validated('next_steps'));
 
         app(CurrentSchool::class)->getOrFail()->update([
             'admission_privacy_text' => $privacyText === '' ? null : $privacyText,
             'admission_parents_pick_plan' => $request->boolean('parents_pick_plan'),
+            // Emptied, or left as the standard text: the standard text follows any later change to it.
+            'admission_next_steps' => in_array($nextSteps, ['', School::DEFAULT_ADMISSION_NEXT_STEPS], true) ? null : $nextSteps,
         ]);
 
         return back()->with('status', 'Your admission settings have been saved.');

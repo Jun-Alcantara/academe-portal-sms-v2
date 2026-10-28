@@ -17,4 +17,6 @@ export interface AdmissionYear {
 export interface AdmissionSettings {
     privacyText: string;
     parentsPickPlan: boolean;
+    /** What an approved family is told to do next; the standard text until the school changes it. */
+    nextSteps: string;
 }

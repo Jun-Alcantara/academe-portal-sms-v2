@@ -11,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * The email a guardian gets when an application is sent: proof the school
- * has it, and the reference number to quote.
+ * has it, the reference number to quote, and where to check on it.
  */
 class ApplicationReceived extends Mailable
 {
@@ -35,6 +35,7 @@ class ApplicationReceived extends Mailable
                 'studentName' => $this->application->studentName(),
                 'reference' => $this->application->reference,
                 'schoolYearName' => $this->application->schoolYear->name,
+                'statusUrl' => $this->application->school->url('online-admission/status'),
             ],
         );
     }
