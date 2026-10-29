@@ -85,13 +85,13 @@ class SubmitApplicationRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                if (RateLimiter::tooManyAttempts($this->sentKey(), self::SENT_PER_HOUR)) {
+                if ($this->countsAsSent() && RateLimiter::tooManyAttempts($this->sentKey(), self::SENT_PER_HOUR)) {
                     $validator->errors()->add(self::FORM_ERROR, self::TOO_MANY);
                 }
             },
             function (Validator $validator) {
                 if ($this->chosenYear() === null) {
-                    $validator->errors()->add(self::FORM_ERROR, self::CLOSED);
+                    $validator->errors()->add(self::FORM_ERROR, $this->closedMessage());
                 }
             },
             function (Validator $validator) {
@@ -130,27 +130,46 @@ class SubmitApplicationRequest extends FormRequest
                         continue;
                     }
 
-                    $token = self::tokenOf($this->answer($field->key));
+                    $problem = $this->fileProblem($field);
 
-                    if ($token === null) {
-                        if ($field->mustBeAnswered()) {
-                            $validator->errors()->add("answers.{$field->key}", "Attach the {$field->label}.");
-                        }
-
-                        continue;
-                    }
-
-                    $held = ApplicationDocument::query()->held()
-                        ->where('token', $token)
-                        ->where('field_key', $field->key)
-                        ->exists();
-
-                    if (! $held) {
-                        $validator->errors()->add("answers.{$field->key}", 'This file has expired. Attach it again.');
+                    if ($problem !== null) {
+                        $validator->errors()->add("answers.{$field->key}", $problem);
                     }
                 }
             },
         ];
+    }
+
+    /**
+     * What is wrong with the file answer to one question, if anything: a
+     * required file missing, or one no longer held for this form.
+     */
+    protected function fileProblem(AdmissionFormField $field): ?string
+    {
+        $token = self::tokenOf($this->answer($field->key));
+
+        if ($token === null) {
+            return $field->mustBeAnswered() ? "Attach the {$field->label}." : null;
+        }
+
+        $held = ApplicationDocument::query()->held()
+            ->where('token', $token)
+            ->where('field_key', $field->key)
+            ->exists();
+
+        return $held ? null : 'This file has expired. Attach it again.';
+    }
+
+    /** Whether this send counts towards the hourly limit on applications that go through. */
+    protected function countsAsSent(): bool
+    {
+        return true;
+    }
+
+    /** What the parent is told when the school year chosen cannot be applied to. */
+    protected function closedMessage(): string
+    {
+        return self::CLOSED;
     }
 
     /**
@@ -346,7 +365,7 @@ class SubmitApplicationRequest extends FormRequest
             : [];
     }
 
-    private function answerOfType(AdmissionFieldType $type): mixed
+    protected function answerOfType(AdmissionFieldType $type): mixed
     {
         $this->fields ??= app(AdmissionForm::class)->fields($this->school());
         $field = $this->fields->first(fn (AdmissionFormField $field) => $field->type === $type);
@@ -354,7 +373,7 @@ class SubmitApplicationRequest extends FormRequest
         return $field === null ? null : $this->answer($field->key);
     }
 
-    private function answer(string $key): mixed
+    protected function answer(string $key): mixed
     {
         return ((array) $this->input('answers', []))[$key] ?? null;
     }
@@ -379,7 +398,7 @@ class SubmitApplicationRequest extends FormRequest
         return 'admission-sent:'.$this->school()->id.'|'.$this->ip();
     }
 
-    private function school(): School
+    protected function school(): School
     {
         return app(CurrentSchool::class)->getOrFail();
     }

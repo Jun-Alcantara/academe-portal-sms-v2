@@ -5,6 +5,7 @@ namespace App\Admission;
 use App\Enums\AdmissionFieldType;
 use App\Enums\ApplicationStatus;
 use App\Http\Requests\Admission\SubmitApplicationRequest;
+use App\Http\Requests\Admission\UpdateApplicationRequest;
 use App\Models\AdmissionFormField;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
@@ -24,6 +25,9 @@ use Illuminate\Validation\ValidationException;
  * refused rather than slipping in.
  *
  * No account is made. That comes with approval.
+ *
+ * An application the school sent back for changes is sent again through
+ * resubmit(), which keeps its reference and replaces its answers.
  */
 class SubmitApplication
 {
@@ -97,6 +101,72 @@ class SubmitApplication
                 ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
             ]);
 
+            ApplicationDocument::query()
+                ->whereKey($documents->pluck('id'))
+                ->update(['application_id' => $application->id]);
+
+            return $application;
+        });
+    }
+
+    /**
+     * An application the school sent back, sent again with the family's
+     * changes: the same reference, its answers replaced, and Submitted again
+     * for staff to review.
+     *
+     * Checked again under a lock, like a first send: staff may have decided
+     * it, or the year closed, since the form was opened. The year must only
+     * be not closed, since the school asked for the change.
+     *
+     * @param  Collection<string, AdmissionFormField>  $fields  the fields shown for these answers
+     * @param  array<string, mixed>  $answers
+     * @param  array<string, int>  $keptDocuments  question key to the id of a file already sent with it, kept as it is
+     * @param  array<int, int>  $sizes
+     *
+     * @throws ValidationException when it can no longer be changed, or the choice is no longer offered
+     */
+    public function resubmit(School $school, Application $application, Collection $fields, array $answers, array $keptDocuments, ?int $paymentPlanId, bool $privacyAccepted = false, array $sizes = []): Application
+    {
+        return DB::transaction(function () use ($school, $application, $fields, $answers, $keptDocuments, $paymentPlanId, $privacyAccepted, $sizes) {
+            $application = Application::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
+            $year = $school->schoolYears()->whereKey($application->school_year_id)->lockForUpdate()->firstOrFail();
+
+            if ($application->status !== ApplicationStatus::NeedsChanges) {
+                throw ValidationException::withMessages([SubmitApplicationRequest::FORM_ERROR => UpdateApplicationRequest::NOT_OPEN]);
+            }
+
+            if (! $year->allowsChanges()) {
+                throw ValidationException::withMessages([SubmitApplicationRequest::FORM_ERROR => UpdateApplicationRequest::YEAR_CLOSED]);
+            }
+
+            $gradeLevelId = (int) $this->ofType($fields, $answers, AdmissionFieldType::GradeLevel);
+            $offered = $this->offer->gradeLevels($school, $year)[$gradeLevelId] ?? null;
+
+            if ($offered === null || ($school->admission_parents_pick_plan && ! in_array($paymentPlanId, $offered['planIds'], true))) {
+                throw ValidationException::withMessages([
+                    SubmitApplicationRequest::FORM_ERROR => 'That grade level or payment plan is no longer offered. Reload the page and choose again.',
+                ]);
+            }
+
+            $documents = $this->claimable($fields, $answers)
+                ->union($application->documents()->whereKey(array_values($keptDocuments))->get()
+                    ->filter(fn (ApplicationDocument $document) => ($keptDocuments[$document->field_key] ?? null) === $document->id)
+                    ->keyBy('field_key'));
+
+            $application->update([
+                'level_category_id' => $offered['level']->level_category_id,
+                'grade_level_id' => $gradeLevelId,
+                'payment_plan_id' => $school->admission_parents_pick_plan ? $paymentPlanId : null,
+                'sizes' => $school->admission_parents_pick_plan && $sizes !== [] ? $sizes : null,
+                'status' => ApplicationStatus::Submitted,
+                'student_category' => $this->ofType($fields, $answers, AdmissionFieldType::StudentCategory),
+                'answers' => $this->kept($fields, $answers, $documents),
+                'privacy_accepted_at' => $privacyAccepted && $school->admission_privacy_text !== null ? now() : $application->privacy_accepted_at,
+                'resubmitted_at' => now(),
+                ...collect(self::COPIED)->map(fn (string $key) => trim((string) ($answers[$key] ?? '')))->all(),
+            ]);
+
+            // Files replaced along the way stay with the application, unread: the answers point at the new ones.
             ApplicationDocument::query()
                 ->whereKey($documents->pluck('id'))
                 ->update(['application_id' => $application->id]);

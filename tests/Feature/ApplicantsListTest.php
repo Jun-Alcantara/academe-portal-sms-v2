@@ -155,7 +155,7 @@ class ApplicantsListTest extends TestCase
             ['Juan Santos' => 'Waiting for approval', 'Ana Santos' => 'Approved', 'Pia Santos' => 'Enrolled', 'Leo Santos' => 'Declined'],
             collect($page['applications'])->sortBy('id')->mapWithKeys(fn ($row) => [$row['studentName'] => $row['status']])->all(),
         );
-        $this->assertSame(['waiting', 'approved', 'enrolled', 'declined'], array_column($page['statuses'], 'value'));
+        $this->assertSame(['waiting', 'needs_changes', 'waiting_list', 'approved', 'enrolled', 'declined'], array_column($page['statuses'], 'value'));
 
         $names = fn (string $status) => collect($this->actingAs($admin)->get($school->url("applicants?status={$status}"))->inertiaProps('applications'))
             ->pluck('studentName')->all();

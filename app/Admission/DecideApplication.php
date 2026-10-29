@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Approving or declining an application. Each is decided once.
+ * Approving or declining an application, each decided once, and the two
+ * steps before a decision: sending it back for changes, and the waiting list.
  *
  * The application is locked and read again before anything is written, so
  * two staff clicking at the same moment cannot both decide it: the second
@@ -103,6 +104,51 @@ class DecideApplication
                 'decided_by' => $staff->id,
                 'decided_at' => now(),
                 'decline_reason' => trim($reason),
+            ]);
+
+            return $application;
+        });
+    }
+
+    /**
+     * Back to the family with a note saying what to fix. Not a decision:
+     * the family sends it again from the status page, and staff can still
+     * approve or decline it meanwhile.
+     *
+     * @throws ValidationException when it was already decided
+     */
+    public function sendBack(Application $application, User $staff, string $note): Application
+    {
+        return $this->leaveNote($application, $staff, ApplicationStatus::NeedsChanges, $note);
+    }
+
+    /**
+     * Onto the waiting list, for a grade level that is full for now. Not a
+     * decision either: staff approve from it when a seat opens.
+     *
+     * @throws ValidationException when it was already decided
+     */
+    public function waitlist(Application $application, User $staff, ?string $note): Application
+    {
+        return $this->leaveNote($application, $staff, ApplicationStatus::WaitingList, $note);
+    }
+
+    /**
+     * Only the latest note is kept: each one replaces the one before.
+     *
+     * @throws ValidationException when it was already decided
+     */
+    private function leaveNote(Application $application, User $staff, ApplicationStatus $status, ?string $note): Application
+    {
+        return DB::transaction(function () use ($application, $staff, $status, $note) {
+            $application = $this->undecided($application);
+            $note = trim((string) $note);
+
+            $application->update([
+                'status' => $status,
+                'staff_note' => $note === '' ? null : $note,
+                'staff_note_by' => $staff->id,
+                'staff_note_at' => now(),
             ]);
 
             return $application;

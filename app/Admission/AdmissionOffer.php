@@ -104,6 +104,18 @@ class AdmissionOffer
     }
 
     /**
+     * What the form draws for an application sent back for changes: only
+     * its own year, whether or not that year is still taking applications,
+     * since the school asked for the change. So the year cannot be switched.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forUpdate(School $school, SchoolYear $year): array
+    {
+        return [$this->yearForPage($school, $year, $school->admission_parents_pick_plan)];
+    }
+
+    /**
      * What a draft's preview draws: the years taking applications, or,
      * while none is, every year not closed, so there is still something to
      * look at.

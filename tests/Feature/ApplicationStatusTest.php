@@ -113,6 +113,7 @@ class ApplicationStatusTest extends TestCase
             'message' => "{$school->name} received the application and is reviewing it. Check back here for the result.",
             'noteTitle' => null,
             'note' => null,
+            'updateUrl' => null,
         ], $shown);
     }
 

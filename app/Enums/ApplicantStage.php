@@ -3,10 +3,10 @@
 namespace App\Enums;
 
 /**
- * Where an application stands as staff read it: its own decision, and,
+ * Where an application stands as staff read it: its own status, and,
  * once approved, whether its student has been enrolled for that year.
  *
- * Worked out, never stored. The application keeps only its decision
+ * Worked out, never stored. The application keeps only its status
  * (ApplicationStatus); Enrolled comes from the student's yearly record, so
  * cancelling an enrollment puts the application back to Approved by itself.
  * See Application::stage() and Application::scopeInStage().
@@ -14,6 +14,8 @@ namespace App\Enums;
 enum ApplicantStage: string
 {
     case Waiting = 'waiting';
+    case NeedsChanges = 'needs_changes';
+    case WaitingList = 'waiting_list';
     case Approved = 'approved';
     case Enrolled = 'enrolled';
     case Declined = 'declined';
@@ -25,6 +27,8 @@ enum ApplicantStage: string
     {
         return match ($this) {
             self::Waiting => 'Waiting for approval',
+            self::NeedsChanges => 'Needs changes',
+            self::WaitingList => 'Waiting list',
             self::Approved => 'Approved',
             self::Enrolled => 'Enrolled',
             self::Declined => 'Declined',
@@ -33,12 +37,14 @@ enum ApplicantStage: string
 
     /**
      * Which badge colour the stage is shown in: amber while something is
-     * still for staff to do, green once the student is in.
+     * still for staff to do, red while it waits on the family's changes,
+     * green once the student is in.
      */
     public function tone(): string
     {
         return match ($this) {
-            self::Waiting => 'warning',
+            self::Waiting, self::WaitingList => 'warning',
+            self::NeedsChanges => 'error',
             self::Approved => 'info',
             self::Enrolled => 'success',
             self::Declined => 'neutral',

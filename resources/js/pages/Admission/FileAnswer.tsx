@@ -75,7 +75,7 @@ export function FileAnswer({ field, value, error, documentsUrl, onChange }: Answ
 }
 
 function isAttached(value: Answer): value is Attached {
-    return typeof value === 'object' && value !== null && 'token' in value;
+    return typeof value === 'object' && value !== null && ('token' in value || 'document_id' in value);
 }
 
 function firstError(errors: Record<string, string | string[] | undefined>): string {

@@ -95,15 +95,31 @@ export interface AddressAnswer {
     street: string;
 }
 
-/** A document uploaded and held for this form. The server only reads the token. */
-export interface FileAnswer {
-    token: string;
-    name: string;
-    size: number;
-}
+/**
+ * A document attached on this form: one just uploaded and held, known by its
+ * token, or, on an application sent back for changes, one already sent with
+ * it, known by its document id. The server only reads the token or the id.
+ */
+export type FileAnswer =
+    | { token: string; name: string; size: number }
+    | { document_id: number; name: string; size: number };
 
 export type Answer = string | boolean | string[] | AddressAnswer | FileAnswer | null;
 export type Answers = Record<string, Answer>;
+
+/** What the form opens with when a family changes an application the school sent back. */
+export interface InitialAnswers {
+    answers: Answers;
+    sizes: Record<string, number>;
+    paymentPlanId: number | null;
+}
+
+/** The application being changed, and what the school asked for. */
+export interface UpdateOf {
+    reference: string;
+    note: string | null;
+    statusUrl: string;
+}
 
 /**
  * The same question the server asks in AdmissionForm::isShown. A rule that

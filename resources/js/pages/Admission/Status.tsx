@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { Alert } from '@/components/ui';
 import { SchoolMasthead } from '../School/SchoolMasthead';
 import { StatusLookup } from './StatusLookup';
 import { StatusResult, type ApplicationStatus } from './StatusResult';
@@ -8,6 +9,8 @@ interface Props {
     logoUrl: string;
     /** The application found, read fresh on every visit; null until one is found. */
     application: ApplicationStatus | null;
+    /** True straight after the family sent their changes. */
+    justUpdated: boolean;
     /** A made-up reference in this school's format, for the placeholder. */
     referenceExample: string;
     checkUrl: string;
@@ -20,6 +23,7 @@ export default function Status({
     schoolName,
     logoUrl,
     application,
+    justUpdated,
     referenceExample,
     checkUrl,
     forgetUrl,
@@ -31,6 +35,14 @@ export default function Status({
 
             <div className="mx-auto max-w-lg">
                 <SchoolMasthead schoolName={schoolName} logoUrl={logoUrl} tagline="Application status" />
+
+                {justUpdated && (
+                    <div className="mb-5">
+                        <Alert tone="success" title="Your changes were sent">
+                            The school will review the application again.
+                        </Alert>
+                    </div>
+                )}
 
                 {application ? (
                     <StatusResult application={application} forgetUrl={forgetUrl} />

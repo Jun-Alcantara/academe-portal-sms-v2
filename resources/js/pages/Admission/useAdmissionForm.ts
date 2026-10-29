@@ -5,6 +5,7 @@ import {
     type Answers,
     type FieldType,
     type FormGroup,
+    type InitialAnswers,
     type OpenYear,
 } from './types';
 
@@ -22,8 +23,10 @@ const CHANGES_PLAN: FieldType[] = ['school_year', 'level_category', 'grade_level
  * kept honest: a new school year clears the level and grade level picked
  * under the old one, and any of the three clears the sizes and the plan,
  * since another grade level sells other things at other prices.
+ *
+ * An application sent back for changes starts from its earlier answers.
  */
-export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
+export function useAdmissionForm(groups: FormGroup[], years: OpenYear[], initial: InitialAnswers | null = null) {
     const form = useForm<{
         answers: Answers;
         /** By fee item id: the size picked, such as which uniform. */
@@ -31,9 +34,9 @@ export function useAdmissionForm(groups: FormGroup[], years: OpenYear[]) {
         payment_plan_id: number | null;
         privacy_accepted: boolean;
     }>({
-        answers: initialAnswers(groups, years),
-        sizes: {},
-        payment_plan_id: null,
+        answers: initial?.answers ?? initialAnswers(groups, years),
+        sizes: initial?.sizes ?? {},
+        payment_plan_id: initial?.paymentPlanId ?? null,
         privacy_accepted: false,
     });
 

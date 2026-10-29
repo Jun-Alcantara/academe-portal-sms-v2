@@ -7,7 +7,8 @@ import { FormGroupCard } from './FormGroupCard';
 import { PlanChoice } from './PlanChoice';
 import { PrivacyConsent } from './PrivacyConsent';
 import { SizeChoice } from './SizeChoice';
-import type { FormGroup, OpenYear } from './types';
+import type { FormGroup, InitialAnswers, OpenYear, UpdateOf } from './types';
+import { UpdateBanner } from './UpdateBanner';
 import { useAdmissionForm } from './useAdmissionForm';
 import { useChoices } from './useChoices';
 
@@ -25,6 +26,10 @@ interface Props {
     placesUrl: string;
     /** Null on a draft's preview, which takes no documents. */
     documentsUrl: string | null;
+    /** Set when a family is changing an application the school sent back. */
+    update?: UpdateOf;
+    /** The earlier answers such a change starts from. */
+    initial?: InitialAnswers;
 }
 
 /**
@@ -37,7 +42,7 @@ interface Props {
  */
 export default function Form(props: Props) {
     const { groups, years, parentsPickPlan } = props;
-    const { form, answer } = useAdmissionForm(groups, years);
+    const { form, answer } = useAdmissionForm(groups, years, props.initial);
     const asked = new Set(groups.flatMap((group) => group.fields.map((field) => field.key)));
     const choices = useChoices(groups, years, form.data.answers, props.studentCategories);
 
@@ -72,6 +77,8 @@ export default function Form(props: Props) {
                         </Alert>
                     </div>
                 )}
+
+                {props.update && <UpdateBanner update={props.update} />}
 
                 {years.length === 0 ? (
                     <Alert tone="info" title="Admission is closed">
@@ -149,7 +156,7 @@ export default function Form(props: Props) {
                                     (Boolean(props.privacyText) && !form.data.privacy_accepted)
                                 }
                             >
-                                Send application
+                                {props.update ? 'Send changes' : 'Send application'}
                             </Button>
                         </div>
                     </form>

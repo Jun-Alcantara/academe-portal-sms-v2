@@ -10,6 +10,7 @@ import type {
     ApprovedStudent,
     Decision,
     Lookalike,
+    StaffNote,
 } from './types';
 
 interface ShowProps {
@@ -18,9 +19,12 @@ interface ShowProps {
     decision: Decision | null;
     lookalikes: Lookalike[];
     student: ApprovedStudent | null;
+    staffNote: StaffNote | null;
     can: { decide: boolean; editNumber: boolean };
     approveUrl: string;
     declineUrl: string;
+    sendBackUrl: string;
+    waitlistUrl: string;
     listUrl: string;
     logoutUrl: string;
 }
@@ -49,6 +53,7 @@ export default function Show(props: ShowProps) {
             </div>
             <p className="text-muted-foreground mt-1 text-sm tabular-nums">
                 {application.reference} &middot; Sent {application.submittedOn}
+                {application.resubmittedOn && <> &middot; Changed by the family {application.resubmittedOn}</>}
             </p>
 
             {props.lookalikes.length > 0 && (
@@ -77,9 +82,14 @@ export default function Show(props: ShowProps) {
                     <DecisionCard
                         studentName={application.studentName}
                         decision={decision}
+                        staffNote={props.staffNote}
                         canDecide={props.can.decide}
-                        approveUrl={props.approveUrl}
-                        declineUrl={props.declineUrl}
+                        urls={{
+                            approve: props.approveUrl,
+                            decline: props.declineUrl,
+                            sendBack: props.sendBackUrl,
+                            waitlist: props.waitlistUrl,
+                        }}
                     />
 
                     {student && (
