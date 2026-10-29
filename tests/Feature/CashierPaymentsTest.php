@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DiscountKind;
 use App\Enums\SchoolYearStatus;
 use App\Enums\StudentStatus;
 use App\Mail\PaymentRecorded;
 use App\Mail\PaymentVoided;
+use App\Models\DiscountType;
 use App\Models\Payment;
 use App\Models\PaymentCategory;
 use App\Models\SchoolYear;
@@ -320,5 +322,62 @@ class CashierPaymentsTest extends TestCase
         $this->assertSame(1_700_00, $mine['totals']['overall']);
 
         $this->actingAs($this->staffWith($this->school, 'Teacher'))->get($this->school->url('payments'))->assertRedirect($this->school->url());
+    }
+
+    public function test_a_discount_cannot_change_a_fee_already_paid_towards_until_the_payment_is_voided(): void
+    {
+        $scholar = $this->discountType('Scholar', DiscountKind::Percentage, 5000, ['Tuition']);
+        $booksOff = $this->discountType('Books discount', DiscountKind::Fixed, 500_00, ['Books']);
+        $this->school->forceFill(['allows_multiple_discounts' => true])->save();
+        $officer = $this->enrollerWithDiscounts();
+        $give = fn (DiscountType $type) => $this->actingAs($officer)->post(
+            $this->school->url("students/{$this->juan->id}/years/{$this->record->id}/discounts"),
+            ['discount_type_id' => $type->id],
+        );
+
+        $this->pay(['Tuition · Q1' => 1_000_00])->assertSessionHasNoErrors();
+
+        $give($scholar)->assertSessionHasErrors([
+            'fees' => 'Tuition has already been paid towards, so a discount cannot change it now. Void that payment first if the discount must change.',
+        ]);
+        $this->assertSame(0, $this->within($this->school, fn () => $this->record->activeDiscounts()->count()));
+        $this->assertSame(20_000_00, $this->owed($this->record)['Tuition']);
+
+        // Books has nothing paid on it, so its discount still works.
+        $give($booksOff)->assertSessionHasNoErrors();
+        $this->assertSame(2_500_00, $this->owed($this->record)['Books']);
+
+        $this->actingAs($this->admin($this->school))
+            ->post($this->school->url("payments/{$this->lastPayment()->id}/void"), ['reason' => 'Scholarship came through first.']);
+        $give($scholar)->assertSessionHasNoErrors();
+        $this->assertSame(10_000_00, $this->owed($this->record)['Tuition']);
+    }
+
+    public function test_removing_a_discount_type_leaves_it_on_students_who_have_paid_on_what_it_lowers(): void
+    {
+        $scholar = $this->discountType('Scholar', DiscountKind::Percentage, 5000, ['Tuition']);
+        [$pedro, $pedroYear] = $this->approvedStudent('Pedro', email: 'pedro.parent@example.com');
+        $this->enroll($this->registrar, $pedro, $pedroYear)->assertSessionHasNoErrors();
+        $officer = $this->enrollerWithDiscounts();
+
+        foreach ([[$this->juan, $this->record], [$pedro, $pedroYear]] as [$student, $year]) {
+            $this->actingAs($officer)
+                ->post($this->school->url("students/{$student->id}/years/{$year->id}/discounts"), ['discount_type_id' => $scholar->id])
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->pay(['Tuition · Q1' => 2_500_00])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin($this->school))
+            ->post($this->school->url('fees/discounts'), ['discounts' => []])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(10_000_00, $this->owed($this->record)['Tuition']);
+        $this->assertSame(1, $this->within($this->school, fn () => $this->record->activeDiscounts()->count()));
+        $this->assertSame(20_000_00, $this->owed($pedroYear)['Tuition']);
+        $this->assertSame(0, $this->within($this->school, fn () => $pedroYear->activeDiscounts()->count()));
+
+        $this->assertNotNull($scholar->fresh()->hidden_at);
+        $this->assertSame(0, $this->within($this->school, fn () => $this->school->discountTypes()->count()));
     }
 }

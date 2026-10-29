@@ -147,9 +147,8 @@ class StudentYear extends Model
     }
 
     /**
-     * Whether anything has been paid towards this year. Nothing records
-     * payments yet, so this is false today; the rules that ask it are
-     * already asking the right question for when payments arrive.
+     * Whether anything has been paid towards this year: a payment that has
+     * not been voided, as the installments carry what payments put on them.
      */
     public function hasPayments(): bool
     {

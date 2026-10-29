@@ -6,6 +6,7 @@ use App\Enums\SchoolYearStatus;
 use App\Enums\StudentStatus;
 use App\Models\DiscountType;
 use App\Models\School;
+use App\Models\StudentChargeDiscount;
 use App\Models\StudentDiscount;
 use App\Models\StudentYear;
 use App\Models\User;
@@ -87,11 +88,15 @@ class StudentDiscounts
      * removed discount type is removed from everyone). The others each
      * student holds are worked out again.
      *
-     * Only years still open: a closed year's bills stay as they ended.
+     * Only years still open: a closed year's bills stay as they ended. And
+     * not from a student who has already paid on a fee the discount lowers:
+     * taking it away would change what was paid, so they keep it as it is
+     * (SV-042).
      *
      * @param  list<int>  $typeIds
+     * @return list<int> the types still held by such a student, which the school must hide rather than delete
      */
-    public function withdraw(array $typeIds, ?User $staff): void
+    public function withdraw(array $typeIds, ?User $staff): array
     {
         $holders = StudentDiscount::query()
             ->whereIn('discount_type_id', $typeIds)
@@ -100,13 +105,24 @@ class StudentDiscounts
             ->with('studentYear')
             ->get();
 
-        foreach ($holders->groupBy('student_year_id') as $discounts) {
+        $paidTowards = StudentChargeDiscount::query()
+            ->whereIn('student_discount_id', $holders->modelKeys())
+            ->where('amount_centavos', '>', 0)
+            ->whereHas('charge.installments', fn ($query) => $query->where('paid_centavos', '>', 0))
+            ->pluck('student_discount_id')
+            ->all();
+
+        [$staying, $leaving] = $holders->partition(fn (StudentDiscount $discount) => in_array($discount->id, $paidTowards, true));
+
+        foreach ($leaving->groupBy('student_year_id') as $discounts) {
             StudentDiscount::query()
                 ->whereKey($discounts->modelKeys())
                 ->update(['removed_by' => $staff?->id, 'removed_at' => now()]);
 
             $this->fees->workOut($discounts->first()->studentYear);
         }
+
+        return $staying->pluck('discount_type_id')->unique()->values()->all();
     }
 
     /** Said when a school that allows one discount per student is asked for a second. */

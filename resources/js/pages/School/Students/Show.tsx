@@ -1,6 +1,9 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Alert, Breadcrumb, Card, Tabs } from '@/components/ui';
+import { useState } from 'react';
+import { Alert, Breadcrumb, Card, Tabs, openOverlay } from '@/components/ui';
 import type { AnswerGroup } from '../Applicants/types';
+import type { PaymentRow } from '../Payments/types';
+import { VOID_PAYMENT_MODAL, VoidPaymentModal } from '../Payments/VoidPaymentModal';
 import { SchoolShell } from '../SchoolShell';
 import { DetailsCard } from './DetailsCard';
 import { DocumentsTab, type StudentDocument } from './DocumentsTab';
@@ -19,6 +22,10 @@ interface ShowProps {
     documents: StudentDocument[];
     /** Newest school year first. */
     years: YearRecord[];
+    /** Every payment recorded for the student, newest first, voided ones included. */
+    payments: PaymentRow[];
+    /** The cashier's screen for this student, for someone who can record payments. */
+    recordPaymentUrl: string | null;
     can: { giveDiscounts: boolean; openDocuments: boolean };
     listUrl: string;
     logoutUrl: string;
@@ -38,6 +45,12 @@ export default function Show(props: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const refusals = PAGE_ERRORS.map((key) => errors[key]).filter(Boolean);
     const current = props.years[0] ?? null;
+    const [voiding, setVoiding] = useState<PaymentRow | null>(null);
+
+    const startVoid = (payment: PaymentRow) => {
+        setVoiding(payment);
+        openOverlay(VOID_PAYMENT_MODAL);
+    };
 
     return (
         <SchoolShell logoutUrl={props.logoutUrl}>
@@ -89,6 +102,9 @@ export default function Show(props: ShowProps) {
                                         <FeesTab
                                             years={props.years}
                                             canGiveDiscounts={props.can.giveDiscounts}
+                                            payments={props.payments}
+                                            recordPaymentUrl={props.recordPaymentUrl}
+                                            onVoid={startVoid}
                                         />
                                     ),
                                 },
@@ -111,6 +127,8 @@ export default function Show(props: ShowProps) {
                     <HistoryCard years={props.years} />
                 </div>
             </div>
+
+            <VoidPaymentModal payment={voiding} />
         </SchoolShell>
     );
 }

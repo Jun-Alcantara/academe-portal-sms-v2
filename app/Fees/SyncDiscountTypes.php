@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  * same rule as removing a role. Students in a year still open have it
  * removed, by whoever saved, and their other discounts worked out again;
  * a closed year's bills keep it, under the name it had.
+ *
+ * A student who has already paid on a fee the discount lowers keeps it
+ * (SV-042), so a type such a student holds is hidden instead of deleted.
  */
 class SyncDiscountTypes
 {
@@ -59,9 +62,11 @@ class SyncDiscountTypes
 
             $removed = $school->discountTypes()->whereNotIn('id', $kept)->pluck('id')->all();
 
-            $this->students->withdraw($removed, $staff);
+            $stillHeld = $this->students->withdraw($removed, $staff);
 
-            $school->discountTypes()->whereKey($removed)->delete();
+            // Kept by a student who has paid on what it lowers: no longer offered, still worked out for them.
+            $school->discountTypes()->whereKey($stillHeld)->update(['hidden_at' => now()]);
+            $school->discountTypes()->whereKey(array_diff($removed, $stillHeld))->delete();
         });
     }
 }

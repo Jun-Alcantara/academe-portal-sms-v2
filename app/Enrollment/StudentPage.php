@@ -93,8 +93,7 @@ class StudentPage
 
     /**
      * Worked out from what is owed and what has been paid, never set by
-     * hand. Nothing records payments yet, so every student reads Unpaid
-     * until they have something to pay towards.
+     * hand: the installments carry what the cashier's payments put on them.
      *
      * @param  Collection<int, StudentCharge>  $charges
      */
@@ -134,10 +133,11 @@ class StudentPage
 
     /**
      * The installments of every charge gathered into the payments a family
-     * makes: everything due at enrollment, then each of the plan's payments.
+     * makes: everything due at enrollment, then each of the plan's payments,
+     * with what has been paid on each and whether it is overdue.
      *
      * @param  Collection<int, StudentCharge>  $charges
-     * @return list<array{key: int, name: string, dueOn: string, amount: int}>
+     * @return list<array{key: int, name: string, dueOn: string, amount: int, paid: int, overdue: bool}>
      */
     private function payments(Collection $charges): array
     {
@@ -148,11 +148,16 @@ class StudentPage
                 /* @var StudentInstallment $first */
                 $first = $installments->first();
 
+                $amount = $installments->sum('amount_centavos');
+                $paid = $installments->sum('paid_centavos');
+
                 return [
                     'key' => $position,
                     'name' => $first->name,
                     'dueOn' => $first->due_on->format('M j, Y'),
-                    'amount' => $installments->sum('amount_centavos'),
+                    'amount' => $amount,
+                    'paid' => $paid,
+                    'overdue' => $paid < $amount && $first->due_on->lt(today()),
                 ];
             })
             ->values()

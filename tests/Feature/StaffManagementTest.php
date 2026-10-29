@@ -391,14 +391,15 @@ class StaffManagementTest extends TestCase
                 'dashboard', 'school_years', 'grade_levels', 'sections',
                 'fees.items', 'fees.plans', 'fees.schedule', 'fees.discounts',
                 'applicants', 'admission.settings', 'students',
+                'payments.collect', 'payments',
                 'staff', 'roles',
-                'settings.payment',
+                'settings.payment', 'settings.payment_categories',
             ],
             $keys($this->admin),
         );
-        $this->assertSame(['dashboard'], $keys($this->person($this->school, ['Cashier'])));
+        $this->assertSame(['dashboard', 'payments.collect', 'payments'], $keys($this->person($this->school, ['Cashier'])));
         $this->assertSame(['dashboard', 'grade_levels', 'sections', 'applicants', 'students'], $keys($this->person($this->school, ['Registrar'])));
-        $this->assertSame(['dashboard', 'staff'], $keys($this->hr()));
+        $this->assertSame(['dashboard', 'payments.collect', 'staff'], $keys($this->hr()));
     }
 
     public function test_demoting_yourself_out_of_manage_staff_lands_on_the_dashboard(): void
