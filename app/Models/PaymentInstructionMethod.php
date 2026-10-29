@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Enums\PaymentMethodCategory;
 use App\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -16,17 +16,19 @@ use Illuminate\Support\Facades\Storage;
  * Only exists while the school uses its own payment instructions. Not the
  * cashier's list of how money arrived at the counter, which is separate.
  */
-#[Fillable(['school_id', 'name', 'category', 'account_number', 'account_name', 'qr_path', 'position'])]
+#[Fillable(['school_id', 'name', 'payment_category_id', 'account_number', 'account_name', 'qr_path', 'position'])]
 class PaymentInstructionMethod extends Model
 {
     use BelongsToSchool, HasFactory;
 
     /**
-     * @return array<string, string>
+     * Which of the school's payment categories it is, if the school said.
+     *
+     * @return BelongsTo<PaymentCategory, $this>
      */
-    protected function casts(): array
+    public function category(): BelongsTo
     {
-        return ['category' => PaymentMethodCategory::class];
+        return $this->belongsTo(PaymentCategory::class, 'payment_category_id');
     }
 
     /** Where the QR code can be seen, or null when there is none. */

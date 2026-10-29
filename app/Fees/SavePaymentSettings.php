@@ -34,7 +34,7 @@ class SavePaymentSettings
     private const QR_FOLDER = 'payment-qr-codes';
 
     /**
-     * @param  list<array{id?: int|null, name: string, category?: string|null, account_number: string, account_name: string, qr?: UploadedFile|null, remove_qr?: bool|null}>  $methods
+     * @param  list<array{id?: int|null, name: string, category?: int|string|null, account_number: string, account_name: string, qr?: UploadedFile|null, remove_qr?: bool|null}>  $methods
      * @param  list<string>  $recipients
      */
     public function save(School $school, PaymentMode $mode, ?string $instructions, array $methods, array $recipients): void
@@ -121,7 +121,7 @@ class SavePaymentSettings
 
             $method->fill([
                 'name' => trim($input['name']),
-                'category' => $input['category'] ?? null,
+                'payment_category_id' => empty($input['category']) ? null : (int) $input['category'],
                 'account_number' => trim($input['account_number']),
                 'account_name' => trim($input['account_name']),
                 'qr_path' => $qrPath,

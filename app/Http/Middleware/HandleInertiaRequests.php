@@ -124,6 +124,7 @@ class HandleInertiaRequests extends Middleware
             'staff' => $user->can(Permission::ManageStaff->value),
             'roles' => $user->can('manage-roles'),
             'settings.payment' => $user->can(Permission::ManagePaymentSettings->value),
+            'settings.payment_categories' => $user->can(Permission::ManagePaymentSettings->value),
         ];
 
         return collect($items)

@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\School;
 
-use App\Enums\PaymentMethodCategory;
 use App\Enums\PaymentMode;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
@@ -42,7 +42,7 @@ class SavePaymentSettingsRequest extends FormRequest
             'methods' => [$only, 'required', 'array', 'min:1', 'max:20'],
             'methods.*.id' => [$only, 'nullable', 'integer'],
             'methods.*.name' => [$only, 'required', 'string', 'max:255'],
-            'methods.*.category' => [$only, 'nullable', Rule::enum(PaymentMethodCategory::class)],
+            'methods.*.category' => [$only, 'nullable', 'integer', Rule::in($this->categoryIds())],
             'methods.*.account_number' => [$only, 'required', 'string', 'max:255'],
             'methods.*.account_name' => [$only, 'required', 'string', 'max:255'],
             'methods.*.qr' => [$only, 'nullable', 'file', 'mimes:png,jpg,jpeg', 'max:3072'],
@@ -100,6 +100,24 @@ class SavePaymentSettingsRequest extends FormRequest
         $typed = explode(',', (string) $this->input('recipients', ''));
 
         return array_values(array_unique(array_filter(array_map('trim', $typed), fn (string $email) => $email !== '')));
+    }
+
+    /**
+     * The categories a method may be given: the school's own on offer, and
+     * a removed one a saved method already has.
+     *
+     * @return list<int>
+     */
+    private function categoryIds(): array
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+
+        return $school->paymentCategories()
+            ->where(fn ($query) => $query
+                ->whereNull('hidden_at')
+                ->orWhereIn('id', $school->paymentInstructionMethods()->whereNotNull('payment_category_id')->select('payment_category_id')))
+            ->pluck('id')
+            ->all();
     }
 
     /**

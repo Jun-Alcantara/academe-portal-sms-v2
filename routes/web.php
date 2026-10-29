@@ -28,6 +28,7 @@ use App\Http\Controllers\School\GettingStartedController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
+use App\Http\Controllers\School\Payments\PaymentCategoryController;
 use App\Http\Controllers\School\PaymentSettingsController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
@@ -391,6 +392,15 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                 ->group(function () {
                     Route::get('/', [PaymentSettingsController::class, 'index']);
                     Route::post('/', [PaymentSettingsController::class, 'save'])->name('.save');
+                });
+
+            // How money reaches the school, which the cashier and the payment methods pick from (SV-042).
+            Route::middleware('can:'.Permission::ManagePaymentSettings->value)
+                ->prefix('settings/payment-categories')
+                ->name('settings.payment_categories')
+                ->group(function () {
+                    Route::get('/', [PaymentCategoryController::class, 'index']);
+                    Route::post('/', [PaymentCategoryController::class, 'save'])->name('.save');
                 });
 
             /*

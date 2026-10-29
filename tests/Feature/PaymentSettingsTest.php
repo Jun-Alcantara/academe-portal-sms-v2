@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Enums\PaymentMethodCategory;
 use App\Enums\PaymentMode;
 use App\Enums\SchoolStatus;
 use App\Enums\SetupStep;
+use App\Models\PaymentCategory;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,7 +55,7 @@ class PaymentSettingsTest extends TestCase
             'methods' => [[
                 'id' => null,
                 'name' => 'BDO',
-                'category' => PaymentMethodCategory::BankTransfer->value,
+                'category' => null,
                 'account_number' => '001234567890',
                 'account_name' => 'Mabini National High School',
                 'qr' => UploadedFile::fake()->image('qr.png', 300, 300),
@@ -64,12 +64,36 @@ class PaymentSettingsTest extends TestCase
         ];
     }
 
+    private function category(School $school, string $name): PaymentCategory
+    {
+        return $this->within($school, fn () => $school->paymentCategories()->where('name', $name)->sole());
+    }
+
+    public function test_a_method_picks_from_the_schools_own_categories(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->within($school, fn () => $this->category($school, 'Maya')->update(['hidden_at' => now()]));
+        $other = School::factory()->create(['subdomain' => 'other']);
+        $payload = $this->ownInstructions();
+
+        $options = $this->actingAs($admin)->get($school->url('settings/payment'))->inertiaProps('categories');
+        $this->assertSame(['Cash', 'Check', 'Bank Transfer', 'GCash', 'Maribank'], array_column($options, 'label'));
+
+        foreach ([$this->category($school, 'Maya'), $this->category($other, 'GCash')] as $refused) {
+            $payload['methods'][0]['category'] = (string) $refused->id;
+            $this->post($school->url('settings/payment'), $payload)->assertSessionHasErrors('methods.0.category');
+        }
+    }
+
     public function test_the_school_can_save_its_own_payment_instructions(): void
     {
         [$school, $admin] = $this->openSchool();
+        $bankTransfer = $this->category($school, 'Bank Transfer');
+        $payload = $this->ownInstructions();
+        $payload['methods'][0]['category'] = (string) $bankTransfer->id;
 
         $this->actingAs($admin)
-            ->post($school->url('settings/payment'), $this->ownInstructions())
+            ->post($school->url('settings/payment'), $payload)
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -79,7 +103,7 @@ class PaymentSettingsTest extends TestCase
         $this->assertSame(PaymentMode::Instructions, $school->payment_mode);
         $this->assertSame(['cashier@school.test', 'registrar@school.test'], $school->payment_notification_emails);
         $this->assertSame('BDO', $method->name);
-        $this->assertSame(PaymentMethodCategory::BankTransfer, $method->category);
+        $this->assertTrue($bankTransfer->is($method->category));
         Storage::disk('public')->assertExists($method->qr_path);
     }
 
@@ -192,7 +216,7 @@ class PaymentSettingsTest extends TestCase
         [$school, $admin] = $this->openSchool();
         $payload = $this->ownInstructions();
         $payload['methods'][] = [
-            'id' => null, 'name' => 'GCash', 'category' => 'e_wallet', 'account_number' => '0917', 'account_name' => 'Juan',
+            'id' => null, 'name' => 'GCash', 'category' => null, 'account_number' => '0917', 'account_name' => 'Juan',
             'qr' => UploadedFile::fake()->image('gcash.png'),
         ];
         $this->actingAs($admin)->post($school->url('settings/payment'), $payload);
