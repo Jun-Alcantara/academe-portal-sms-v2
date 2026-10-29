@@ -42,8 +42,14 @@ export default function Record(props: RecordProps) {
         amount: null,
     });
 
-    // Once a payment is saved the items come back changed: start the next one afresh.
-    useEffect(() => setLines(fillOldestFirst(props.items, 0)), [props.items]);
+    /*
+     * Once a payment is saved the items come back changed: start the next
+     * one afresh. Keyed on what is owed rather than the list itself, so a
+     * refused save, which sends the same items back, keeps the cashier's split.
+     */
+    const owing = props.items.map((item) => `${item.id}:${item.left}`).join(',');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => setLines(fillOldestFirst(props.items, 0)), [owing]);
 
     const ticked = lines.filter((line) => line.ticked && line.amount > 0);
     const allocated = ticked.reduce((sum, line) => sum + line.amount, 0);
