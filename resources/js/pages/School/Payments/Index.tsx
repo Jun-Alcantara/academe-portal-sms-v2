@@ -58,13 +58,21 @@ export default function Index({ filters, payments, totals, recorders, listUrl, l
                 Every payment recorded in the dates you pick, with what came in for each category.
             </p>
 
-            <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="mt-6 space-y-6">
+                <div className="max-w-md">
+                    <CollectionTotals totals={totals} />
+                </div>
+
                 <Table
                     toolbar={
                         <FilterBar>
-                            <DateInput aria-label="From" value={filters.from} onChange={(event) => visit({ from: event.target.value })} />
+                            <div className="w-44">
+                                <DateInput aria-label="From" value={filters.from} onChange={(event) => visit({ from: event.target.value })} />
+                            </div>
                             <span className="text-muted-foreground text-sm">to</span>
-                            <DateInput aria-label="To" value={filters.to} onChange={(event) => visit({ to: event.target.value })} />
+                            <div className="w-44">
+                                <DateInput aria-label="To" value={filters.to} onChange={(event) => visit({ to: event.target.value })} />
+                            </div>
                             <div className="w-48">
                                 <Select
                                     aria-label="Recorded by"
@@ -80,10 +88,6 @@ export default function Index({ filters, payments, totals, recorders, listUrl, l
                     rowKey={(row) => String(row.id)}
                     empty="No payments in these dates."
                 />
-
-                <div className="order-first xl:order-none">
-                    <CollectionTotals totals={totals} />
-                </div>
             </div>
 
             <VoidPaymentModal payment={voiding} />

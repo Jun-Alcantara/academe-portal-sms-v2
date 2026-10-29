@@ -78,7 +78,8 @@ export default function PaymentCategories({ categories, saveUrl, logoutUrl }: Pa
                 )}
 
                 <Card>
-                    <div className="flex items-center justify-between gap-3 px-2 py-2">
+                    {/* Indented to sit with the names below, past the drag handles. */}
+                    <div className="flex items-center justify-between gap-3 py-2 ps-12 pe-2">
                         <span className="text-foreground text-sm font-medium">Cash</span>
                         <Badge>Built in</Badge>
                     </div>
