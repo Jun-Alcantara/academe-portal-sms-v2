@@ -2,8 +2,8 @@ import { router, usePage } from '@inertiajs/react';
 import { Alert, Badge, Button, Card, Modal } from '@/components/ui';
 import { DECLINE_MODAL, DeclineModal } from './DeclineModal';
 import { NoteModal } from './NoteModal';
-import { StaffNoteSummary } from './StaffNoteSummary';
-import type { Decision, StaffNote } from './types';
+import { NextStepLine } from './NextStepLine';
+import type { ApplicantAction, Decision, NextStep } from './types';
 
 const APPROVE_MODAL = 'approve-application';
 const SEND_BACK_MODAL = 'send-back-application';
@@ -12,31 +12,29 @@ const WAITLIST_MODAL = 'waitlist-application';
 interface DecisionCardProps {
     studentName: string;
     decision: Decision | null;
-    staffNote: StaffNote | null;
-    canDecide: boolean;
+    nextStep: NextStep | null;
+    actions: ApplicantAction[];
     urls: { approve: string; decline: string; sendBack: string; waitlist: string };
 }
 
 /**
- * Approving or declining, or, once that is done, who did it, when and why.
- * Before deciding, staff can also send the application back to the family
- * for changes, or put it on the waiting list; neither is a decision.
+ * What happens next with the application, and the buttons to do it. Once
+ * decided, who decided, when and why.
  *
- * Decided once. A family that was declined applies again; an approval
- * made by mistake is undone at enrollment.
+ * Says first whose move it is. While it waits on staff, Approve is the one
+ * button that stands out; while it waits on the family, none does. Only the
+ * actions that make sense from where it stands are offered.
  */
-export function DecisionCard({ studentName, decision, staffNote, canDecide, urls }: DecisionCardProps) {
+export function DecisionCard({ studentName, decision, nextStep, actions, urls }: DecisionCardProps) {
     const refusal = usePage().props.errors.decision;
+    const can = (action: ApplicantAction) => actions.includes(action);
 
     if (decision !== null) {
         return <Decided decision={decision} />;
     }
 
     return (
-        <Card
-            title="Decision"
-            description="Approving makes them a student of your school, with a student number, and invites the guardian to their own account. The guardian is emailed whatever you choose."
-        >
+        <Card title="Decision">
             {refusal && (
                 <div className="mb-4">
                     <Alert tone="error" title="Not saved">
@@ -45,22 +43,33 @@ export function DecisionCard({ studentName, decision, staffNote, canDecide, urls
                 </div>
             )}
 
-            {staffNote && <StaffNoteSummary note={staffNote} />}
+            {nextStep && <NextStepLine step={nextStep} />}
 
-            {canDecide && (
-                <div className="flex flex-wrap gap-2">
-                    <Button data-hs-overlay={`#${APPROVE_MODAL}`}>Approve</Button>
+            <div className="flex flex-wrap gap-2">
+                {can('approve') && (
+                    <Button
+                        variant={nextStep?.waitingOn === 'family' ? 'secondary' : 'primary'}
+                        data-hs-overlay={`#${APPROVE_MODAL}`}
+                    >
+                        Approve
+                    </Button>
+                )}
+                {can('send_back') && (
                     <Button variant="secondary" data-hs-overlay={`#${SEND_BACK_MODAL}`}>
                         Send back for changes
                     </Button>
+                )}
+                {can('waitlist') && (
                     <Button variant="secondary" data-hs-overlay={`#${WAITLIST_MODAL}`}>
                         Waiting list
                     </Button>
+                )}
+                {can('decline') && (
                     <Button variant="ghost-destructive" data-hs-overlay={`#${DECLINE_MODAL}`}>
                         Decline
                     </Button>
-                </div>
-            )}
+                )}
+            </div>
 
             <Modal
                 id={APPROVE_MODAL}
@@ -84,7 +93,7 @@ export function DecisionCard({ studentName, decision, staffNote, canDecide, urls
             <NoteModal
                 id={SEND_BACK_MODAL}
                 title={`Send ${studentName}'s application back?`}
-                description="The guardian is emailed your note and can change the application from the status page. It comes back here as Waiting for approval once they send it."
+                description="The guardian is emailed your note and can change the application from the status page. It comes back to you once they send their changes."
                 required
                 submitLabel="Send back"
                 submitUrl={urls.sendBack}

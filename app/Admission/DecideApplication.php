@@ -2,6 +2,7 @@
 
 namespace App\Admission;
 
+use App\Enums\ApplicationEventKind;
 use App\Enums\ApplicationStatus;
 use App\Enums\StudentStatus;
 use App\Models\Application;
@@ -87,6 +88,8 @@ class DecideApplication
                 'decided_at' => now(),
             ]);
 
+            $application->record(ApplicationEventKind::Approved, $staff);
+
             return ['student' => $student, 'guardian' => $guardian, 'inviteToken' => $token];
         });
     }
@@ -105,6 +108,8 @@ class DecideApplication
                 'decided_at' => now(),
                 'decline_reason' => trim($reason),
             ]);
+
+            $application->record(ApplicationEventKind::Declined, $staff, $application->decline_reason);
 
             return $application;
         });
@@ -150,6 +155,12 @@ class DecideApplication
                 'staff_note_by' => $staff->id,
                 'staff_note_at' => now(),
             ]);
+
+            $application->record(
+                $status === ApplicationStatus::NeedsChanges ? ApplicationEventKind::SentBack : ApplicationEventKind::Waitlisted,
+                $staff,
+                $application->staff_note,
+            );
 
             return $application;
         });

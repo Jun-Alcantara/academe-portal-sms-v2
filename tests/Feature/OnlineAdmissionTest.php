@@ -337,9 +337,11 @@ class OnlineAdmissionTest extends TestCase
         $application = $this->within($school, fn () => Application::sole());
         $this->assertSame([$small->fee_item_id => $medium->id], $application->sizes);
 
-        $this->actingAs($this->admin($school))
+        // Shown with what the family applied for.
+        $applyingFor = collect($this->actingAs($this->admin($school))
             ->get($school->url("applicants/{$application->id}"))
-            ->assertInertia(fn ($page) => $page->where('application.sizes', [['item' => 'Uniform', 'size' => 'Medium']]));
+            ->inertiaProps('groups'))->firstWhere('key', 'system');
+        $this->assertSame('Medium', collect($applyingFor['answers'])->firstWhere('label', 'Uniform')['value']);
     }
 
     public function test_a_thing_with_only_one_size_is_not_asked_and_takes_that_size(): void
