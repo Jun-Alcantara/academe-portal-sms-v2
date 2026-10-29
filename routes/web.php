@@ -28,7 +28,9 @@ use App\Http\Controllers\School\GettingStartedController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
+use App\Http\Controllers\School\Payments\CollectPaymentController;
 use App\Http\Controllers\School\Payments\PaymentCategoryController;
+use App\Http\Controllers\School\Payments\PaymentController;
 use App\Http\Controllers\School\PaymentSettingsController;
 use App\Http\Controllers\School\SchoolYearController as SchoolYearsController;
 use App\Http\Controllers\School\SectionController;
@@ -483,6 +485,30 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                         });
                     });
                 });
+
+            /*
+             * The cashier's counter (SV-042): find a student, see what they
+             * owe, write down what the family paid. Its own permission, as
+             * a cashier takes money without enrolling anyone.
+             */
+            Route::middleware('can:'.Permission::RecordPayments->value)
+                ->prefix('payments/collect')
+                ->name('payments.collect')
+                ->group(function () {
+                    Route::get('/', [CollectPaymentController::class, 'index']);
+                    Route::get('{student}', [CollectPaymentController::class, 'show'])->name('.show');
+                    Route::post('{student}', [CollectPaymentController::class, 'store'])->name('.store');
+                });
+
+            // Every payment in a date range, with totals to count the drawer by.
+            Route::get('payments', [PaymentController::class, 'index'])
+                ->middleware('can:'.Permission::ViewFeeReports->value)
+                ->name('payments');
+
+            // Never edited or deleted; voiding gives back what it paid and keeps it on record.
+            Route::post('payments/{payment}/void', [PaymentController::class, 'void'])
+                ->middleware('can:'.Permission::VoidPayments->value)
+                ->name('payments.void');
 
             // A student number corrected by hand. Unique within the school; see UpdateStudentNumberRequest.
             Route::post('students/{student}/number', [StudentNumberController::class, 'update'])

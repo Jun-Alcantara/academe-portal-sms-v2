@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Controllers\School\Payments;
+
+use App\Enums\Permission;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\School\Payments\RecordPaymentRequest;
+use App\Models\PaymentCategory;
+use App\Models\Student;
+use App\Payments\NotifyFamily;
+use App\Payments\OpenItems;
+use App\Payments\PaymentRows;
+use App\Payments\Peso;
+use App\Payments\RecordPayment;
+use App\Tenancy\CurrentSchool;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The cashier's counter: find the student, see what they owe, write down
+ * what the family paid.
+ *
+ * Its own pages under Record payments rather than part of the student's
+ * page, which needs Enroll students: a cashier takes money without
+ * enrolling anyone.
+ */
+class CollectPaymentController extends Controller
+{
+    public function __construct(
+        private readonly OpenItems $items,
+        private readonly PaymentRows $rows,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $search = trim((string) $request->query('search', ''));
+
+        return Inertia::render('School/Payments/Collect', [
+            'search' => $search,
+            'students' => $search === '' ? [] : $this->matching($search),
+            'logoutUrl' => route('school.logout'),
+        ]);
+    }
+
+    public function show(Request $request, Student $student): Response
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+        $open = $this->items->of($student);
+        $canVoid = $request->user()->can(Permission::VoidPayments->value);
+
+        return Inertia::render('School/Payments/Record', [
+            'student' => [
+                'name' => $student->fullName(),
+                'number' => $student->student_number,
+                'url' => $request->user()->can(Permission::EnrollStudents->value)
+                    ? route('school.students.show', $student)
+                    : null,
+            ],
+            'items' => $this->items->describe($student, $open),
+            'categories' => $school->paymentCategories()->offered()->get()
+                ->map(fn (PaymentCategory $category) => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'isCash' => $category->is_cash,
+                ])->values(),
+            'today' => today()->toDateString(),
+            'payments' => $student->payments()->with(PaymentRows::WITH)->latest('paid_on')->latest('id')->get()
+                ->map(fn ($payment) => $this->rows->row($payment, $canVoid))
+                ->values(),
+            'saveUrl' => route('school.payments.collect.store', $student),
+            'collectUrl' => route('school.payments.collect'),
+            'logoutUrl' => route('school.logout'),
+        ]);
+    }
+
+    public function store(RecordPaymentRequest $request, Student $student, RecordPayment $recorder, NotifyFamily $family): RedirectResponse
+    {
+        $payment = $recorder->record(
+            app(CurrentSchool::class)->getOrFail(),
+            $student,
+            $request->category(),
+            $request->details(),
+            $request->lines(),
+            $request->user(),
+        );
+
+        $family->recorded($payment);
+
+        return redirect()->route('school.payments.collect.show', $student)
+            ->with('status', 'Payment saved: '.Peso::format($payment->amount_centavos).", OR no. {$payment->or_number}.");
+    }
+
+    /**
+     * Students matching what the cashier typed, with what each still owes,
+     * so the right one is easy to pick out.
+     *
+     * @return list<array{id: int, name: string, number: string|null, owed: int, url: string}>
+     */
+    private function matching(string $search): array
+    {
+        $owed = DB::table('student_installments')
+            ->join('student_charges', 'student_charges.id', '=', 'student_installments.student_charge_id')
+            ->join('student_years', 'student_years.id', '=', 'student_charges.student_year_id')
+            ->whereColumn('student_years.student_id', 'students.id')
+            ->selectRaw('COALESCE(SUM(student_installments.amount_centavos), 0) - COALESCE(SUM(student_installments.paid_centavos), 0)');
+
+        return Student::query()
+            ->matching($search)
+            ->select('students.*')
+            ->selectSub($owed, 'owed_centavos')
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->limit(20)
+            ->get()
+            ->map(fn (Student $student) => [
+                'id' => $student->id,
+                'name' => $student->sortName(),
+                'number' => $student->student_number,
+                'owed' => (int) $student->owed_centavos,
+                'url' => route('school.payments.collect.show', $student),
+            ])
+            ->all();
+    }
+}

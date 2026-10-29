@@ -1,0 +1,324 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\SchoolYearStatus;
+use App\Enums\StudentStatus;
+use App\Mail\PaymentRecorded;
+use App\Mail\PaymentVoided;
+use App\Models\Payment;
+use App\Models\PaymentCategory;
+use App\Models\SchoolYear;
+use App\Models\Student;
+use App\Models\StudentInstallment;
+use App\Models\StudentYear;
+use App\Models\User;
+use App\Payments\OpenItems;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Tests\Concerns\SetsUpAdmission;
+use Tests\Concerns\SetsUpEnrollment;
+use Tests\Concerns\SetsUpSchools;
+use Tests\TestCase;
+
+/**
+ * The cashier's counter: finding a student, writing down what the family
+ * paid against what they owe, voiding a payment made by mistake, and the
+ * list of the day's payments.
+ *
+ * Juan is enrolled in Grade 7 on Quarterly: Books ₱3,000 due at enrollment,
+ * and Tuition ₱20,000 as four payments of ₱5,000.
+ */
+class CashierPaymentsTest extends TestCase
+{
+    use RefreshDatabase, SetsUpAdmission, SetsUpEnrollment, SetsUpSchools;
+
+    private Student $juan;
+
+    private StudentYear $record;
+
+    private User $cashier;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+
+        [$this->juan, $this->record] = $this->approvedStudent();
+        $this->enroll($this->registrar, $this->juan, $this->record)->assertSessionHasNoErrors();
+        $this->cashier = $this->staffWith($this->school, 'Cashier');
+    }
+
+    private function category(string $name): PaymentCategory
+    {
+        return $this->within($this->school, fn () => $this->school->paymentCategories()->where('name', $name)->sole());
+    }
+
+    /**
+     * Juan's open items, oldest first, by label: "Books · Due at enrollment".
+     *
+     * @return array<string, StudentInstallment>
+     */
+    private function items(?Student $student = null): array
+    {
+        $student ??= $this->juan;
+
+        return $this->within($this->school, fn () => app(OpenItems::class)->of($student)
+            ->mapWithKeys(fn (StudentInstallment $item) => ["{$item->charge->label()} · {$item->name}" => $item])
+            ->all());
+    }
+
+    /**
+     * @param  array<string, int>  $lines  amount by item label
+     * @param  array<string, mixed>  $overrides
+     */
+    private function pay(array $lines, array $overrides = [], ?User $by = null, ?Student $student = null): TestResponse
+    {
+        $student ??= $this->juan;
+        $items = $this->items($student);
+
+        return $this->actingAs($by ?? $this->cashier)->post($this->school->url("payments/collect/{$student->id}"), [
+            'payment_category_id' => $this->category('Cash')->id,
+            'or_number' => '1001',
+            'reference_number' => '',
+            'paid_on' => today()->toDateString(),
+            'amount' => array_sum($lines),
+            'lines' => collect($lines)->map(fn (int $amount, string $label) => [
+                'installment_id' => $items[$label]->id,
+                'amount' => $amount,
+            ])->values()->all(),
+            ...$overrides,
+        ]);
+    }
+
+    private function paid(string $label): int
+    {
+        return $this->within($this->school, fn () => StudentInstallment::query()
+            ->whereHas('charge', fn ($query) => $query->where('student_year_id', $this->record->id))
+            ->get()
+            ->first(fn (StudentInstallment $item) => "{$item->charge->label()} · {$item->name}" === $label)
+            ->paid_centavos);
+    }
+
+    private function lastPayment(): Payment
+    {
+        return $this->within($this->school, fn () => Payment::query()->latest('id')->firstOrFail());
+    }
+
+    public function test_the_cashier_finds_a_student_and_sees_what_they_owe_oldest_first(): void
+    {
+        $found = $this->actingAs($this->cashier)
+            ->get($this->school->url('payments/collect?search=juan'))
+            ->assertOk()
+            ->inertiaProps('students');
+
+        $this->assertSame([23_000_00], array_column($found, 'owed'));
+
+        $page = $this->get($found[0]['url'])->assertOk()->inertiaProps();
+
+        $this->assertSame(23_000_00, array_sum(array_column($page['items'], 'left')));
+        $this->assertCount(5, $page['items']);
+        $dates = array_map(fn (array $item) => strtotime($item['dueOn']), $page['items']);
+        $this->assertSame($dates, collect($dates)->sort()->values()->all());
+        // A cashier cannot open the student's page, so no link to it.
+        $this->assertNull($page['student']['url']);
+        $this->assertSame('Cash', $page['categories'][0]['name']);
+        $this->assertTrue($page['categories'][0]['isCash']);
+    }
+
+    public function test_recording_a_payment_pays_the_items_and_emails_the_family(): void
+    {
+        $this->pay(['Books · Due at enrollment' => 3_000_00, 'Tuition · Q1' => 2_000_00])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect($this->school->url("payments/collect/{$this->juan->id}"));
+
+        $payment = $this->lastPayment();
+        $this->assertSame(5_000_00, $payment->amount_centavos);
+        $this->assertSame('Cash', $payment->category_name);
+        $this->assertNull($payment->reference_number);
+        $this->assertTrue($this->cashier->is($payment->recordedBy));
+        $this->assertSame(3_000_00, $this->paid('Books · Due at enrollment'));
+        $this->assertSame(2_000_00, $this->paid('Tuition · Q1'));
+        $this->assertSame(['Books · Due at enrollment', 'Tuition · Q1'], $payment->lines->pluck('label')->all());
+
+        Mail::assertSent(PaymentRecorded::class, fn (PaymentRecorded $mail) => $mail->hasTo('maria.santos@example.com')
+            && $mail->payment->is($payment));
+
+        $years = $this->actingAs($this->registrar)->get($this->school->url("students/{$this->juan->id}"))->inertiaProps('years');
+        $this->assertSame('Partially paid', $years[0]['paymentStatus']);
+    }
+
+    public function test_paying_everything_ahead_of_time_makes_the_student_fully_paid(): void
+    {
+        $this->pay(array_map(fn (StudentInstallment $item) => $item->amount_centavos, $this->items()))->assertSessionHasNoErrors();
+
+        $this->assertSame([], $this->items());
+        $years = $this->actingAs($this->registrar)->get($this->school->url("students/{$this->juan->id}"))->inertiaProps('years');
+        $this->assertSame('Fully paid', $years[0]['paymentStatus']);
+    }
+
+    public function test_the_amounts_must_add_up_and_never_be_more_than_what_is_owed(): void
+    {
+        $this->pay(['Tuition · Q1' => 2_000_00], ['amount' => 2_500_00])
+            ->assertSessionHasErrors(['amount' => 'The items add up to ₱2,000.00, but the total received is ₱2,500.00.']);
+
+        $this->pay(['Tuition · Q1' => 6_000_00])
+            ->assertSessionHasErrors(['lines.0.amount' => 'Only ₱5,000.00 is left on Tuition · Q1.']);
+
+        $this->pay(['Tuition · Q1' => 5_000_00], ['amount' => 23_000_01])
+            ->assertSessionHasErrors(['amount' => 'The student owes ₱23,000.00 in all, so a payment of ₱23,000.01 is too much.']);
+
+        $this->pay(['Tuition · Q1' => 1_000_00], ['lines' => [['installment_id' => 999_999, 'amount' => 1_000_00]]])
+            ->assertSessionHasErrors('lines');
+
+        $this->assertSame(0, $this->within($this->school, fn () => Payment::query()->count()));
+        $this->assertSame(0, $this->paid('Tuition · Q1'));
+        Mail::assertNotSent(PaymentRecorded::class);
+    }
+
+    public function test_an_or_number_is_never_used_twice_not_even_after_a_void(): void
+    {
+        $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => 'A-1001'])->assertSessionHasNoErrors();
+        $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => ' a-1001 '])
+            ->assertSessionHasErrors(['or_number' => 'OR no. a-1001 has already been used. Check the number on the receipt.']);
+
+        $admin = $this->admin($this->school);
+        $this->actingAs($admin)->post($this->school->url("payments/{$this->lastPayment()->id}/void"), ['reason' => 'Wrong amount.'])
+            ->assertSessionHasNoErrors();
+
+        $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => 'A-1001'])->assertSessionHasErrors('or_number');
+    }
+
+    public function test_anything_but_cash_needs_a_reference_and_the_date_cannot_be_in_the_future(): void
+    {
+        $gcash = $this->category('GCash');
+
+        $this->pay(['Tuition · Q1' => 1_000_00], ['payment_category_id' => $gcash->id])
+            ->assertSessionHasErrors(['reference_number' => 'Type the reference number for GCash: the transaction reference, or the check number.']);
+
+        $this->pay(['Tuition · Q1' => 1_000_00], ['paid_on' => today()->addDay()->toDateString()])
+            ->assertSessionHasErrors(['paid_on' => 'The payment date cannot be in the future.']);
+
+        $this->within($this->school, fn () => $this->category('Maya')->update(['hidden_at' => now()]));
+        $this->pay(['Tuition · Q1' => 1_000_00], ['payment_category_id' => $this->category('Maya')->id, 'reference_number' => 'X'])
+            ->assertSessionHasErrors('payment_category_id');
+
+        $this->pay(['Tuition · Q1' => 1_000_00], [
+            'payment_category_id' => $gcash->id,
+            'reference_number' => ' 7012 345 678 ',
+            'paid_on' => today()->subDays(3)->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $payment = $this->lastPayment();
+        $this->assertSame('7012 345 678', $payment->reference_number);
+        $this->assertSame(today()->subDays(3)->toDateString(), $payment->paid_on->toDateString());
+    }
+
+    public function test_voiding_gives_back_what_was_paid_keeps_the_payment_and_emails_the_family(): void
+    {
+        $this->pay(['Books · Due at enrollment' => 3_000_00])->assertSessionHasNoErrors();
+        $payment = $this->lastPayment();
+        $voidUrl = $this->school->url("payments/{$payment->id}/void");
+
+        $this->actingAs($this->cashier)->post($voidUrl, ['reason' => 'Mistake.'])->assertForbidden();
+
+        $admin = $this->admin($this->school);
+        $this->actingAs($admin)->post($voidUrl, ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($admin)->post($voidUrl, ['reason' => 'Typed the wrong student.'])->assertSessionHasNoErrors();
+
+        $payment->refresh();
+        $this->assertNotNull($payment->voided_at);
+        $this->assertTrue($admin->is($payment->voidedBy));
+        $this->assertSame('Typed the wrong student.', $payment->void_reason);
+        $this->assertSame(0, $this->paid('Books · Due at enrollment'));
+        Mail::assertSent(PaymentVoided::class, fn (PaymentVoided $mail) => $mail->hasTo('maria.santos@example.com'));
+
+        $this->actingAs($admin)->post($voidUrl, ['reason' => 'Again.'])
+            ->assertSessionHasErrors(['reason' => "OR no. {$payment->or_number} has already been voided."]);
+
+        $shown = $this->actingAs($admin)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('payments');
+        $this->assertSame('Typed the wrong student.', $shown[0]['voided']['reason']);
+        $this->assertNull($shown[0]['voidUrl']);
+    }
+
+    public function test_an_enrollment_with_a_payment_cannot_be_cancelled_until_the_payment_is_voided(): void
+    {
+        $this->pay(['Books · Due at enrollment' => 3_000_00])->assertSessionHasNoErrors();
+        $payment = $this->lastPayment();
+        $cancelUrl = $this->school->url("students/{$this->juan->id}/years/{$this->record->id}/cancel");
+
+        $this->actingAs($this->registrar)->post($cancelUrl, ['reason' => 'Wrong section.'])->assertSessionHasErrors();
+        $this->assertSame(StudentStatus::Enrolled, $this->fresh($this->record)->status);
+
+        $this->actingAs($this->admin($this->school))->post($this->school->url("payments/{$payment->id}/void"), ['reason' => 'Refunded.']);
+        $this->actingAs($this->registrar)->post($cancelUrl, ['reason' => 'Wrong section.'])->assertSessionHasNoErrors();
+
+        $this->assertSame(StudentStatus::PendingEnrollment, $this->fresh($this->record)->status);
+        // The voided payment still reads as what it paid for.
+        $this->assertSame(['Books · Due at enrollment'], $payment->fresh()->lines->pluck('label')->all());
+    }
+
+    public function test_an_earlier_years_balance_is_owed_first_and_carries_its_year(): void
+    {
+        $this->within($this->school, function () {
+            $earlier = SchoolYear::factory()->create([
+                'school_id' => $this->school->id,
+                'name' => '2025-2026',
+                'starts_on' => '2025-06-01',
+                'ends_on' => '2026-03-31',
+                'status' => SchoolYearStatus::Closed,
+            ]);
+            $old = StudentYear::factory()->create([
+                'school_id' => $this->school->id,
+                'student_id' => $this->juan->id,
+                'school_year_id' => $earlier->id,
+                'grade_level_id' => $this->record->grade_level_id,
+                'status' => StudentStatus::Enrolled,
+            ]);
+            $charge = $old->charges()->create([
+                'school_id' => $this->school->id, 'fee_item_id' => $this->record->charges()->value('fee_item_id'),
+                'name' => 'Tuition', 'price_centavos' => 2_500_00,
+                'paid_upon_enrollment' => false,
+            ]);
+            $charge->installments()->create([
+                'school_id' => $this->school->id, 'name' => 'Q4', 'due_on' => '2026-03-15', 'position' => 4,
+                'amount_centavos' => 2_500_00, 'paid_centavos' => 0,
+            ]);
+        });
+
+        $items = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('items');
+
+        $this->assertSame('Tuition · Q4 (2025-2026)', $items[0]['label']);
+        $this->assertTrue($items[0]['overdue']);
+        $this->assertStringNotContainsString('(', $items[1]['label']);
+    }
+
+    public function test_the_payments_list_totals_each_category_and_leaves_voided_payments_out(): void
+    {
+        $admin = $this->admin($this->school);
+        $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => '1'])->assertSessionHasNoErrors();
+        $this->pay(['Tuition · Q1' => 2_000_00], ['or_number' => '2', 'payment_category_id' => $this->category('GCash')->id, 'reference_number' => 'G1'], $admin)
+            ->assertSessionHasNoErrors();
+        $this->pay(['Tuition · Q1' => 500_00], ['or_number' => '3'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post($this->school->url("payments/{$this->lastPayment()->id}/void"), ['reason' => 'Duplicate.']);
+        $this->pay(['Tuition · Q2' => 700_00], ['or_number' => '4', 'paid_on' => today()->subDay()->toDateString()])->assertSessionHasNoErrors();
+
+        $page = $this->actingAs($this->cashier)->get($this->school->url('payments'))->assertOk()->inertiaProps();
+
+        $this->assertSame(['1', '2', '3'], array_column($page['payments'], 'orNumber'));
+        $this->assertNotNull($page['payments'][2]['voided']);
+        $this->assertSame(3_000_00, $page['totals']['overall']);
+        $this->assertSame(
+            [['name' => 'Cash', 'count' => 1, 'amount' => 1_000_00], ['name' => 'GCash', 'count' => 1, 'amount' => 2_000_00]],
+            $page['totals']['byCategory'],
+        );
+
+        $mine = $this->get($this->school->url("payments?recorded_by={$this->cashier->id}&from=".today()->subDay()->toDateString()))->inertiaProps();
+        $this->assertSame(['4', '1', '3'], array_column($mine['payments'], 'orNumber'));
+        $this->assertSame(1_700_00, $mine['totals']['overall']);
+
+        $this->actingAs($this->staffWith($this->school, 'Teacher'))->get($this->school->url('payments'))->assertRedirect($this->school->url());
+    }
+}
