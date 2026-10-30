@@ -54,7 +54,7 @@ export function OwedItems({
         <Card>
             <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
                 <div className="flex items-center gap-2">
-                    <label htmlFor="owed-view" className="text-muted-foreground shrink-0">
+                    <label htmlFor="owed-view" className="text-foreground shrink-0">
                         View by
                     </label>
                     <div className="w-36">
