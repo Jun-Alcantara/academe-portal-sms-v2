@@ -28,9 +28,12 @@ export function PlanView({
         <div className="space-y-5">
             {plans.map((plan) => (
                 <section key={plan.key} aria-label={plan.title}>
-                    <h4 className="text-muted-foreground border-border border-b pb-2 text-xs font-semibold tracking-wide uppercase">
-                        {plan.title}
-                    </h4>
+                    {/* The header names the plan; a heading is needed only to tell two years apart. */}
+                    {plans.length > 1 && (
+                        <h4 className="text-muted-foreground border-border border-b pb-2 text-xs font-semibold tracking-wide uppercase">
+                            {plan.title}
+                        </h4>
+                    )}
                     <ul className="divide-card-divider divide-y">
                         {plan.terms
                             .filter((term) => showPaid || term.paid < term.amount)

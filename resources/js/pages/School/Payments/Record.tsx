@@ -1,11 +1,12 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Breadcrumb, Button, Card, closeOverlay, formatPeso, openOverlay } from '@/components/ui';
+import { Breadcrumb, Card, closeOverlay, openOverlay } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { OwedItems } from './OwedItems';
 import { PaymentForm, type PaymentDetails } from './PaymentForm';
 import { PAYMENT_HISTORY_MODAL, PaymentHistoryModal } from './PaymentHistoryModal';
 import type { OpenItem, PaymentCategoryOption, PaymentRow, PlanYear } from './types';
+import { StudentHeader } from './StudentHeader';
 import { useSplit } from './useSplit';
 import { VOID_PAYMENT_MODAL, VoidPaymentModal } from './VoidPaymentModal';
 
@@ -74,27 +75,11 @@ export default function Record(props: RecordProps) {
 
             <Breadcrumb crumbs={[{ label: 'Collect payment', href: props.collectUrl }, { label: props.student.name }]} />
 
-            <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-foreground text-xl font-semibold">{props.student.name}</h1>
-                    <p className="text-muted-foreground mt-1 text-sm tabular-nums">
-                        {props.student.number ?? 'No student number yet'} &middot;{' '}
-                        {owed > 0 ? `Owes ${formatPeso(owed)} in all` : 'Nothing owed'}
-                        {props.student.url && (
-                            <>
-                                {' '}&middot;{' '}
-                                <Link href={props.student.url} className="text-primary hover:underline">
-                                    Student page
-                                </Link>
-                            </>
-                        )}
-                    </p>
-                </div>
-
-                <Button variant="secondary" data-hs-overlay={`#${PAYMENT_HISTORY_MODAL}`}>
-                    Payment history
-                </Button>
-            </div>
+            <StudentHeader
+                student={props.student}
+                plan={props.plans.at(-1)?.title ?? null}
+                balance={owed}
+            />
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="space-y-6">
