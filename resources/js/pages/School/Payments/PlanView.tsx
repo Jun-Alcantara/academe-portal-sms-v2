@@ -1,3 +1,4 @@
+import { Accordion } from '@/components/ui';
 import { PlanTermRow } from './PlanTermRow';
 import type { LineDraft, OpenItem, PlanYear } from './types';
 
@@ -30,11 +31,11 @@ export function PlanView({
                 <section key={plan.key} aria-label={plan.title}>
                     {/* The header names the plan; a heading is needed only to tell two years apart. */}
                     {plans.length > 1 && (
-                        <h4 className="text-muted-foreground border-border border-b pb-2 text-xs font-semibold tracking-wide uppercase">
+                        <h4 className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
                             {plan.title}
                         </h4>
                     )}
-                    <ul className="divide-card-divider divide-y">
+                    <Accordion label={plan.title}>
                         {plan.terms
                             .filter((term) => showPaid || term.paid < term.amount)
                             .map((term) => (
@@ -48,7 +49,7 @@ export function PlanView({
                                     errorFor={errorFor}
                                 />
                             ))}
-                    </ul>
+                    </Accordion>
                 </section>
             ))}
         </div>

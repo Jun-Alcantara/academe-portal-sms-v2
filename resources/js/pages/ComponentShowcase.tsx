@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessSection } from '@/components/showcase/AccessSection';
+import { AccordionSpecimen } from '@/components/showcase/AccordionSpecimen';
 import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
@@ -1687,6 +1688,8 @@ export default function ComponentShowcase() {
                                 <Divider />
                                 <p>After a plain divider.</p>
                             </Specimen>
+
+                            <AccordionSpecimen />
                         </Section>
 
                         <Section

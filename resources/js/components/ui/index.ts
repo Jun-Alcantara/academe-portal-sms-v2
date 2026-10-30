@@ -8,6 +8,7 @@
 export { Button, ButtonGroup } from './Button';
 export { ButtonLink } from './ButtonLink';
 export { FloatingActions } from './FloatingActions';
+export { Accordion, AccordionItem } from './Accordion';
 export { Card, Divider } from './Card';
 export { CardSection } from './CardSection';
 export { Field, controlClasses } from './Field';

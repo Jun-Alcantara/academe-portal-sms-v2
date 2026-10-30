@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Select, Switch } from '@/components/ui';
+import { Card, Select, Switch, formatPeso } from '@/components/ui';
 import { FeeItemView } from './FeeItemView';
 import { PlanView } from './PlanView';
 import type { LineDraft, OpenItem, PlanYear } from './types';
@@ -17,11 +17,12 @@ const VIEWS: { value: OwedView; label: string }[] = [
  * the same split, so switching between them changes nothing.
  *
  * Paid terms can be switched off in the terms view; the fee item view only
- * ever lists what is still owed.
+ * ever lists what is still owed. Under either, what the student owes in all.
  */
 export function OwedItems({
     plans,
     items,
+    balance,
     lines,
     onChange,
     onTickTerm,
@@ -29,6 +30,8 @@ export function OwedItems({
 }: {
     plans: PlanYear[];
     items: OpenItem[];
+    /** What the student owes across every year, in centavos. */
+    balance: number;
     lines: LineDraft[];
     onChange: (lines: LineDraft[]) => void;
     onTickTerm: (key: string, ticked: boolean) => void;
@@ -82,6 +85,11 @@ export function OwedItems({
             ) : (
                 <FeeItemView items={items} lines={lines} onSet={set} errorFor={errorFor} />
             )}
+
+            <div className="border-border mt-4 flex items-baseline justify-between gap-3 border-t pt-4 text-base font-semibold">
+                <span className="text-foreground">Total balance</span>
+                <span className="text-foreground tabular-nums">{formatPeso(balance)}</span>
+            </div>
         </Card>
     );
 }

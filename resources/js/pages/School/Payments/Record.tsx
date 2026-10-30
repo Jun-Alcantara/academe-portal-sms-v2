@@ -75,11 +75,7 @@ export default function Record(props: RecordProps) {
 
             <Breadcrumb crumbs={[{ label: 'Collect payment', href: props.collectUrl }, { label: props.student.name }]} />
 
-            <StudentHeader
-                student={props.student}
-                plan={props.plans.at(-1)?.title ?? null}
-                balance={owed}
-            />
+            <StudentHeader student={props.student} plan={props.plans.at(-1)?.title ?? null} />
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
                 <div className="space-y-6">
@@ -87,6 +83,7 @@ export default function Record(props: RecordProps) {
                         <OwedItems
                             plans={props.plans}
                             items={props.items}
+                            balance={owed}
                             lines={split.lines}
                             onChange={split.edit}
                             onTickTerm={split.tickTerm}
