@@ -1,5 +1,6 @@
 import { Accordion } from '@/components/ui';
-import { PlanTermRow } from './PlanTermRow';
+import { GroupRow } from './GroupRow';
+import { isPaid, termGroups } from './owedGroups';
 import type { LineDraft, OpenItem, PlanYear } from './types';
 
 /**
@@ -10,18 +11,18 @@ import type { LineDraft, OpenItem, PlanYear } from './types';
  */
 export function PlanView({
     plans,
-    items,
+    owed,
     lines,
     showPaid,
-    onTickTerm,
+    onTick,
     onSet,
     errorFor,
 }: {
     plans: PlanYear[];
-    items: OpenItem[];
+    owed: Map<number, OpenItem>;
     lines: LineDraft[];
     showPaid: boolean;
-    onTickTerm: (key: string, ticked: boolean) => void;
+    onTick: (itemIds: number[], ticked: boolean) => void;
     onSet: (itemId: number, changes: Partial<LineDraft>) => void;
     errorFor: (itemId: number) => string | undefined;
 }) {
@@ -36,15 +37,16 @@ export function PlanView({
                         </h4>
                     )}
                     <Accordion label={plan.title}>
-                        {plan.terms
-                            .filter((term) => showPaid || term.paid < term.amount)
-                            .map((term) => (
-                                <PlanTermRow
-                                    key={term.key}
-                                    term={term}
-                                    items={items.filter((item) => item.termKey === term.key)}
+                        {termGroups(plan)
+                            .filter((group) => showPaid || !isPaid(group))
+                            .map((group) => (
+                                <GroupRow
+                                    key={group.key}
+                                    idPrefix="term"
+                                    group={group}
+                                    owed={owed}
                                     lines={lines}
-                                    onTick={(ticked) => onTickTerm(term.key, ticked)}
+                                    onTick={onTick}
                                     onSet={onSet}
                                     errorFor={errorFor}
                                 />

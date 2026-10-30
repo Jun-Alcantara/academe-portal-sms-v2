@@ -1,33 +1,76 @@
-import type { OpenItem } from './types';
+import type { PlanYear } from './types';
 
-/** The items owed on one fee item, with what is left on them together. */
-export interface FeeItemGroup {
-    key: string;
-    title: string;
-    /** What is left to pay on its items together, in centavos. */
-    left: number;
-    items: OpenItem[];
+/** One fee item's share of one payment of the plan, paid or not. Amounts in centavos. */
+export interface OwedPart {
+    id: number;
+    /** The fee item under a term, the term under a fee item. */
+    label: string;
+    /** Under a fee item, when this part is due; under a term, the term says. */
+    dueOn: string | null;
+    amount: number;
+    paid: number;
 }
 
 /**
- * One group per fee item, its payments under it in plan order. Groups come
- * in the order their first item does, so the fee item paid first leads.
+ * A heading in either view, with everything under it: a payment of the
+ * plan in the Terms view, a fee item in the Fee item view. Amounts in
+ * centavos.
  */
-export function byFeeItem(items: OpenItem[]): FeeItemGroup[] {
-    const groups = new Map<number, FeeItemGroup>();
+export interface OwedGroup {
+    key: string;
+    name: string;
+    dueOn: string | null;
+    amount: number;
+    paid: number;
+    overdue: boolean;
+    parts: OwedPart[];
+}
 
-    for (const item of items) {
-        const group = groups.get(item.feeItemId) ?? {
-            key: String(item.feeItemId),
-            title: item.feeItem,
-            left: 0,
-            items: [],
-        };
+/** Each payment of one year's plan, its fee items under it. */
+export function termGroups(plan: PlanYear): OwedGroup[] {
+    return plan.terms.map((term) => ({
+        key: term.key,
+        name: term.name,
+        dueOn: term.dueOn,
+        amount: term.amount,
+        paid: term.paid,
+        overdue: term.overdue,
+        parts: term.items.map((item) => ({ ...item, label: item.feeItem, dueOn: null })),
+    }));
+}
 
-        group.left += item.left;
-        group.items.push(item);
-        groups.set(item.feeItemId, group);
+/**
+ * The same parts turned the other way: one group per fee item, its payments
+ * under it in plan order. Fee items come in the order they first appear, so
+ * those due at enrollment lead.
+ */
+export function feeItemGroups(plans: PlanYear[]): OwedGroup[] {
+    const groups = new Map<number, OwedGroup>();
+
+    for (const term of plans.flatMap((plan) => plan.terms)) {
+        for (const item of term.items) {
+            const group = groups.get(item.feeItemId) ?? {
+                key: String(item.feeItemId),
+                name: item.feeItem,
+                dueOn: null,
+                amount: 0,
+                paid: 0,
+                overdue: false,
+                parts: [],
+            };
+
+            group.amount += item.amount;
+            group.paid += item.paid;
+            group.overdue ||= term.overdue && item.paid < item.amount;
+            group.parts.push({ ...item, label: term.name, dueOn: term.dueOn });
+            groups.set(item.feeItemId, group);
+        }
     }
 
     return [...groups.values()];
+}
+
+/** Whether a group has nothing left to pay. */
+export function isPaid(group: OwedGroup): boolean {
+    return group.paid >= group.amount;
 }

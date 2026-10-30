@@ -1,47 +1,47 @@
-import { formatPeso } from '@/components/ui';
-import { byFeeItem } from './owedGroups';
-import { OwedRow } from './OwedRow';
-import type { LineDraft, OpenItem } from './types';
+import { Accordion } from '@/components/ui';
+import { GroupRow } from './GroupRow';
+import { feeItemGroups, isPaid } from './owedGroups';
+import type { LineDraft, OpenItem, PlanYear } from './types';
 
 /**
- * What is owed under each fee item, each with what is left on it in all.
- * Every row names the payment it is and when it falls due.
+ * What is owed under each fee item, the same way the Terms view lays out
+ * the plan: each fee item a line of its own with what is left on it, its
+ * payments underneath when opened. Paid ones stay in place, unless the
+ * cashier switches them off.
  */
 export function FeeItemView({
-    items,
+    plans,
+    owed,
     lines,
+    showPaid,
+    onTick,
     onSet,
     errorFor,
 }: {
-    items: OpenItem[];
+    plans: PlanYear[];
+    owed: Map<number, OpenItem>;
     lines: LineDraft[];
+    showPaid: boolean;
+    onTick: (itemIds: number[], ticked: boolean) => void;
     onSet: (itemId: number, changes: Partial<LineDraft>) => void;
     errorFor: (itemId: number) => string | undefined;
 }) {
     return (
-        <div className="space-y-5">
-            {byFeeItem(items).map((group) => (
-                <section key={group.key} aria-label={group.title}>
-                    <div className="border-border flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b pb-2">
-                        <h4 className="text-foreground font-semibold">{group.title}</h4>
-                        <span className="text-muted-foreground tabular-nums">{formatPeso(group.left)} left</span>
-                    </div>
-                    <ul className="divide-card-divider divide-y">
-                        {group.items.map((item) => (
-                            <OwedRow
-                                key={item.id}
-                                id={`fee-item-${item.id}`}
-                                item={item}
-                                label={item.part}
-                                showDue
-                                line={lines.find((line) => line.id === item.id)}
-                                error={errorFor(item.id)}
-                                onSet={(changes) => onSet(item.id, changes)}
-                            />
-                        ))}
-                    </ul>
-                </section>
-            ))}
-        </div>
+        <Accordion label="Fee items">
+            {feeItemGroups(plans)
+                .filter((group) => showPaid || !isPaid(group))
+                .map((group) => (
+                    <GroupRow
+                        key={group.key}
+                        idPrefix="fee-item"
+                        group={group}
+                        owed={owed}
+                        lines={lines}
+                        onTick={onTick}
+                        onSet={onSet}
+                        errorFor={errorFor}
+                    />
+                ))}
+        </Accordion>
     );
 }

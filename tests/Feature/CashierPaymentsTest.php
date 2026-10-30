@@ -133,8 +133,11 @@ class CashierPaymentsTest extends TestCase
         $this->assertSame(['Due at enrollment', 'Q1', 'Q2', 'Q3', 'Q4'], array_column($terms, 'name'));
         $this->assertSame([true, false, false, false, false], array_column($terms, 'atEnrollment'));
         $this->assertSame([3_000_00, 5_000_00, 5_000_00, 5_000_00, 5_000_00], array_column($terms, 'amount'));
-        // Each item names the payment of the plan it belongs to.
-        $this->assertSame(array_column($terms, 'key'), array_column($page['items'], 'termKey'));
+        // Each payment lists its items by the same ids the open items carry.
+        $this->assertSame(
+            array_column($page['items'], 'id'),
+            collect($terms)->flatMap(fn (array $term) => array_column($term['items'], 'id'))->all(),
+        );
         // A cashier cannot open the student's page, so no link to it.
         $this->assertNull($page['student']['url']);
         $this->assertSame('Cash', $page['categories'][0]['name']);
@@ -154,7 +157,7 @@ class CashierPaymentsTest extends TestCase
         $this->assertCount(5, $terms);
         // A payment lists its fee items, the paid ones too, so they can be shown struck through.
         $this->assertSame([['feeItem' => 'Books', 'amount' => 3_000_00, 'paid' => 3_000_00]], array_map(
-            fn (array $item) => array_diff_key($item, ['id' => true]),
+            fn (array $item) => array_diff_key($item, ['id' => true, 'feeItemId' => true]),
             $terms['Due at enrollment']['items'],
         ));
         $this->assertSame(1_000_00, $terms['Q1']['items'][0]['paid']);
@@ -332,18 +335,21 @@ class CashierPaymentsTest extends TestCase
             ]);
         });
 
-        $items = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('items');
+        $page = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps();
+        $items = $page['items'];
 
         $this->assertSame('Tuition · Q4 (2025-2026)', $items[0]['label']);
-        $this->assertSame('Tuition (2025-2026)', $items[0]['feeItem']);
-        $this->assertSame('Q4', $items[0]['part']);
         $this->assertTrue($items[0]['overdue']);
         $this->assertStringNotContainsString('(', $items[1]['label']);
-        $this->assertStringNotContainsString('(', $items[1]['feeItem']);
+
+        // The earlier year comes first in the plans, its fee item carrying the year.
+        $earlierTuition = $page['plans'][0]['terms'][0]['items'][0];
+        $this->assertSame('Tuition (2025-2026)', $earlierTuition['feeItem']);
+        $thisTuition = collect($page['plans'][1]['terms'])->flatMap(fn (array $term) => $term['items'])->firstWhere('feeItem', 'Tuition');
+        $this->assertNotNull($thisTuition);
 
         // Each year's charge is its own fee item, so last year's Tuition never groups with this year's.
-        $tuition = array_values(array_filter($items, fn (array $item) => str_starts_with($item['feeItem'], 'Tuition')));
-        $this->assertNotSame($tuition[0]['feeItemId'], end($tuition)['feeItemId']);
+        $this->assertNotSame($earlierTuition['feeItemId'], $thisTuition['feeItemId']);
     }
 
     public function test_the_payments_list_totals_each_category_and_leaves_voided_payments_out(): void

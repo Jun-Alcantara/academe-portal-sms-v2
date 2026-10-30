@@ -47,12 +47,11 @@ class OpenItems
      * Each item as the cashier's screen shows it. An item from a school
      * year before the student's latest carries that year in its name.
      *
-     * The fee item and the part of it come apart too, and each item names
-     * its payment in the plan, so the screen can group the items under their
-     * fee item as well as under the plan's payments.
+     * Where each sits in the plan, and under which fee item, comes from
+     * PaymentTerms, which lists every installment by id.
      *
      * @param  Collection<int, StudentInstallment>  $items
-     * @return list<array{id: int, label: string, termKey: string, feeItemId: int, feeItem: string, part: string, dueOn: string, overdue: bool, left: int}>
+     * @return list<array{id: int, label: string, dueOn: string, overdue: bool, left: int}>
      */
     public function describe(Student $student, Collection $items): array
     {
@@ -62,10 +61,6 @@ class OpenItems
         return $items->map(fn (StudentInstallment $item) => [
             'id' => $item->id,
             'label' => $this->label($item, $latest),
-            'termKey' => PaymentTerms::key($item->charge->student_year_id, $item->position),
-            'feeItemId' => $item->student_charge_id,
-            'feeItem' => $this->feeItem($item, $latest),
-            'part' => $item->name,
             'dueOn' => $item->due_on->format('M j, Y'),
             'overdue' => $item->due_on->lt($today),
             'left' => $item->amount_centavos - $item->paid_centavos,

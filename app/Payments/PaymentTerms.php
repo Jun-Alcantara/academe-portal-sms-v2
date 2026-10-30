@@ -18,15 +18,17 @@ use Illuminate\Support\Collection;
  * on one of the plan's dates. A payment that comes to nothing, its fees all
  * discounted away, is left out.
  *
- * Each payment also lists every fee item in it, paid ones included, so the
- * screen can show what has been settled struck through beside what is not.
+ * Each payment also lists every fee item in it, paid ones included, by
+ * installment id, so the screen can show what has been settled struck
+ * through beside what is not, and turn the same parts round to group them
+ * under each fee item.
  */
 class PaymentTerms
 {
     public function __construct(private readonly OpenItems $openItems) {}
 
     /**
-     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItem: string, amount: int, paid: int}>}>}>
+     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int}>}>}>
      */
     public function of(Student $student): array
     {
@@ -70,7 +72,7 @@ class PaymentTerms
 
     /**
      * @param  Collection<int, StudentInstallment>  $installments
-     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItem: string, amount: int, paid: int}>}
+     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int}>}
      */
     private function term(StudentYear $year, int $position, Collection $installments, ?int $latestYearId): array
     {
@@ -91,6 +93,7 @@ class PaymentTerms
                 ->sortBy(fn (StudentInstallment $item) => [$item->charge->name, $item->id])
                 ->map(fn (StudentInstallment $item) => [
                     'id' => $item->id,
+                    'feeItemId' => $item->student_charge_id,
                     'feeItem' => $this->openItems->feeItem($item, $latestYearId),
                     'amount' => $item->amount_centavos,
                     'paid' => $item->paid_centavos,

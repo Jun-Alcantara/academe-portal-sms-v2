@@ -32,11 +32,12 @@ export function useSplit(items: OpenItem[], onTotal: (total: number) => void) {
     const fill = (total: number) => setLines(fillInOrder(items, total));
 
     /**
-     * Ticks or unticks every item of one payment of the plan. A newly ticked
-     * item takes all that is left on it; one already ticked keeps its amount.
+     * Ticks or unticks every item of one group: a payment of the plan, or a
+     * fee item. A newly ticked item takes all that is left on it; one already
+     * ticked keeps its amount.
      */
-    const tickTerm = (termKey: string, ticked: boolean) => {
-        const left = new Map(items.filter((item) => item.termKey === termKey).map((item) => [item.id, item.left]));
+    const tickItems = (itemIds: number[], ticked: boolean) => {
+        const left = new Map(items.filter((item) => itemIds.includes(item.id)).map((item) => [item.id, item.left]));
 
         edit(
             lines.map((line) => {
@@ -55,5 +56,5 @@ export function useSplit(items: OpenItem[], onTotal: (total: number) => void) {
         );
     };
 
-    return { lines, edit, fill, tickTerm };
+    return { lines, edit, fill, tickItems };
 }

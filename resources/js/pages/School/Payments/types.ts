@@ -3,14 +3,6 @@ export interface OpenItem {
     id: number;
     /** "Tuition · Q1", with "(2025-2026)" after it when it is from an earlier year. */
     label: string;
-    /** Which payment of the plan it is part of: matches a PlanTerm's key. */
-    termKey: string;
-    /** The student's charge it belongs to: one per fee item per school year. */
-    feeItemId: number;
-    /** "Tuition", with "(2025-2026)" after it when it is from an earlier year. */
-    feeItem: string;
-    /** Which payment of the fee item it is: "Q1", "Due at enrollment". */
-    part: string;
     dueOn: string;
     overdue: boolean;
     /** What is left to pay on it, in centavos. */
@@ -31,8 +23,12 @@ export interface PlanTerm {
     amount: number;
     paid: number;
     overdue: boolean;
-    /** Every fee item in it, paid ones included, in order. Amounts in centavos. */
-    items: { id: number; feeItem: string; amount: number; paid: number }[];
+    /**
+     * Every fee item in it, paid ones included, in order. The id is the
+     * installment's, the same as an OpenItem's; feeItemId is the student's
+     * charge, one per fee item per school year. Amounts in centavos.
+     */
+    items: { id: number; feeItemId: number; feeItem: string; amount: number; paid: number }[];
 }
 
 /** One school year's payment plan: "Quarterly · SY 2026-2027" and its payments in order. */

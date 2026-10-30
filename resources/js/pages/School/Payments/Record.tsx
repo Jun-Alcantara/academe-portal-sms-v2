@@ -86,7 +86,7 @@ export default function Record(props: RecordProps) {
                             balance={owed}
                             lines={split.lines}
                             onChange={split.edit}
-                            onTickTerm={split.tickTerm}
+                            onTick={split.tickItems}
                             errorFor={(id) => errors[`lines.${ticked.findIndex((line) => line.id === id)}.amount`]}
                         />
                     ) : (

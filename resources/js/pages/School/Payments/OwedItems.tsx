@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Card, Select, Switch, formatPeso } from '@/components/ui';
 import { FeeItemView } from './FeeItemView';
+import { feeItemGroups, isPaid, termGroups } from './owedGroups';
 import { PlanView } from './PlanView';
 import type { LineDraft, OpenItem, PlanYear } from './types';
 
@@ -16,8 +17,8 @@ const VIEWS: { value: OwedView; label: string }[] = [
  * towards it, laid out by the plan's terms or by fee item. Both views show
  * the same split, so switching between them changes nothing.
  *
- * Paid terms can be switched off in the terms view; the fee item view only
- * ever lists what is still owed. Under either, what the student owes in all.
+ * Both lay their groups out the same way, and in both the paid ones can be
+ * switched off. Under either, what the student owes in all.
  */
 export function OwedItems({
     plans,
@@ -25,7 +26,7 @@ export function OwedItems({
     balance,
     lines,
     onChange,
-    onTickTerm,
+    onTick,
     errorFor,
 }: {
     plans: PlanYear[];
@@ -34,16 +35,20 @@ export function OwedItems({
     balance: number;
     lines: LineDraft[];
     onChange: (lines: LineDraft[]) => void;
-    onTickTerm: (key: string, ticked: boolean) => void;
+    /** Ticks or unticks every item of one group. */
+    onTick: (itemIds: number[], ticked: boolean) => void;
     /** What the server said about the line for this item, if anything. */
     errorFor: (itemId: number) => string | undefined;
 }) {
     const [view, setView] = useState<OwedView>('terms');
     const [showPaid, setShowPaid] = useState(true);
-    const anyPaid = plans.some((plan) => plan.terms.some((term) => term.paid >= term.amount));
+    const owed = new Map(items.map((item) => [item.id, item]));
+    const groups = view === 'terms' ? plans.flatMap(termGroups) : feeItemGroups(plans);
+    const anyPaid = groups.some(isPaid);
 
     const set = (id: number, changes: Partial<LineDraft>) =>
         onChange(lines.map((line) => (line.id === id ? { ...line, ...changes } : line)));
+    const shared = { plans, owed, lines, showPaid, onTick, onSet: set, errorFor };
 
     return (
         <Card>
@@ -62,29 +67,17 @@ export function OwedItems({
                     </div>
                 </div>
 
-                {view === 'terms' && anyPaid && (
+                {anyPaid && (
                     <Switch
-                        id="show-paid-terms"
-                        label="Show paid terms"
+                        id="show-paid"
+                        label={view === 'terms' ? 'Show paid terms' : 'Show paid fee items'}
                         checked={showPaid}
                         onChange={(event) => setShowPaid(event.target.checked)}
                     />
                 )}
             </div>
 
-            {view === 'terms' ? (
-                <PlanView
-                    plans={plans}
-                    items={items}
-                    lines={lines}
-                    showPaid={showPaid}
-                    onTickTerm={onTickTerm}
-                    onSet={set}
-                    errorFor={errorFor}
-                />
-            ) : (
-                <FeeItemView items={items} lines={lines} onSet={set} errorFor={errorFor} />
-            )}
+            {view === 'terms' ? <PlanView {...shared} /> : <FeeItemView {...shared} />}
 
             <div className="border-border mt-4 flex items-baseline justify-between gap-3 border-t pt-4 text-base font-semibold">
                 <span className="text-foreground">Total balance</span>
