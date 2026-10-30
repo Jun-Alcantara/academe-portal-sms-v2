@@ -15,8 +15,8 @@ use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
 
 /**
- * How a school takes payment, and what choosing the Academe Portal page
- * throws away.
+ * How a school takes payment, and that choosing the Academe Portal page
+ * keeps the school's own instructions and payment methods.
  */
 class PaymentSettingsTest extends TestCase
 {
@@ -46,7 +46,7 @@ class PaymentSettingsTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
-    private function ownInstructions(array $overrides = []): array
+    private function ownInstructions(School $school, array $overrides = []): array
     {
         return [
             'mode' => PaymentMode::Instructions->value,
@@ -55,7 +55,7 @@ class PaymentSettingsTest extends TestCase
             'methods' => [[
                 'id' => null,
                 'name' => 'BDO',
-                'category' => null,
+                'category' => (string) $this->category($school, 'Bank Transfer')->id,
                 'account_number' => '001234567890',
                 'account_name' => 'Mabini National High School',
                 'qr' => UploadedFile::fake()->image('qr.png', 300, 300),
@@ -72,14 +72,15 @@ class PaymentSettingsTest extends TestCase
     public function test_a_method_picks_from_the_schools_own_categories(): void
     {
         [$school, $admin] = $this->openSchool();
-        $this->within($school, fn () => $this->category($school, 'Maya')->update(['hidden_at' => now()]));
+        $this->within($school, fn () => $this->category($school, 'Check')->update(['hidden_at' => now()]));
         $other = School::factory()->create(['subdomain' => 'other']);
-        $payload = $this->ownInstructions();
+        $payload = $this->ownInstructions($school);
 
         $options = $this->actingAs($admin)->get($school->url('settings/payment'))->inertiaProps('categories');
-        $this->assertSame(['Cash', 'Check', 'Bank Transfer', 'GCash', 'Maribank'], array_column($options, 'label'));
+        // Cash needs no payment method, so it is not one a method can be in.
+        $this->assertSame(['Bank Transfer', 'E-Wallet'], array_column($options, 'label'));
 
-        foreach ([$this->category($school, 'Maya'), $this->category($other, 'GCash')] as $refused) {
+        foreach ([$this->category($school, 'Cash'), $this->category($school, 'Check'), $this->category($other, 'E-Wallet')] as $refused) {
             $payload['methods'][0]['category'] = (string) $refused->id;
             $this->post($school->url('settings/payment'), $payload)->assertSessionHasErrors('methods.0.category');
         }
@@ -89,8 +90,7 @@ class PaymentSettingsTest extends TestCase
     {
         [$school, $admin] = $this->openSchool();
         $bankTransfer = $this->category($school, 'Bank Transfer');
-        $payload = $this->ownInstructions();
-        $payload['methods'][0]['category'] = (string) $bankTransfer->id;
+        $payload = $this->ownInstructions($school);
 
         $this->actingAs($admin)
             ->post($school->url('settings/payment'), $payload)
@@ -110,7 +110,7 @@ class PaymentSettingsTest extends TestCase
     public function test_the_page_shows_what_was_saved(): void
     {
         [$school, $admin] = $this->openSchool();
-        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions());
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions($school));
 
         $this->actingAs($admin)
             ->get($school->url('settings/payment'))
@@ -138,20 +138,28 @@ class PaymentSettingsTest extends TestCase
         $this->assertSame(PaymentMode::AcademePortal, $school->fresh()->payment_mode);
     }
 
-    public function test_a_method_needs_a_name_and_account_details_but_not_a_category_or_qr(): void
+    public function test_a_method_needs_a_name_a_category_and_account_details_but_not_a_qr(): void
     {
         [$school, $admin] = $this->openSchool();
 
         $this->actingAs($admin)
-            ->post($school->url('settings/payment'), $this->ownInstructions([
-                'methods' => [['id' => null, 'name' => '', 'category' => null, 'account_number' => '', 'account_name' => '']],
+            ->post($school->url('settings/payment'), $this->ownInstructions($school, [
+                'methods' => [['id' => null, 'name' => '', 'category' => '', 'account_number' => '', 'account_name' => '']],
             ]))
-            ->assertSessionHasErrors(['methods.0.name', 'methods.0.account_number', 'methods.0.account_name'])
-            ->assertSessionDoesntHaveErrors(['methods.0.category', 'methods.0.qr']);
+            ->assertSessionHasErrors([
+                'methods.0.name',
+                'methods.0.category' => 'Pick the category this payment method belongs to.',
+                'methods.0.account_number',
+                'methods.0.account_name',
+            ])
+            ->assertSessionDoesntHaveErrors('methods.0.qr');
 
         $this->actingAs($admin)
-            ->post($school->url('settings/payment'), $this->ownInstructions([
-                'methods' => [['id' => null, 'name' => 'GCash', 'category' => null, 'account_number' => '0917', 'account_name' => 'Juan']],
+            ->post($school->url('settings/payment'), $this->ownInstructions($school, [
+                'methods' => [[
+                    'id' => null, 'name' => 'GCash', 'category' => (string) $this->category($school, 'E-Wallet')->id,
+                    'account_number' => '0917', 'account_name' => 'Juan',
+                ]],
             ]))
             ->assertSessionHasNoErrors();
     }
@@ -165,7 +173,7 @@ class PaymentSettingsTest extends TestCase
             UploadedFile::fake()->create('qr.pdf', 20, 'application/pdf'),
             UploadedFile::fake()->create('qr.gif', 20, 'image/gif'),
         ] as $file) {
-            $payload = $this->ownInstructions();
+            $payload = $this->ownInstructions($school);
             $payload['methods'][0]['qr'] = $file;
 
             $this->actingAs($admin)
@@ -182,15 +190,15 @@ class PaymentSettingsTest extends TestCase
 
         foreach (['cashier@school.test, not-an-email', "cashier@school.test\r\nBcc: x@evil.test"] as $recipients) {
             $this->actingAs($admin)
-                ->post($school->url('settings/payment'), $this->ownInstructions(['recipients' => $recipients]))
+                ->post($school->url('settings/payment'), $this->ownInstructions($school, ['recipients' => $recipients]))
                 ->assertSessionHasErrors('recipients');
         }
     }
 
-    public function test_switching_to_the_academe_portal_page_clears_everything_and_deletes_the_qr_files(): void
+    public function test_switching_to_the_academe_portal_page_keeps_the_instructions_methods_and_qr_files(): void
     {
         [$school, $admin] = $this->openSchool();
-        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions());
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions($school));
         $qrPath = $this->within($school, fn () => $school->paymentInstructionMethods()->sole()->qr_path);
 
         $this->actingAs($admin)
@@ -205,18 +213,27 @@ class PaymentSettingsTest extends TestCase
         $school->refresh();
 
         $this->assertSame(PaymentMode::AcademePortal, $school->payment_mode);
-        $this->assertNull($school->payment_instructions);
-        $this->assertNull($school->payment_notification_emails);
-        $this->assertSame(0, $this->within($school, fn () => $school->paymentInstructionMethods()->count()));
-        Storage::disk('public')->assertMissing($qrPath);
+        $this->assertSame("Pay to our BDO account.\nSend the receipt to the cashier.", $school->payment_instructions);
+        $this->assertSame(['cashier@school.test', 'registrar@school.test'], $school->payment_notification_emails);
+        $this->assertSame('BDO', $this->within($school, fn () => $school->paymentInstructionMethods()->sole()->name));
+        Storage::disk('public')->assertExists($qrPath);
+
+        // Switching back finds them as they were.
+        $this->actingAs($admin)
+            ->get($school->url('settings/payment'))
+            ->assertInertia(fn ($page) => $page
+                ->where('mode', 'academe_portal')
+                ->where('instructions', "Pay to our BDO account.\nSend the receipt to the cashier.")
+                ->where('methods.0.name', 'BDO'));
     }
 
     public function test_replacing_removing_or_dropping_a_qr_deletes_the_old_file(): void
     {
         [$school, $admin] = $this->openSchool();
-        $payload = $this->ownInstructions();
+        $payload = $this->ownInstructions($school);
         $payload['methods'][] = [
-            'id' => null, 'name' => 'GCash', 'category' => null, 'account_number' => '0917', 'account_name' => 'Juan',
+            'id' => null, 'name' => 'GCash', 'category' => (string) $this->category($school, 'E-Wallet')->id,
+            'account_number' => '0917', 'account_name' => 'Juan',
             'qr' => UploadedFile::fake()->image('gcash.png'),
         ];
         $this->actingAs($admin)->post($school->url('settings/payment'), $payload);
@@ -224,9 +241,9 @@ class PaymentSettingsTest extends TestCase
         [$bdo, $gcash] = $this->within($school, fn () => $school->paymentInstructionMethods()->get())->all();
 
         // BDO gets a new picture; GCash is taken off the list.
-        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions([
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions($school, [
             'methods' => [[
-                'id' => $bdo->id, 'name' => 'BDO', 'category' => null, 'account_number' => '1', 'account_name' => 'School',
+                'id' => $bdo->id, 'name' => 'BDO', 'category' => (string) $bdo->payment_category_id, 'account_number' => '1', 'account_name' => 'School',
                 'qr' => UploadedFile::fake()->image('new.png'),
             ]],
         ]))->assertSessionHasNoErrors();
@@ -239,9 +256,9 @@ class PaymentSettingsTest extends TestCase
         Storage::disk('public')->assertExists($kept->qr_path);
 
         // And then the picture is taken away altogether.
-        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions([
+        $this->actingAs($admin)->post($school->url('settings/payment'), $this->ownInstructions($school, [
             'methods' => [[
-                'id' => $bdo->id, 'name' => 'BDO', 'category' => null, 'account_number' => '1', 'account_name' => 'School',
+                'id' => $bdo->id, 'name' => 'BDO', 'category' => (string) $bdo->payment_category_id, 'account_number' => '1', 'account_name' => 'School',
                 'remove_qr' => true,
             ]],
         ]))->assertSessionHasNoErrors();
@@ -258,7 +275,7 @@ class PaymentSettingsTest extends TestCase
         $this->actingAs($teacher)->get($school->url('settings/payment'))->assertRedirect($school->url());
 
         $this->actingAs($teacher)
-            ->post($school->url('settings/payment'), $this->ownInstructions())
+            ->post($school->url('settings/payment'), $this->ownInstructions($school))
             ->assertForbidden();
 
         $this->actingAs($teacher)
@@ -274,7 +291,7 @@ class PaymentSettingsTest extends TestCase
     public function test_one_schools_payment_settings_never_appear_at_another(): void
     {
         [$first, $firstAdmin] = $this->openSchool();
-        $this->actingAs($firstAdmin)->post($first->url('settings/payment'), $this->ownInstructions());
+        $this->actingAs($firstAdmin)->post($first->url('settings/payment'), $this->ownInstructions($first));
         $theirs = $this->within($first, fn () => $first->paymentInstructionMethods()->sole());
 
         $second = $this->school(['subdomain' => 'bnhs', 'status' => SchoolStatus::Active]);
@@ -285,13 +302,16 @@ class PaymentSettingsTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('mode', 'academe_portal')->has('methods', 0));
 
         // Their id becomes a new row here, never an edit of theirs.
-        $this->actingAs($secondAdmin)->post($second->url('settings/payment'), $this->ownInstructions([
-            'methods' => [['id' => $theirs->id, 'name' => 'Stolen', 'category' => null, 'account_number' => '1', 'account_name' => 'X']],
+        $this->actingAs($secondAdmin)->post($second->url('settings/payment'), $this->ownInstructions($second, [
+            'methods' => [[
+                'id' => $theirs->id, 'name' => 'Stolen', 'category' => (string) $this->category($second, 'Check')->id,
+                'account_number' => '1', 'account_name' => 'X',
+            ]],
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame('BDO', $this->within($first, fn () => $first->paymentInstructionMethods()->sole()->name));
 
-        // And switching the second school over deletes nothing of the first's.
+        // And switching the second school over touches nothing of the first's.
         $this->actingAs($secondAdmin)->post($second->url('settings/payment'), ['mode' => 'academe_portal']);
 
         $this->assertSame(1, $this->within($first, fn () => $first->paymentInstructionMethods()->count()));

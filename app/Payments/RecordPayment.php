@@ -4,6 +4,7 @@ namespace App\Payments;
 
 use App\Models\Payment;
 use App\Models\PaymentCategory;
+use App\Models\PaymentInstructionMethod;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\StudentInstallment;
@@ -29,15 +30,24 @@ class RecordPayment
     public function __construct(private readonly OpenItems $items) {}
 
     /**
+     * @param  PaymentCategory  $category  what it is counted under: Cash, or the method's category
+     * @param  PaymentInstructionMethod|null  $method  the payment method it came through, null for cash
      * @param  array{or_number: string, reference_number: string|null, paid_on: string, amount: int}  $details
      * @param  list<array{installment_id: int, amount: int}>  $lines
      *
      * @throws ValidationException
      */
-    public function record(School $school, Student $student, PaymentCategory $category, array $details, array $lines, User $staff): Payment
-    {
+    public function record(
+        School $school,
+        Student $student,
+        PaymentCategory $category,
+        ?PaymentInstructionMethod $method,
+        array $details,
+        array $lines,
+        User $staff,
+    ): Payment {
         try {
-            return DB::transaction(function () use ($school, $student, $category, $details, $lines, $staff) {
+            return DB::transaction(function () use ($school, $student, $category, $method, $details, $lines, $staff) {
                 $open = $this->items->of($student, lock: true)->keyBy('id');
                 $latest = $this->items->latestYearId($student);
 
@@ -49,8 +59,10 @@ class RecordPayment
                     'student_id' => $student->id,
                     'payment_category_id' => $category->id,
                     'category_name' => $category->name,
+                    'payment_instruction_method_id' => $method?->id,
+                    'method_name' => $method?->name,
                     'or_number' => $details['or_number'],
-                    'reference_number' => $category->is_cash ? null : $details['reference_number'],
+                    'reference_number' => $method === null ? null : $details['reference_number'],
                     'amount_centavos' => $details['amount'],
                     'paid_on' => $details['paid_on'],
                     'recorded_by' => $staff->id,

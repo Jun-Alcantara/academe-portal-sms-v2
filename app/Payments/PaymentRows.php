@@ -26,7 +26,7 @@ class PaymentRows
         return [
             'id' => $payment->id,
             'orNumber' => $payment->or_number,
-            'category' => $payment->category_name,
+            'paidBy' => $payment->paidBy(),
             'reference' => $payment->reference_number,
             'amount' => $payment->amount_centavos,
             'paidOn' => $payment->paid_on->format('M j, Y'),

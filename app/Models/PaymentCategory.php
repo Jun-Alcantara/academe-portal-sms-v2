@@ -9,12 +9,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * How money reached the school: Cash, Check, GCash, a bank transfer.
+ * How money reached the school: Cash, Bank Transfer, Check, E-Wallet.
  *
- * Each school keeps its own list. The cashier picks one for every payment,
- * and a payment method on Payment Settings may say which it is. Cash is
- * built in: it cannot be renamed or removed, and it is the one category
- * that asks for no reference number.
+ * Each school keeps its own list. Every payment method on Payment Settings
+ * belongs to one, and a payment the cashier records through that method is
+ * counted under it. Cash is built in: it cannot be renamed or removed, it
+ * needs no payment method, and it is the one category that asks for no
+ * reference number.
  *
  * A category already used is hidden when the school removes it, never
  * deleted, so whatever used it still reads as it did.
@@ -25,7 +26,7 @@ class PaymentCategory extends Model
     use BelongsToSchool;
 
     /** What a new school starts with, Cash first. */
-    public const STARTING = ['Cash', 'Check', 'Bank Transfer', 'GCash', 'Maya', 'Maribank'];
+    public const STARTING = ['Cash', 'Bank Transfer', 'Check', 'E-Wallet'];
 
     /**
      * @return array<string, string>

@@ -6,19 +6,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * How money reached the school: Cash, GCash, a bank transfer. Each school
- * keeps its own list, and both the cashier and the payment methods on
- * Payment Settings pick from it.
+ * How money reached the school: Cash, a bank transfer, a check, an
+ * e-wallet. Each school keeps its own list, and every payment method on
+ * Payment Settings belongs to one.
  *
  * Every school already here gets the starting list. The payment methods
  * that had one of the four fixed categories point at the matching row of
- * their school's list instead; E-Wallet, which the starting list splits
- * into GCash and Maya, becomes a category of its own for the schools that
- * used it, so nobody's method loses what it said.
+ * their school's list instead, so nobody's method loses what it said.
  */
 return new class extends Migration
 {
-    private const STARTING = ['Cash', 'Check', 'Bank Transfer', 'GCash', 'Maya', 'Maribank'];
+    private const STARTING = ['Cash', 'Bank Transfer', 'Check', 'E-Wallet'];
 
     private const FROM_OLD = ['cash' => 'Cash', 'check' => 'Check', 'bank_transfer' => 'Bank Transfer', 'e_wallet' => 'E-Wallet'];
 

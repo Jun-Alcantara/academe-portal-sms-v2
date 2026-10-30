@@ -28,7 +28,7 @@ export function RecentPayments({ payments }: { payments: RecentPayment[] }) {
                                         {payment.student}
                                     </span>
                                     <span className="text-muted-foreground block text-xs">
-                                        Invoice no. {payment.orNumber} &middot; {payment.category}
+                                        Invoice no. {payment.orNumber} &middot; {payment.paidBy}
                                     </span>
                                 </span>
                                 <span className="shrink-0 text-end">

@@ -1,9 +1,9 @@
 import { Button, Card, DatePicker, Field, Input, MoneyInput, Select, formatPeso } from '@/components/ui';
 import { SaveIcon } from './paymentIcons';
-import type { PaymentCategoryOption } from './types';
+import type { PaidByOption } from './types';
 
 export interface PaymentDetails {
-    payment_category_id: string;
+    paid_by: string;
     or_number: string;
     reference_number: string;
     paid_on: string;
@@ -20,7 +20,7 @@ export interface PaymentDetails {
 export function PaymentForm({
     details,
     errors,
-    categories,
+    paidBy,
     today,
     allocated,
     processing,
@@ -29,7 +29,7 @@ export function PaymentForm({
 }: {
     details: PaymentDetails;
     errors: Partial<Record<keyof PaymentDetails | 'lines', string>>;
-    categories: PaymentCategoryOption[];
+    paidBy: PaidByOption[];
     today: string;
     /** What the ticked items add up to, in centavos. */
     allocated: number;
@@ -37,7 +37,7 @@ export function PaymentForm({
     onChange: (changes: Partial<PaymentDetails>) => void;
     onSave: () => void;
 }) {
-    const category = categories.find((option) => String(option.id) === details.payment_category_id);
+    const method = paidBy.find((option) => option.value === details.paid_by);
     const total = details.amount ?? 0;
 
     return (
@@ -52,16 +52,16 @@ export function PaymentForm({
                     />
                 </Field>
 
-                <Field label="Paid by" htmlFor="pay-category" required error={errors.payment_category_id}>
+                <Field label="Paid by" htmlFor="pay-by" required error={errors.paid_by}>
                     <Select
-                        id="pay-category"
-                        value={details.payment_category_id}
-                        options={categories.map((option) => ({ value: String(option.id), label: option.name }))}
-                        onChange={(event) => onChange({ payment_category_id: event.target.value })}
+                        id="pay-by"
+                        value={details.paid_by}
+                        options={paidBy}
+                        onChange={(event) => onChange({ paid_by: event.target.value })}
                     />
                 </Field>
 
-                {category && !category.isCash && (
+                {method && !method.isCash && (
                     <Field
                         label="Reference no."
                         htmlFor="pay-reference"

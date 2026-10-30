@@ -49,7 +49,7 @@ function PaymentTitle({ payment }: { payment: PaymentRow }) {
     return (
         <span className="flex flex-wrap items-center gap-2">
             <span className={`tabular-nums ${payment.voided ? 'text-muted-foreground line-through' : ''}`}>
-                {formatPeso(payment.amount)} in {payment.category}
+                {formatPeso(payment.amount)} in {payment.paidBy}
             </span>
             {payment.voided && <Badge tone="error">Voided</Badge>}
         </span>

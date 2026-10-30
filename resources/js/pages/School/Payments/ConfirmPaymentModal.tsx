@@ -9,15 +9,15 @@ export const CONFIRM_PAYMENT_MODAL = 'confirm-payment';
  */
 export function ConfirmPaymentModal({
     amount,
-    category,
+    paidBy,
     lines,
     processing,
     onConfirm,
 }: {
     /** In centavos. */
     amount: number;
-    /** "Cash", "GCash". */
-    category: string;
+    /** "Cash", or the payment method: "GCash". */
+    paidBy: string;
     lines: AmountLine[];
     processing: boolean;
     onConfirm: () => void;
@@ -38,7 +38,7 @@ export function ConfirmPaymentModal({
             }
         >
             <p className="text-foreground text-base">
-                You received <span className="font-semibold tabular-nums">{formatPeso(amount)}</span> in {category}.
+                You received <span className="font-semibold tabular-nums">{formatPeso(amount)}</span> in {paidBy}.
             </p>
 
             <div className="mt-4">

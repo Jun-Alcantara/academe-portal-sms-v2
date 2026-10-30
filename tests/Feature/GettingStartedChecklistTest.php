@@ -490,7 +490,7 @@ class GettingStartedChecklistTest extends TestCase
             'methods' => [[
                 'id' => null,
                 'name' => 'BDO',
-                'category' => null,
+                'category' => (string) $this->within($school, fn () => $school->paymentCategories()->where('name', 'Bank Transfer')->sole()->id),
                 'account_number' => '001234567890',
                 'account_name' => 'Mabini National High School',
             ]],

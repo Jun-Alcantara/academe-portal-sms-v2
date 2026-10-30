@@ -74,7 +74,7 @@ export function OwnInstructionsFields({
                     className={`mt-1.5 mb-3 text-xs ${errors.methods ? 'text-destructive' : 'text-muted-foreground'}`}
                 >
                     {errors.methods ??
-                        'Add one or more payment methods. Each method requires a name, account number, and account name. QR code is optional.'}
+                        'Add one or more payment methods. Each method requires a name, a category, account number, and account name. QR code is optional.'}
                 </p>
 
                 <div className="space-y-3">

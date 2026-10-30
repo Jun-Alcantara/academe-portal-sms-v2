@@ -52,8 +52,9 @@ class PaymentSettingsController extends Controller
 
     /**
      * The school's payment categories a method can be given: the ones on
-     * offer, and any removed one a saved method still has, so opening the
-     * screen never quietly changes what a method says.
+     * offer but Cash, which needs no method, and any other a saved method
+     * still has, so opening the screen never quietly changes what a method
+     * says.
      *
      * @param  list<int>  $inUse
      * @return list<array{value: string, label: string}>
@@ -61,7 +62,7 @@ class PaymentSettingsController extends Controller
     public static function categoryOptions(School $school, array $inUse = []): array
     {
         return $school->paymentCategories()
-            ->where(fn ($query) => $query->whereNull('hidden_at')->orWhereIn('id', $inUse))
+            ->where(fn ($query) => $query->where(fn ($offered) => $offered->whereNull('hidden_at')->where('is_cash', false))->orWhereIn('id', $inUse))
             ->get()
             ->map(fn (PaymentCategory $category) => ['value' => (string) $category->id, 'label' => $category->name])
             ->values()

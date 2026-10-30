@@ -38,9 +38,16 @@ export interface PlanYear {
     terms: PlanTerm[];
 }
 
-/** How money reached the school. Cash is the one that asks for no reference. */
-export interface PaymentCategoryOption {
-    id: number;
+/**
+ * One choice under Paid by: Cash, or one of the school's payment methods.
+ * Cash is the one that asks for no reference.
+ */
+export interface PaidByOption {
+    /** "cash", or the payment method's id. */
+    value: string;
+    /** "GCash (E-Wallet)": the method and the category it is counted under. */
+    label: string;
+    /** "GCash", as the payment will read. */
     name: string;
     isCash: boolean;
 }
@@ -56,7 +63,8 @@ export interface LineDraft {
 export interface PaymentRow {
     id: number;
     orNumber: string;
-    category: string;
+    /** "Cash", or the payment method it came through. */
+    paidBy: string;
     reference: string | null;
     amount: number;
     paidOn: string;

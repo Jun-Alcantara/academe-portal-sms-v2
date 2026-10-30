@@ -17,9 +17,9 @@ interface PaymentCategoriesProps {
 }
 
 /**
- * How money reaches the school: Cash, GCash, a bank transfer. The cashier
- * picks one for every payment, and a payment method on Payment settings can
- * say which it is.
+ * How money reaches the school: Cash, a bank transfer, a check, an
+ * e-wallet. Every payment method on Payment settings belongs to one, and
+ * the cashier's payments are totalled by them.
  *
  * Cash is built in, so it sits above the list and cannot be renamed or
  * removed. Everything else is saved whole, in the order shown.
@@ -58,7 +58,8 @@ export default function PaymentCategories({ categories, saveUrl, logoutUrl }: Pa
                 <div>
                     <h1 className="text-foreground text-xl font-semibold">Payment categories</h1>
                     <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-                        How money reaches your school. The cashier picks one for every payment.
+                        How money reaches your school. Every payment method on Payment settings
+                        belongs to one, and payments are totalled by them.
                     </p>
                 </div>
 
@@ -88,7 +89,7 @@ export default function PaymentCategories({ categories, saveUrl, logoutUrl }: Pa
                         rows={rows}
                         onChange={(next) => setRows(next.map(asCategory))}
                         label="Payment categories"
-                        placeholder="GCash"
+                        placeholder="E-Wallet"
                         addLabel="Add a category"
                         error={errors.categories}
                         errorFor={(index) => errors[`categories.${index}.name`]}

@@ -6,7 +6,8 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Payments\RecordPaymentRequest;
 use App\Models\Payment;
-use App\Models\PaymentCategory;
+use App\Models\PaymentInstructionMethod;
+use App\Models\School;
 use App\Models\Student;
 use App\Payments\NotifyFamily;
 use App\Payments\OpenItems;
@@ -92,12 +93,7 @@ class CollectPaymentController extends Controller
             ],
             'items' => $this->items->describe($student, $open),
             'plans' => $this->terms->of($student),
-            'categories' => $school->paymentCategories()->offered()->get()
-                ->map(fn (PaymentCategory $category) => [
-                    'id' => $category->id,
-                    'name' => $category->name,
-                    'isCash' => $category->is_cash,
-                ])->values(),
+            'paidBy' => $this->paidByOptions($school),
             'today' => today()->toDateString(),
             'payments' => $student->payments()->with(PaymentRows::WITH)->latest('paid_on')->latest('id')->get()
                 ->map(fn ($payment) => $this->rows->row($payment, $canVoid))
@@ -114,6 +110,7 @@ class CollectPaymentController extends Controller
             app(CurrentSchool::class)->getOrFail(),
             $student,
             $request->category(),
+            $request->method(),
             $request->details(),
             $request->lines(),
             $request->user(),
@@ -123,6 +120,28 @@ class CollectPaymentController extends Controller
 
         return redirect()->route('school.payments.collect.show', $student)
             ->with('status', 'Payment saved: '.Peso::format($payment->amount_centavos).", invoice no. {$payment->or_number}.");
+    }
+
+    /**
+     * What Paid by offers: Cash, then the school's payment methods from
+     * Payment Settings, each with the category it is counted under.
+     *
+     * @return list<array{value: string, label: string, name: string, isCash: bool}>
+     */
+    private function paidByOptions(School $school): array
+    {
+        $methods = RecordPaymentRequest::methodsOf($school)
+            ->map(fn (PaymentInstructionMethod $method) => [
+                'value' => (string) $method->id,
+                'label' => "{$method->name} ({$method->category->name})",
+                'name' => $method->name,
+                'isCash' => false,
+            ]);
+
+        return [
+            ['value' => RecordPaymentRequest::CASH, 'label' => 'Cash', 'name' => 'Cash', 'isCash' => true],
+            ...$methods->values()->all(),
+        ];
     }
 
     /**

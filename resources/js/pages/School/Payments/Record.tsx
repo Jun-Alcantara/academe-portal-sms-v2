@@ -6,7 +6,7 @@ import { CONFIRM_PAYMENT_MODAL, ConfirmPaymentModal } from './ConfirmPaymentModa
 import { OwedItems } from './OwedItems';
 import { PaymentForm, type PaymentDetails } from './PaymentForm';
 import { PAYMENT_HISTORY_MODAL, PaymentHistoryModal } from './PaymentHistoryModal';
-import type { OpenItem, PaymentCategoryOption, PaymentRow, PlanYear } from './types';
+import type { OpenItem, PaidByOption, PaymentRow, PlanYear } from './types';
 import { StudentHeader } from './StudentHeader';
 import { useSplit } from './useSplit';
 import { VOID_PAYMENT_MODAL, VoidPaymentModal } from './VoidPaymentModal';
@@ -15,7 +15,8 @@ interface RecordProps {
     student: { name: string; number: string | null; url: string | null };
     items: OpenItem[];
     plans: PlanYear[];
-    categories: PaymentCategoryOption[];
+    /** Cash, then the school's payment methods. */
+    paidBy: PaidByOption[];
     today: string;
     payments: PaymentRow[];
     saveUrl: string;
@@ -34,7 +35,7 @@ interface RecordProps {
 export default function Record(props: RecordProps) {
     const [voiding, setVoiding] = useState<PaymentRow | null>(null);
     const form = useForm<PaymentDetails>({
-        payment_category_id: String(props.categories[0]?.id ?? ''),
+        paid_by: props.paidBy[0]?.value ?? '',
         or_number: '',
         reference_number: '',
         paid_on: props.today,
@@ -57,7 +58,7 @@ export default function Record(props: RecordProps) {
     };
 
     const labels = new Map(props.items.map((item) => [item.id, item.label]));
-    const category = props.categories.find((option) => String(option.id) === form.data.payment_category_id);
+    const method = props.paidBy.find((option) => option.value === form.data.paid_by);
 
     // The box closes either way: on a refusal, so the messages on the form can be read.
     const confirm = () => {
@@ -111,7 +112,7 @@ export default function Record(props: RecordProps) {
                         <PaymentForm
                             details={form.data}
                             errors={errors}
-                            categories={props.categories}
+                            paidBy={props.paidBy}
                             today={props.today}
                             allocated={allocated}
                             processing={form.processing}
@@ -124,7 +125,7 @@ export default function Record(props: RecordProps) {
 
             <ConfirmPaymentModal
                 amount={form.data.amount ?? 0}
-                category={category?.name ?? ''}
+                paidBy={method?.name ?? ''}
                 lines={ticked.map((line) => ({
                     key: line.id,
                     label: labels.get(line.id),

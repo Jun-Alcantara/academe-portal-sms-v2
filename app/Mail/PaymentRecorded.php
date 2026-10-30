@@ -39,7 +39,7 @@ class PaymentRecorded extends Mailable
                 'amount' => Peso::format($this->payment->amount_centavos),
                 'orNumber' => $this->payment->or_number,
                 'paidOn' => $this->payment->paid_on->format('F j, Y'),
-                'category' => $this->payment->category_name,
+                'paidBy' => $this->payment->paidBy(),
                 'reference' => $this->payment->reference_number,
                 'lines' => $this->payment->lines->map(fn (PaymentLine $line) => [
                     'label' => $line->label,

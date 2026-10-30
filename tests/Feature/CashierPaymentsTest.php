@@ -10,6 +10,8 @@ use App\Mail\PaymentVoided;
 use App\Models\DiscountType;
 use App\Models\Payment;
 use App\Models\PaymentCategory;
+use App\Models\PaymentInstructionMethod;
+use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\StudentInstallment;
@@ -53,9 +55,23 @@ class CashierPaymentsTest extends TestCase
         $this->cashier = $this->staffWith($this->school, 'Cashier');
     }
 
-    private function category(string $name): PaymentCategory
+    private function category(string $name, ?School $school = null): PaymentCategory
     {
-        return $this->within($this->school, fn () => $this->school->paymentCategories()->where('name', $name)->sole());
+        $school ??= $this->school;
+
+        return $this->within($school, fn () => $school->paymentCategories()->where('name', $name)->sole());
+    }
+
+    /** One of the school's payment methods on Payment Settings, in the given category. */
+    private function method(string $name, ?string $category, ?School $school = null): PaymentInstructionMethod
+    {
+        $school ??= $this->school;
+
+        return $this->within($school, fn () => PaymentInstructionMethod::factory()->create([
+            'school_id' => $school->id,
+            'name' => $name,
+            'payment_category_id' => $category === null ? null : $this->category($category, $school)->id,
+        ]));
     }
 
     /**
@@ -82,7 +98,7 @@ class CashierPaymentsTest extends TestCase
         $items = $this->items($student);
 
         return $this->actingAs($by ?? $this->cashier)->post($this->school->url("payments/collect/{$student->id}"), [
-            'payment_category_id' => $this->category('Cash')->id,
+            'paid_by' => 'cash',
             'or_number' => '1001',
             'reference_number' => '',
             'paid_on' => today()->toDateString(),
@@ -140,8 +156,7 @@ class CashierPaymentsTest extends TestCase
         );
         // A cashier cannot open the student's page, so no link to it.
         $this->assertNull($page['student']['url']);
-        $this->assertSame('Cash', $page['categories'][0]['name']);
-        $this->assertTrue($page['categories'][0]['isCash']);
+        $this->assertSame([['value' => 'cash', 'label' => 'Cash', 'name' => 'Cash', 'isCash' => true]], $page['paidBy']);
     }
 
     public function test_paid_payments_stay_in_the_plan_and_a_paid_up_year_drops_out(): void
@@ -254,22 +269,39 @@ class CashierPaymentsTest extends TestCase
         $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => 'A-1001'])->assertSessionHasErrors('or_number');
     }
 
-    public function test_anything_but_cash_needs_a_reference_and_the_date_cannot_be_in_the_future(): void
+    public function test_paid_by_offers_cash_and_the_payment_methods_whichever_way_the_school_takes_payment(): void
     {
-        $gcash = $this->category('GCash');
+        // The school is on the Academe Portal page; its own methods are still the cashier's.
+        $this->assertSame('academe_portal', $this->school->fresh()->payment_mode->value);
+        $bdo = $this->method('BDO Savings', 'Bank Transfer');
+        $gcash = $this->method('GCash', 'E-Wallet');
+        $this->method('No category yet', null);
 
-        $this->pay(['Tuition · Q1' => 1_000_00], ['payment_category_id' => $gcash->id])
+        $paidBy = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('paidBy');
+
+        $this->assertSame(['cash', (string) $bdo->id, (string) $gcash->id], array_column($paidBy, 'value'));
+        $this->assertSame(['Cash', 'BDO Savings (Bank Transfer)', 'GCash (E-Wallet)'], array_column($paidBy, 'label'));
+    }
+
+    public function test_a_payment_method_needs_a_reference_and_the_date_cannot_be_in_the_future(): void
+    {
+        $gcash = $this->method('GCash', 'E-Wallet');
+
+        $this->pay(['Tuition · Q1' => 1_000_00], ['paid_by' => (string) $gcash->id])
             ->assertSessionHasErrors(['reference_number' => 'Type the reference number for GCash: the transaction reference, or the check number.']);
 
         $this->pay(['Tuition · Q1' => 1_000_00], ['paid_on' => today()->addDay()->toDateString()])
             ->assertSessionHasErrors(['paid_on' => 'The payment date cannot be in the future.']);
 
-        $this->within($this->school, fn () => $this->category('Maya')->update(['hidden_at' => now()]));
-        $this->pay(['Tuition · Q1' => 1_000_00], ['payment_category_id' => $this->category('Maya')->id, 'reference_number' => 'X'])
-            ->assertSessionHasErrors('payment_category_id');
+        // Another school's method, or one with no category, is not on offer.
+        $theirs = $this->method('Theirs', 'E-Wallet', School::factory()->create(['subdomain' => 'other']));
+        foreach ([$theirs, $this->method('No category yet', null)] as $refused) {
+            $this->pay(['Tuition · Q1' => 1_000_00], ['paid_by' => (string) $refused->id, 'reference_number' => 'X'])
+                ->assertSessionHasErrors('paid_by');
+        }
 
         $this->pay(['Tuition · Q1' => 1_000_00], [
-            'payment_category_id' => $gcash->id,
+            'paid_by' => (string) $gcash->id,
             'reference_number' => ' 7012 345 678 ',
             'paid_on' => today()->subDays(3)->toDateString(),
         ])->assertSessionHasNoErrors();
@@ -277,6 +309,9 @@ class CashierPaymentsTest extends TestCase
         $payment = $this->lastPayment();
         $this->assertSame('7012 345 678', $payment->reference_number);
         $this->assertSame(today()->subDays(3)->toDateString(), $payment->paid_on->toDateString());
+        $this->assertTrue($gcash->is($payment->method));
+        $this->assertSame('GCash', $payment->paidBy());
+        $this->assertSame('E-Wallet', $payment->category_name);
     }
 
     public function test_voiding_gives_back_what_was_paid_keeps_the_payment_and_emails_the_family(): void
@@ -373,7 +408,7 @@ class CashierPaymentsTest extends TestCase
     {
         $admin = $this->admin($this->school);
         $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => '1'])->assertSessionHasNoErrors();
-        $this->pay(['Tuition · Q1' => 2_000_00], ['or_number' => '2', 'payment_category_id' => $this->category('GCash')->id, 'reference_number' => 'G1'], $admin)
+        $this->pay(['Tuition · Q1' => 2_000_00], ['or_number' => '2', 'paid_by' => (string) $this->method('GCash', 'E-Wallet')->id, 'reference_number' => 'G1'], $admin)
             ->assertSessionHasNoErrors();
         $this->pay(['Tuition · Q1' => 500_00], ['or_number' => '3'])->assertSessionHasNoErrors();
         $this->actingAs($admin)->post($this->school->url("payments/{$this->lastPayment()->id}/void"), ['reason' => 'Duplicate.']);
@@ -385,7 +420,7 @@ class CashierPaymentsTest extends TestCase
         $this->assertNotNull($page['payments'][2]['voided']);
         $this->assertSame(3_000_00, $page['totals']['overall']);
         $this->assertSame(
-            [['name' => 'Cash', 'count' => 1, 'amount' => 1_000_00], ['name' => 'GCash', 'count' => 1, 'amount' => 2_000_00]],
+            [['name' => 'Cash', 'count' => 1, 'amount' => 1_000_00], ['name' => 'E-Wallet', 'count' => 1, 'amount' => 2_000_00]],
             $page['totals']['byCategory'],
         );
 

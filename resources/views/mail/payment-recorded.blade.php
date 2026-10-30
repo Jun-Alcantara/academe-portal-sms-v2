@@ -8,7 +8,7 @@
 | :-- | --: |
 | Invoice no. | {{ $orNumber }} |
 | Date paid | {{ $paidOn }} |
-| Paid by | {{ $category }}@if ($reference) ({{ $reference }})@endif |
+| Paid by | {{ $paidBy }}@if ($reference) ({{ $reference }})@endif |
 </x-mail::table>
 
 It paid for:

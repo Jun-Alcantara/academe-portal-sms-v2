@@ -42,8 +42,8 @@ export function asMethodRow(method: PaymentMethodProp): PaymentMethodRow {
 
 /**
  * What Save sends. Sent as form data, because a QR picture is a file.
- * Choosing the Academe Portal page sends the mode alone: the server deletes
- * everything else, so there is nothing to send it.
+ * Choosing the Academe Portal page sends the mode alone: the server keeps
+ * the school's own instructions as they were last saved.
  */
 export function asPayload(draft: PaymentSettingsDraft) {
     if (draft.mode === 'academe_portal') {

@@ -56,28 +56,28 @@ class PaymentCategoriesTest extends TestCase
     {
         [$school, $admin] = $this->openSchool();
 
-        $this->assertSame(['Cash', 'Check', 'Bank Transfer', 'GCash', 'Maya', 'Maribank'], $this->offered($school));
+        $this->assertSame(['Cash', 'Bank Transfer', 'Check', 'E-Wallet'], $this->offered($school));
         $this->assertTrue($this->category($school, 'Cash')->is_cash);
 
         $page = $this->actingAs($admin)->get($school->url('settings/payment-categories'))->assertOk()->inertiaProps();
 
         // Cash is not on the editable list at all.
-        $this->assertSame(['Check', 'Bank Transfer', 'GCash', 'Maya', 'Maribank'], array_column($page['categories'], 'name'));
+        $this->assertSame(['Bank Transfer', 'Check', 'E-Wallet'], array_column($page['categories'], 'name'));
     }
 
     public function test_the_school_can_add_rename_reorder_and_remove_while_cash_stays_first(): void
     {
         [$school, $admin] = $this->openSchool();
-        $gcash = $this->category($school, 'GCash');
+        $eWallet = $this->category($school, 'E-Wallet');
         $check = $this->category($school, 'Check');
 
         $this->saveCategories($admin, $school, [
-            [$gcash->id, 'GCash'],
+            [$eWallet->id, 'E-Wallet'],
             [null, 'ShopeePay'],
             [$check->id, 'Cheque'],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame(['Cash', 'GCash', 'ShopeePay', 'Cheque'], $this->offered($school));
+        $this->assertSame(['Cash', 'E-Wallet', 'ShopeePay', 'Cheque'], $this->offered($school));
         $this->assertTrue($check->is($this->category($school, 'Cheque')));
         // Nothing used them, so they are gone for good.
         $this->assertSame(4, $this->within($school, fn () => $school->paymentCategories()->count()));
@@ -86,20 +86,20 @@ class PaymentCategoriesTest extends TestCase
     public function test_a_used_category_is_hidden_not_deleted_and_comes_back_when_typed_again(): void
     {
         [$school, $admin] = $this->openSchool();
-        $maya = $this->category($school, 'Maya');
+        $check = $this->category($school, 'Check');
         $this->within($school, fn () => PaymentInstructionMethod::factory()->create([
-            'school_id' => $school->id, 'name' => 'Maya', 'payment_category_id' => $maya->id,
+            'school_id' => $school->id, 'name' => 'Metrobank', 'payment_category_id' => $check->id,
         ]));
 
         $this->saveCategories($admin, $school, [[null, 'GCash']])->assertSessionHasNoErrors();
 
         $this->assertSame(['Cash', 'GCash'], $this->offered($school));
-        $this->assertNotNull($maya->fresh()->hidden_at);
+        $this->assertNotNull($check->fresh()->hidden_at);
 
-        $this->saveCategories($admin, $school, [[null, 'GCash'], [null, 'maya']])->assertSessionHasNoErrors();
+        $this->saveCategories($admin, $school, [[null, 'GCash'], [null, 'check']])->assertSessionHasNoErrors();
 
-        $this->assertNull($maya->fresh()->hidden_at);
-        $this->assertSame(['Cash', 'GCash', 'maya'], $this->offered($school));
+        $this->assertNull($check->fresh()->hidden_at);
+        $this->assertSame(['Cash', 'GCash', 'check'], $this->offered($school));
     }
 
     public function test_names_cannot_repeat_or_be_a_second_cash(): void
@@ -120,11 +120,11 @@ class PaymentCategoriesTest extends TestCase
     {
         [$school, $admin] = $this->openSchool();
         $other = School::factory()->create(['subdomain' => 'other']);
-        $theirs = $this->category($other, 'GCash');
+        $theirs = $this->category($other, 'E-Wallet');
 
         $this->saveCategories($admin, $school, [[$theirs->id, 'Stolen']])->assertSessionHasNoErrors();
 
-        $this->assertSame('GCash', $theirs->fresh()->name);
+        $this->assertSame('E-Wallet', $theirs->fresh()->name);
         $this->assertSame(['Cash', 'Stolen'], $this->offered($school));
     }
 

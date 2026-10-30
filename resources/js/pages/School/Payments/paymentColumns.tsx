@@ -29,11 +29,11 @@ export function paymentColumns(onVoid: (payment: PaymentRow) => void): Column<Pa
             ),
         },
         {
-            key: 'category',
+            key: 'paidBy',
             header: 'Paid by',
             cell: (row) => (
                 <span className="block">
-                    <span className="block">{row.category}</span>
+                    <span className="block">{row.paidBy}</span>
                     {row.reference && <span className="text-muted-foreground block text-xs">{row.reference}</span>}
                 </span>
             ),
