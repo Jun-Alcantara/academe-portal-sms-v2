@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Payments\NotifyFamily;
 use App\Payments\OpenItems;
 use App\Payments\PaymentRows;
+use App\Payments\PaymentTerms;
 use App\Payments\Peso;
 use App\Payments\RecordPayment;
 use App\Tenancy\CurrentSchool;
@@ -31,6 +32,7 @@ class CollectPaymentController extends Controller
 {
     public function __construct(
         private readonly OpenItems $items,
+        private readonly PaymentTerms $terms,
         private readonly PaymentRows $rows,
     ) {}
 
@@ -60,6 +62,7 @@ class CollectPaymentController extends Controller
                     : null,
             ],
             'items' => $this->items->describe($student, $open),
+            'plans' => $this->terms->of($student),
             'categories' => $school->paymentCategories()->offered()->get()
                 ->map(fn (PaymentCategory $category) => [
                     'id' => $category->id,

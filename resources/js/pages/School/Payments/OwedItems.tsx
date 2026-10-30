@@ -1,36 +1,38 @@
 import { Card, Tabs } from '@/components/ui';
-import { OwedGroupList } from './OwedGroupList';
-import { byDueDate, byFeeItem } from './owedGroups';
-import type { LineDraft, OpenItem } from './types';
+import { FeeItemView } from './FeeItemView';
+import { PlanView } from './PlanView';
+import type { LineDraft, OpenItem, PlanYear } from './types';
 
 /**
  * Everything the student still owes, each with what this payment puts
- * towards it, grouped by due date or by fee item. Both views tick and fill
- * the same lines, so switching between them changes nothing: the total
- * received still fills the oldest first, and the cashier can untick an item
- * or change its amount in either.
+ * towards it, laid out by the plan's payments or by fee item. Both views
+ * show the same split, so switching between them changes nothing.
  */
 export function OwedItems({
+    plans,
     items,
     lines,
+    chosenTerms,
     onChange,
+    onChooseTerm,
     errorFor,
 }: {
+    plans: PlanYear[];
     items: OpenItem[];
     lines: LineDraft[];
+    chosenTerms: string[];
     onChange: (lines: LineDraft[]) => void;
+    onChooseTerm: (key: string, chosen: boolean) => void;
     /** What the server said about the line for this item, if anything. */
     errorFor: (itemId: number) => string | undefined;
 }) {
     const set = (id: number, changes: Partial<LineDraft>) =>
         onChange(lines.map((line) => (line.id === id ? { ...line, ...changes } : line)));
 
-    const list = { lines, onSet: set, errorFor };
-
     return (
         <Card
             title="What is owed"
-            description="The total received fills the oldest due first. Untick an item or change its amount before saving."
+            description="The total received fills these from the top, or only the payments you tick. Any amount can be changed before saving."
         >
             <Tabs
                 id="owed"
@@ -38,12 +40,22 @@ export function OwedItems({
                     {
                         id: 'due-date',
                         label: 'By due date',
-                        content: <OwedGroupList groups={byDueDate(items)} groupedBy="dueDate" {...list} />,
+                        content: (
+                            <PlanView
+                                plans={plans}
+                                items={items}
+                                lines={lines}
+                                chosenTerms={chosenTerms}
+                                onChooseTerm={onChooseTerm}
+                                onSet={set}
+                                errorFor={errorFor}
+                            />
+                        ),
                     },
                     {
                         id: 'fee-item',
                         label: 'By fee item',
-                        content: <OwedGroupList groups={byFeeItem(items)} groupedBy="feeItem" {...list} />,
+                        content: <FeeItemView items={items} lines={lines} onSet={set} errorFor={errorFor} />,
                     },
                 ]}
             />

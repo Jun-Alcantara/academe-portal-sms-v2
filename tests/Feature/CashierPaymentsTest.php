@@ -109,7 +109,7 @@ class CashierPaymentsTest extends TestCase
         return $this->within($this->school, fn () => Payment::query()->latest('id')->firstOrFail());
     }
 
-    public function test_the_cashier_finds_a_student_and_sees_what_they_owe_oldest_first(): void
+    public function test_the_cashier_finds_a_student_and_sees_what_they_owe_in_plan_order(): void
     {
         $found = $this->actingAs($this->cashier)
             ->get($this->school->url('payments/collect?search=juan'))
@@ -121,13 +121,43 @@ class CashierPaymentsTest extends TestCase
         $page = $this->get($found[0]['url'])->assertOk()->inertiaProps();
 
         $this->assertSame(23_000_00, array_sum(array_column($page['items'], 'left')));
-        $this->assertCount(5, $page['items']);
-        $dates = array_map(fn (array $item) => strtotime($item['dueOn']), $page['items']);
-        $this->assertSame($dates, collect($dates)->sort()->values()->all());
+        // What is due at enrollment comes first, then the plan's payments in order.
+        $this->assertSame(
+            ['Books · Due at enrollment', 'Tuition · Q1', 'Tuition · Q2', 'Tuition · Q3', 'Tuition · Q4'],
+            array_column($page['items'], 'label'),
+        );
+
+        $this->assertCount(1, $page['plans']);
+        $this->assertStringStartsWith('Quarterly · ', $page['plans'][0]['title']);
+        $terms = $page['plans'][0]['terms'];
+        $this->assertSame(['Due at enrollment', 'Q1', 'Q2', 'Q3', 'Q4'], array_column($terms, 'name'));
+        $this->assertSame([true, false, false, false, false], array_column($terms, 'atEnrollment'));
+        $this->assertSame([3_000_00, 5_000_00, 5_000_00, 5_000_00, 5_000_00], array_column($terms, 'amount'));
+        // Each item names the payment of the plan it belongs to.
+        $this->assertSame(array_column($terms, 'key'), array_column($page['items'], 'termKey'));
         // A cashier cannot open the student's page, so no link to it.
         $this->assertNull($page['student']['url']);
         $this->assertSame('Cash', $page['categories'][0]['name']);
         $this->assertTrue($page['categories'][0]['isCash']);
+    }
+
+    public function test_paid_payments_stay_in_the_plan_and_a_paid_up_year_drops_out(): void
+    {
+        $this->pay(['Books · Due at enrollment' => 3_000_00, 'Tuition · Q1' => 1_000_00])->assertSessionHasNoErrors();
+
+        $page = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps();
+        $terms = collect($page['plans'][0]['terms'])->keyBy('name');
+
+        $this->assertSame(3_000_00, $terms['Due at enrollment']['paid']);
+        $this->assertSame(3_000_00, $terms['Due at enrollment']['amount']);
+        $this->assertSame(1_000_00, $terms['Q1']['paid']);
+        $this->assertCount(5, $terms);
+        $this->assertNotContains('Books · Due at enrollment', array_column($page['items'], 'label'));
+
+        $this->pay(array_map(fn (StudentInstallment $item) => $item->amount_centavos - $item->paid_centavos, $this->items()), ['or_number' => '1002'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([], $this->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('plans'));
     }
 
     public function test_recording_a_payment_pays_the_items_and_emails_the_family(): void

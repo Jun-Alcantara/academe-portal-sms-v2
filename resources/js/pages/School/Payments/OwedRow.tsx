@@ -6,6 +6,7 @@ import type { LineDraft, OpenItem } from './types';
  * Ticking puts all that is left on it; the amount can then be changed.
  */
 export function OwedRow({
+    id,
     item,
     label,
     showDue,
@@ -13,6 +14,8 @@ export function OwedRow({
     error,
     onSet,
 }: {
+    /** For the tick box, so its label ticks it too. Unique per view: both views are on the page. */
+    id: string;
     item: OpenItem;
     label: string;
     /** Whether the row says when it is due, because its heading does not. */
@@ -25,6 +28,7 @@ export function OwedRow({
         <li className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <Checkbox
+                    id={id}
                     label={label}
                     help={<RowNote item={item} showDue={showDue} />}
                     checked={line?.ticked ?? false}
