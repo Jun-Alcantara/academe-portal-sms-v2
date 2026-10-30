@@ -1,10 +1,14 @@
-import { Badge, Card, Checkbox, MoneyInput, formatPeso } from '@/components/ui';
+import { Card, Tabs } from '@/components/ui';
+import { OwedGroupList } from './OwedGroupList';
+import { byDueDate, byFeeItem } from './owedGroups';
 import type { LineDraft, OpenItem } from './types';
 
 /**
- * Everything the student still owes, oldest due first, each with what this
- * payment puts towards it. Ticked and filled from the total received; the
- * cashier can untick an item or change its amount.
+ * Everything the student still owes, each with what this payment puts
+ * towards it, grouped by due date or by fee item. Both views tick and fill
+ * the same lines, so switching between them changes nothing: the total
+ * received still fills the oldest first, and the cashier can untick an item
+ * or change its amount in either.
  */
 export function OwedItems({
     items,
@@ -21,56 +25,28 @@ export function OwedItems({
     const set = (id: number, changes: Partial<LineDraft>) =>
         onChange(lines.map((line) => (line.id === id ? { ...line, ...changes } : line)));
 
+    const list = { lines, onSet: set, errorFor };
+
     return (
         <Card
             title="What is owed"
-            description="Oldest due first. Untick an item or change its amount before saving."
+            description="The total received fills the oldest due first. Untick an item or change its amount before saving."
         >
-            <ul className="divide-card-divider -my-2 divide-y">
-                {items.map((item) => {
-                    const line = lines.find((candidate) => candidate.id === item.id);
-                    const error = errorFor(item.id);
-
-                    return (
-                        <li key={item.id} className="py-3">
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <Checkbox
-                                    label={item.label}
-                                    help={<DueLine item={item} />}
-                                    checked={line?.ticked ?? false}
-                                    onChange={(event) =>
-                                        set(item.id, {
-                                            ticked: event.target.checked,
-                                            amount: event.target.checked ? item.left : 0,
-                                        })
-                                    }
-                                />
-                                <div className="w-36 shrink-0">
-                                    <MoneyInput
-                                        aria-label={`Amount for ${item.label}`}
-                                        valueCentavos={line?.ticked ? line.amount : null}
-                                        disabled={!line?.ticked}
-                                        hasError={Boolean(error)}
-                                        onChange={(amount) => set(item.id, { amount })}
-                                    />
-                                </div>
-                            </div>
-                            {error && <p className="text-destructive mt-1 text-xs">{error}</p>}
-                        </li>
-                    );
-                })}
-            </ul>
+            <Tabs
+                id="owed"
+                tabs={[
+                    {
+                        id: 'due-date',
+                        label: 'By due date',
+                        content: <OwedGroupList groups={byDueDate(items)} groupedBy="dueDate" {...list} />,
+                    },
+                    {
+                        id: 'fee-item',
+                        label: 'By fee item',
+                        content: <OwedGroupList groups={byFeeItem(items)} groupedBy="feeItem" {...list} />,
+                    },
+                ]}
+            />
         </Card>
-    );
-}
-
-function DueLine({ item }: { item: OpenItem }) {
-    return (
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-                Due {item.dueOn} &middot; {formatPeso(item.left)} left
-            </span>
-            {item.overdue && <Badge tone="error">Overdue</Badge>}
-        </span>
     );
 }

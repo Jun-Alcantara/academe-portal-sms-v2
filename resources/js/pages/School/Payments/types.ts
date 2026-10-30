@@ -3,6 +3,12 @@ export interface OpenItem {
     id: number;
     /** "Tuition · Q1", with "(2025-2026)" after it when it is from an earlier year. */
     label: string;
+    /** The student's charge it belongs to: one per fee item per school year. */
+    feeItemId: number;
+    /** "Tuition", with "(2025-2026)" after it when it is from an earlier year. */
+    feeItem: string;
+    /** Which payment of the fee item it is: "Q1", "Due at enrollment". */
+    part: string;
     dueOn: string;
     overdue: boolean;
     /** What is left to pay on it, in centavos. */

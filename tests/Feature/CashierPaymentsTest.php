@@ -299,8 +299,15 @@ class CashierPaymentsTest extends TestCase
         $items = $this->actingAs($this->cashier)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('items');
 
         $this->assertSame('Tuition · Q4 (2025-2026)', $items[0]['label']);
+        $this->assertSame('Tuition (2025-2026)', $items[0]['feeItem']);
+        $this->assertSame('Q4', $items[0]['part']);
         $this->assertTrue($items[0]['overdue']);
         $this->assertStringNotContainsString('(', $items[1]['label']);
+        $this->assertStringNotContainsString('(', $items[1]['feeItem']);
+
+        // Each year's charge is its own fee item, so last year's Tuition never groups with this year's.
+        $tuition = array_values(array_filter($items, fn (array $item) => str_starts_with($item['feeItem'], 'Tuition')));
+        $this->assertNotSame($tuition[0]['feeItemId'], end($tuition)['feeItemId']);
     }
 
     public function test_the_payments_list_totals_each_category_and_leaves_voided_payments_out(): void

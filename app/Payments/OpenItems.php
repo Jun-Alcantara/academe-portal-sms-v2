@@ -45,8 +45,11 @@ class OpenItems
      * Each item as the cashier's screen shows it. An item from a school
      * year before the student's latest carries that year in its name.
      *
+     * The fee item and the part of it come apart too, so the screen can
+     * group the items under their fee item as well as under their due date.
+     *
      * @param  Collection<int, StudentInstallment>  $items
-     * @return list<array{id: int, label: string, dueOn: string, overdue: bool, left: int}>
+     * @return list<array{id: int, label: string, feeItemId: int, feeItem: string, part: string, dueOn: string, overdue: bool, left: int}>
      */
     public function describe(Student $student, Collection $items): array
     {
@@ -56,6 +59,9 @@ class OpenItems
         return $items->map(fn (StudentInstallment $item) => [
             'id' => $item->id,
             'label' => $this->label($item, $latest),
+            'feeItemId' => $item->student_charge_id,
+            'feeItem' => $this->withYear($item->charge->label(), $item, $latest),
+            'part' => $item->name,
             'dueOn' => $item->due_on->format('M j, Y'),
             'overdue' => $item->due_on->lt($today),
             'left' => $item->amount_centavos - $item->paid_centavos,
@@ -65,10 +71,15 @@ class OpenItems
     /** "Tuition · Q1", and "(2025-2026)" after it when it is from an earlier year. */
     public function label(StudentInstallment $item, ?int $latestYearId): string
     {
-        $year = $item->charge->studentYear->schoolYear;
-        $label = "{$item->charge->label()} · {$item->name}";
+        return $this->withYear("{$item->charge->label()} · {$item->name}", $item, $latestYearId);
+    }
 
-        return $year->id === $latestYearId ? $label : "{$label} ({$year->name})";
+    /** The name as given, with the item's school year after it when that is not the latest. */
+    private function withYear(string $name, StudentInstallment $item, ?int $latestYearId): string
+    {
+        $year = $item->charge->studentYear->schoolYear;
+
+        return $year->id === $latestYearId ? $name : "{$name} ({$year->name})";
     }
 
     /** The school year of the student's newest yearly record. */
