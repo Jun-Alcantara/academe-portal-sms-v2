@@ -37,29 +37,36 @@ interface AccordionItemProps {
 const OWN_CONTROLS = 'input, label, button, a, select, textarea';
 
 /*
- * An item still to act on wears a light wash of the scheme's colour, and a
- * stronger edge once open, so the open one is easy to find in a long stack.
- * A quiet one stays the colour of the card.
+ * An item still to act on has a solid line in the scheme's colour, so it
+ * stands out from the card. Whatever colours its content asks for (a tick
+ * box's label, a muted note, a figure in the scheme's colour) are redrawn
+ * in the colour made to sit on it, and a tick box turns white, so nothing
+ * on the line disappears into it. A quiet one stays the colour of the card.
  */
+const SOLID = [
+    'bg-primary text-primary-foreground',
+    '[&_.text-foreground]:text-primary-foreground',
+    '[&_.text-muted-foreground]:text-primary-foreground/80',
+    '[&_.text-primary]:text-primary-foreground',
+    '[&_input]:accent-primary-foreground',
+].join(' ');
+
 const looks = {
     item: {
-        closed: 'border-primary-200 dark:border-primary-800',
-        open: 'border-primary-400 shadow-sm dark:border-primary-600',
+        closed: 'border-primary',
+        open: 'border-primary shadow-sm',
         quiet: 'border-border',
     },
-    line: {
-        closed: 'bg-primary-50 dark:bg-primary-950/60',
-        open: 'bg-primary-50 dark:bg-primary-950/60',
-        quiet: 'bg-card',
-    },
-    panel: {
-        closed: 'border-primary-200 dark:border-primary-800',
-        open: 'border-primary-200 dark:border-primary-800',
-        quiet: 'border-border',
+    line: { closed: SOLID, open: SOLID, quiet: 'bg-card' },
+    panel: { closed: 'border-primary', open: 'border-primary', quiet: 'border-border' },
+    arrow: {
+        closed: 'text-primary-foreground/80 hover:text-primary-foreground focus-visible:outline-primary-foreground',
+        open: 'text-primary-foreground/80 hover:text-primary-foreground focus-visible:outline-primary-foreground',
+        quiet: 'text-muted-foreground hover:text-foreground focus-visible:outline-primary',
     },
 };
 
-const CLICKABLE = 'cursor-pointer hover:bg-primary-100 dark:hover:bg-primary-900/60';
+const CLICKABLE = 'cursor-pointer hover:bg-primary-hover';
 
 /**
  * One item of an Accordion.
@@ -91,7 +98,7 @@ export function AccordionItem({ id, header, open, onToggle, toggleLabel, quiet =
                         aria-expanded={open}
                         aria-controls={panelId}
                         aria-label={toggleLabel}
-                        className="text-muted-foreground hover:text-foreground focus-visible:outline-primary -m-1 shrink-0 rounded-md p-1 focus-visible:outline-2"
+                        className={`-m-1 shrink-0 rounded-md p-1 focus-visible:outline-2 ${looks.arrow[look]}`}
                     >
                         <svg
                             className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
