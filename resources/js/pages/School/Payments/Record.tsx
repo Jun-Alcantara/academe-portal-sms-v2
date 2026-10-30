@@ -1,7 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Breadcrumb, Card, closeOverlay, openOverlay } from '@/components/ui';
+import { Breadcrumb, Card, closeOverlay, formatPeso, openOverlay } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
+import { CONFIRM_PAYMENT_MODAL, ConfirmPaymentModal } from './ConfirmPaymentModal';
 import { OwedItems } from './OwedItems';
 import { PaymentForm, type PaymentDetails } from './PaymentForm';
 import { PAYMENT_HISTORY_MODAL, PaymentHistoryModal } from './PaymentHistoryModal';
@@ -26,8 +27,9 @@ interface RecordProps {
  * One student at the counter: what they owe, in plan order, and the money
  * the family handed over. Ticking what the family is paying works out the
  * total received; typing the total instead fills from the top. The cashier
- * can change any amount before saving. Their payments so far open from the
- * Payment history button, where a mistake can be voided.
+ * can change any amount before saving, and reads it all back in a confirm
+ * box first. Their payments so far open from the Payment history button,
+ * where a mistake can be voided.
  */
 export default function Record(props: RecordProps) {
     const [voiding, setVoiding] = useState<PaymentRow | null>(null);
@@ -54,12 +56,20 @@ export default function Record(props: RecordProps) {
         }
     };
 
-    const save = () => {
+    const labels = new Map(props.items.map((item) => [item.id, item.label]));
+    const category = props.categories.find((option) => String(option.id) === form.data.payment_category_id);
+
+    // The box closes either way: on a refusal, so the messages on the form can be read.
+    const confirm = () => {
         form.transform((data) => ({
             ...data,
             lines: ticked.map((line) => ({ installment_id: line.id, amount: line.amount })),
         }));
-        form.post(props.saveUrl, { preserveScroll: true, onSuccess: () => form.reset() });
+        form.post(props.saveUrl, {
+            preserveScroll: true,
+            onSuccess: () => form.reset(),
+            onFinish: () => closeOverlay(CONFIRM_PAYMENT_MODAL),
+        });
     };
 
     // The history box closes first, so the void box is never stacked over it.
@@ -106,12 +116,23 @@ export default function Record(props: RecordProps) {
                             allocated={allocated}
                             processing={form.processing}
                             onChange={change}
-                            onSave={save}
+                            onSave={() => openOverlay(CONFIRM_PAYMENT_MODAL)}
                         />
                     </div>
                 )}
             </div>
 
+            <ConfirmPaymentModal
+                amount={form.data.amount ?? 0}
+                category={category?.name ?? ''}
+                lines={ticked.map((line) => ({
+                    key: line.id,
+                    label: labels.get(line.id),
+                    amount: formatPeso(line.amount),
+                }))}
+                processing={form.processing}
+                onConfirm={confirm}
+            />
             <PaymentHistoryModal payments={props.payments} onVoid={startVoid} />
             <VoidPaymentModal payment={voiding} />
         </SchoolShell>

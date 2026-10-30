@@ -5,6 +5,7 @@ import { AccordionSpecimen } from '@/components/showcase/AccordionSpecimen';
 import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
+import { TimelineSpecimen } from '@/components/showcase/TimelineSpecimen';
 import {
     Alert,
     AmountList,
@@ -1224,6 +1225,8 @@ export default function ComponentShowcase() {
                                     <AmountList lines={[]} empty="No fees until the student is enrolled." />
                                 </Card>
                             </Specimen>
+
+                            <TimelineSpecimen />
 
                             <Specimen
                                 name="PriceGrid"

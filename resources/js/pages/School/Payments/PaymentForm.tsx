@@ -1,4 +1,5 @@
-import { Button, Card, DateInput, Field, Input, MoneyInput, Select, formatPeso } from '@/components/ui';
+import { Button, Card, DatePicker, Field, Input, MoneyInput, Select, formatPeso } from '@/components/ui';
+import { SaveIcon } from './paymentIcons';
 import type { PaymentCategoryOption } from './types';
 
 export interface PaymentDetails {
@@ -93,18 +94,19 @@ export function PaymentForm({
                 </Field>
 
                 <Field label="Payment date" htmlFor="pay-date" required error={errors.paid_on}>
-                    <DateInput
+                    <DatePicker
                         id="pay-date"
                         value={details.paid_on}
                         max={today}
                         hasError={Boolean(errors.paid_on)}
-                        onChange={(event) => onChange({ paid_on: event.target.value })}
+                        onChange={(paidOn) => onChange({ paid_on: paidOn })}
                     />
                 </Field>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <Allocation allocated={allocated} total={total} error={errors.lines} />
                     <Button loading={processing} disabled={total <= 0} onClick={onSave}>
+                        {!processing && <SaveIcon />}
                         Save payment
                     </Button>
                 </div>

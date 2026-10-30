@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from '@/components/ui';
 import { PAYMENT_HISTORY_MODAL } from './PaymentHistoryModal';
+import { HistoryIcon, StudentIcon } from './paymentIcons';
 
 /**
  * Who is at the counter: the student's name and number, and the payment
@@ -27,10 +28,12 @@ export function StudentHeader({
             <div className="flex flex-wrap items-center gap-2">
                 {student.url && (
                     <ButtonLink href={student.url} variant="ghost">
+                        <StudentIcon />
                         Student page
                     </ButtonLink>
                 )}
                 <Button variant="secondary" data-hs-overlay={`#${PAYMENT_HISTORY_MODAL}`}>
+                    <HistoryIcon />
                     Payment history
                 </Button>
             </div>

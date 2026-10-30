@@ -1,10 +1,10 @@
-import { Badge, Button, formatPeso } from '@/components/ui';
+import { Badge, Button, Timeline, formatPeso, type TimelineDay } from '@/components/ui';
 import type { PaymentRow } from './types';
 
 /**
- * A student's payments, newest first: how much, the invoice no., how it came,
- * and what it paid for. A voided one stays, struck through, with who
- * voided it and why.
+ * A student's payments as a timeline, newest first: each day a heading, and
+ * under it what came in that day, how, and what it paid for. A voided one
+ * stays, struck through, with who voided it and why.
  */
 export function PaymentsMade({
     payments,
@@ -14,59 +14,74 @@ export function PaymentsMade({
     /** Opens the void box for a payment; only offered where the payment allows it. */
     onVoid: (payment: PaymentRow) => void;
 }) {
-    if (payments.length === 0) {
-        return <p className="text-muted-foreground text-sm">No payments yet.</p>;
+    return <Timeline days={byDay(payments, onVoid)} empty="No payments yet." />;
+}
+
+/** Payments arrive newest first, so a day's run of them sits together. */
+function byDay(payments: PaymentRow[], onVoid: (payment: PaymentRow) => void): TimelineDay[] {
+    const days: TimelineDay[] = [];
+
+    for (const payment of payments) {
+        let day = days.at(-1);
+
+        if (day?.heading !== payment.paidOn) {
+            day = { key: payment.paidOn, heading: payment.paidOn, entries: [] };
+            days.push(day);
+        }
+
+        day.entries.push({
+            key: payment.id,
+            title: <PaymentTitle payment={payment} />,
+            body: <PaymentLines payment={payment} />,
+            meta: <PaymentMeta payment={payment} />,
+            action: payment.voidUrl && (
+                <Button variant="ghost-destructive" size="sm" onClick={() => onVoid(payment)}>
+                    Void
+                </Button>
+            ),
+        });
     }
 
+    return days;
+}
+
+function PaymentTitle({ payment }: { payment: PaymentRow }) {
     return (
-        <ul className="divide-card-divider -my-3 divide-y">
-            {payments.map((payment) => (
-                <li key={payment.id} className="py-3">
-                    <PaymentHeading payment={payment} onVoid={onVoid} />
+        <span className="flex flex-wrap items-center gap-2">
+            <span className={`tabular-nums ${payment.voided ? 'text-muted-foreground line-through' : ''}`}>
+                {formatPeso(payment.amount)} in {payment.category}
+            </span>
+            {payment.voided && <Badge tone="error">Voided</Badge>}
+        </span>
+    );
+}
 
-                    <ul className="text-muted-foreground mt-1.5 space-y-0.5 text-xs">
-                        {payment.lines.map((line) => (
-                            <li key={line.id} className="flex justify-between gap-4">
-                                <span>{line.label}</span>
-                                <span className="tabular-nums">{formatPeso(line.amount)}</span>
-                            </li>
-                        ))}
-                    </ul>
-
-                    {payment.voided && (
-                        <p className="border-destructive text-muted-foreground mt-2 border-s-2 ps-2 text-xs">
-                            Voided by {payment.voided.by} on {payment.voided.on}: {payment.voided.reason}
-                        </p>
-                    )}
+function PaymentLines({ payment }: { payment: PaymentRow }) {
+    return (
+        <ul className="space-y-0.5">
+            {payment.lines.map((line) => (
+                <li key={line.id} className="flex justify-between gap-4">
+                    <span>{line.label}</span>
+                    <span className="tabular-nums">{formatPeso(line.amount)}</span>
                 </li>
             ))}
         </ul>
     );
 }
 
-function PaymentHeading({ payment, onVoid }: { payment: PaymentRow; onVoid: (payment: PaymentRow) => void }) {
-    const amountLook = payment.voided ? 'text-muted-foreground line-through' : 'text-foreground';
-
+function PaymentMeta({ payment }: { payment: PaymentRow }) {
     return (
-        <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className={`font-medium tabular-nums ${amountLook}`}>{formatPeso(payment.amount)}</span>
-                    <span className="text-muted-foreground">Invoice no. {payment.orNumber}</span>
-                    {payment.voided && <Badge tone="error">Voided</Badge>}
+        <>
+            <p>
+                Invoice no. {payment.orNumber}
+                {payment.reference && <> &middot; Reference {payment.reference}</>} &middot; Recorded by{' '}
+                {payment.recordedBy}
+            </p>
+            {payment.voided && (
+                <p className="border-destructive mt-1 border-s-2 ps-2">
+                    Voided by {payment.voided.by} on {payment.voided.on}: {payment.voided.reason}
                 </p>
-                <p className="text-muted-foreground text-xs">
-                    {payment.paidOn} &middot; {payment.category}
-                    {payment.reference && <> ({payment.reference})</>} &middot; Recorded by{' '}
-                    {payment.recordedBy}
-                </p>
-            </div>
-
-            {payment.voidUrl && (
-                <Button variant="ghost-destructive" size="sm" onClick={() => onVoid(payment)}>
-                    Void
-                </Button>
             )}
-        </div>
+        </>
     );
 }
