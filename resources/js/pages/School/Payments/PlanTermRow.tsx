@@ -84,7 +84,7 @@ export function PlanTermRow({
                         />
                     </div>
                     <div className="text-end tabular-nums">
-                        <span className="text-foreground block">{formatPeso(left)} left</span>
+                        <span className="text-foreground block text-base font-bold">{formatPeso(left)} left</span>
                         {paying > 0 && <span className="text-primary block text-xs">Paying {formatPeso(paying)}</span>}
                     </div>
                 </div>
