@@ -1580,6 +1580,12 @@ export default function ComponentShowcase() {
                                 </Row>
                             </Specimen>
 
+                            <Specimen name="Badge" note="tone inverse: on a bar filled with the scheme's colour, such as an Accordion line">
+                                <div className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm">
+                                    2nd Payment <Badge tone="inverse">Partially paid</Badge>
+                                </div>
+                            </Specimen>
+
                             <Specimen
                                 name="StatusDot"
                                 note="a quieter status for a column of them, e.g. the Applicants list. Same colours as Badge; the name is always written out."

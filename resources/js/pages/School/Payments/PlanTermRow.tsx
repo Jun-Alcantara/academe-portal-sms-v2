@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AccordionItem, Badge, Checkbox, formatPeso } from '@/components/ui';
-import { OwedRow } from './OwedRow';
+import { TermItems } from './TermItems';
 import type { LineDraft, OpenItem, PlanTerm } from './types';
 
 /**
@@ -12,8 +12,9 @@ import type { LineDraft, OpenItem, PlanTerm } from './types';
  * all and opens it, so the cashier sees what was filled; unticking it
  * unticks them all.
  *
- * A paid one only says so: nothing is left to tick or open. One the server
- * found a problem in opens by itself, so the message is never hidden.
+ * A paid one is drawn plain with nothing to tick, but still opens to show
+ * its fee items struck through. One the server found a problem in opens by
+ * itself, so the message is never hidden.
  */
 export function PlanTermRow({
     term,
@@ -38,12 +39,15 @@ export function PlanTermRow({
     const ticked = own.length > 0 && own.every((line) => line?.ticked);
     const shown = open || items.some((item) => errorFor(item.id));
     const id = `term-${term.key.replace(':', '-')}`;
+    const list = <TermItems term={term} items={items} lines={lines} onSet={onSet} errorFor={errorFor} />;
 
     if (left <= 0) {
         return (
             <AccordionItem
                 id={id}
-                open={false}
+                open={open}
+                onToggle={() => setOpen(!open)}
+                toggleLabel={`${open ? 'Hide' : 'Show'} the fee items in ${term.name}`}
                 quiet
                 header={
                     <div className="flex items-start justify-between gap-3 ps-6.5">
@@ -54,7 +58,9 @@ export function PlanTermRow({
                         <Badge tone="success">Paid</Badge>
                     </div>
                 }
-            />
+            >
+                {list}
+            </AccordionItem>
         );
     }
 
@@ -90,21 +96,7 @@ export function PlanTermRow({
                 </div>
             }
         >
-            {/* Indented to sit under the payment's name, past its tick box. */}
-            <ul className="divide-card-divider ms-6.5 divide-y">
-                {items.map((item) => (
-                    <OwedRow
-                        key={item.id}
-                        id={`term-item-${item.id}`}
-                        item={item}
-                        label={item.feeItem}
-                        showDue={false}
-                        line={lines.find((line) => line.id === item.id)}
-                        error={errorFor(item.id)}
-                        onSet={(changes) => onSet(item.id, changes)}
-                    />
-                ))}
-            </ul>
+            {list}
         </AccordionItem>
     );
 }
@@ -113,7 +105,7 @@ function TermNote({ term }: { term: PlanTerm }) {
     return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Due {term.dueOn}</span>
-            {term.paid > 0 && <Badge tone="warning">Partially paid</Badge>}
+            {term.paid > 0 && <Badge tone="inverse">Partially paid</Badge>}
             {term.overdue && <Badge tone="error">Overdue</Badge>}
         </span>
     );

@@ -66,7 +66,11 @@ const looks = {
     },
 };
 
-const CLICKABLE = 'cursor-pointer hover:bg-primary-hover';
+const clickable = {
+    closed: 'cursor-pointer hover:bg-primary-hover',
+    open: 'cursor-pointer hover:bg-primary-hover',
+    quiet: 'cursor-pointer hover:bg-muted-hover/50',
+};
 
 /**
  * One item of an Accordion.
@@ -87,7 +91,7 @@ export function AccordionItem({ id, header, open, onToggle, toggleLabel, quiet =
     return (
         <li className={`overflow-hidden rounded-xl border transition-colors ${looks.item[look]}`}>
             <div
-                className={`flex items-start gap-3 px-4 py-3 transition-colors ${looks.line[look]} ${onToggle && !quiet ? CLICKABLE : ''}`}
+                className={`flex items-start gap-3 px-4 py-3 transition-colors ${looks.line[look]} ${onToggle ? clickable[look] : ''}`}
                 onClick={clickLine}
             >
                 <div className="min-w-0 flex-1">{header}</div>

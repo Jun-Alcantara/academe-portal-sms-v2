@@ -31,6 +31,8 @@ export interface PlanTerm {
     amount: number;
     paid: number;
     overdue: boolean;
+    /** Every fee item in it, paid ones included, in order. Amounts in centavos. */
+    items: { id: number; feeItem: string; amount: number; paid: number }[];
 }
 
 /** One school year's payment plan: "Quarterly · SY 2026-2027" and its payments in order. */

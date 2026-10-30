@@ -3,6 +3,7 @@
 namespace App\Payments;
 
 use App\Models\Student;
+use App\Models\StudentCharge;
 use App\Models\StudentInstallment;
 use App\Models\StudentYear;
 use Illuminate\Support\Collection;
@@ -16,21 +17,28 @@ use Illuminate\Support\Collection;
  * payment of their own: they are due the day the student is enrolled, not
  * on one of the plan's dates. A payment that comes to nothing, its fees all
  * discounted away, is left out.
+ *
+ * Each payment also lists every fee item in it, paid ones included, so the
+ * screen can show what has been settled struck through beside what is not.
  */
 class PaymentTerms
 {
+    public function __construct(private readonly OpenItems $openItems) {}
+
     /**
-     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool}>}>
+     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItem: string, amount: int, paid: int}>}>}>
      */
     public function of(Student $student): array
     {
+        $latest = $this->openItems->latestYearId($student);
+
         return $student->years()
             ->select('student_years.*')
             ->join('school_years', 'school_years.id', '=', 'student_years.school_year_id')
             ->orderBy('school_years.starts_on')
             ->with(['schoolYear', 'paymentPlan', 'charges.installments'])
             ->get()
-            ->map(fn (StudentYear $year) => $this->plan($year))
+            ->map(fn (StudentYear $year) => $this->plan($year, $latest))
             ->filter(fn (array $plan) => collect($plan['terms'])->contains(fn (array $term) => $term['paid'] < $term['amount']))
             ->values()
             ->all();
@@ -39,15 +47,21 @@ class PaymentTerms
     /**
      * @return array{key: string, title: string, terms: list<array<string, mixed>>}
      */
-    private function plan(StudentYear $year): array
+    private function plan(StudentYear $year, ?int $latestYearId): array
     {
+        // Naming a fee item reads back up to its school year: hand each one what is already loaded.
+        $year->charges->each(function (StudentCharge $charge) use ($year) {
+            $charge->setRelation('studentYear', $year);
+            $charge->installments->each->setRelation('charge', $charge);
+        });
+
         return [
             'key' => (string) $year->id,
             'title' => collect([$year->paymentPlan?->name, $year->schoolYear->name])->filter()->join(' · '),
             'terms' => $year->charges->flatMap->installments
                 ->groupBy('position')
                 ->sortKeys()
-                ->map(fn (Collection $installments, int $position) => $this->term($year, $position, $installments))
+                ->map(fn (Collection $installments, int $position) => $this->term($year, $position, $installments, $latestYearId))
                 ->filter(fn (array $term) => $term['amount'] > 0)
                 ->values()
                 ->all(),
@@ -56,9 +70,9 @@ class PaymentTerms
 
     /**
      * @param  Collection<int, StudentInstallment>  $installments
-     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool}
+     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItem: string, amount: int, paid: int}>}
      */
-    private function term(StudentYear $year, int $position, Collection $installments): array
+    private function term(StudentYear $year, int $position, Collection $installments, ?int $latestYearId): array
     {
         $first = $installments->first();
         $amount = $installments->sum('amount_centavos');
@@ -72,6 +86,17 @@ class PaymentTerms
             'amount' => $amount,
             'paid' => $paid,
             'overdue' => $paid < $amount && $first->due_on->lt(today()),
+            'items' => $installments
+                ->filter(fn (StudentInstallment $item) => $item->amount_centavos > 0)
+                ->sortBy(fn (StudentInstallment $item) => [$item->charge->name, $item->id])
+                ->map(fn (StudentInstallment $item) => [
+                    'id' => $item->id,
+                    'feeItem' => $this->openItems->feeItem($item, $latestYearId),
+                    'amount' => $item->amount_centavos,
+                    'paid' => $item->paid_centavos,
+                ])
+                ->values()
+                ->all(),
         ];
     }
 

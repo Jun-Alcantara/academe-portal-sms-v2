@@ -64,7 +64,7 @@ class OpenItems
             'label' => $this->label($item, $latest),
             'termKey' => PaymentTerms::key($item->charge->student_year_id, $item->position),
             'feeItemId' => $item->student_charge_id,
-            'feeItem' => $this->withYear($item->charge->label(), $item, $latest),
+            'feeItem' => $this->feeItem($item, $latest),
             'part' => $item->name,
             'dueOn' => $item->due_on->format('M j, Y'),
             'overdue' => $item->due_on->lt($today),
@@ -76,6 +76,12 @@ class OpenItems
     public function label(StudentInstallment $item, ?int $latestYearId): string
     {
         return $this->withYear("{$item->charge->label()} · {$item->name}", $item, $latestYearId);
+    }
+
+    /** "Tuition", and "(2025-2026)" after it when it is from an earlier year. */
+    public function feeItem(StudentInstallment $item, ?int $latestYearId): string
+    {
+        return $this->withYear($item->charge->label(), $item, $latestYearId);
     }
 
     /** The name as given, with the item's school year after it when that is not the latest. */
