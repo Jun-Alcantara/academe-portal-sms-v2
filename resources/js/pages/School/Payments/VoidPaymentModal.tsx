@@ -27,10 +27,10 @@ export function VoidPaymentModal({ payment }: { payment: PaymentRow | null }) {
     return (
         <Modal
             id={VOID_PAYMENT_MODAL}
-            title={payment ? `Void OR no. ${payment.orNumber}?` : 'Void payment?'}
+            title={payment ? `Void invoice no. ${payment.orNumber}?` : 'Void payment?'}
             description={
                 payment
-                    ? `${formatPeso(payment.amount)} goes back to being owed. The payment stays on record, marked as voided, and its OR no. cannot be used again. The family is emailed the reason.`
+                    ? `${formatPeso(payment.amount)} goes back to being owed. The payment stays on record, marked as voided, and its invoice no. cannot be used again. The family is emailed the reason.`
                     : undefined
             }
             footer={

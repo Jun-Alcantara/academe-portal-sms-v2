@@ -2,7 +2,7 @@ import { Badge, Button, formatPeso } from '@/components/ui';
 import type { PaymentRow } from './types';
 
 /**
- * A student's payments, newest first: how much, the OR no., how it came,
+ * A student's payments, newest first: how much, the invoice no., how it came,
  * and what it paid for. A voided one stays, struck through, with who
  * voided it and why.
  */
@@ -52,7 +52,7 @@ function PaymentHeading({ payment, onVoid }: { payment: PaymentRow; onVoid: (pay
             <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                     <span className={`font-medium tabular-nums ${amountLook}`}>{formatPeso(payment.amount)}</span>
-                    <span className="text-muted-foreground">OR no. {payment.orNumber}</span>
+                    <span className="text-muted-foreground">Invoice no. {payment.orNumber}</span>
                     {payment.voided && <Badge tone="error">Voided</Badge>}
                 </p>
                 <p className="text-muted-foreground text-xs">

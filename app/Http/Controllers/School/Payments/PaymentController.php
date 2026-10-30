@@ -66,7 +66,7 @@ class PaymentController extends Controller
 
         $family->voided($payment);
 
-        return back()->with('status', "OR no. {$payment->or_number} is voided. What it paid is owed again.");
+        return back()->with('status', "Invoice no. {$payment->or_number} is voided. What it paid is owed again.");
     }
 
     /**

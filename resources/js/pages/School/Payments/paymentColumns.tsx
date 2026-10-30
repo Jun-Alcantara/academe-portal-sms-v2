@@ -3,14 +3,14 @@ import type { PaymentRow } from './types';
 
 /**
  * The payments list's columns. A voided payment keeps its row, struck
- * through and marked, so the list still accounts for every OR no.
+ * through and marked, so the list still accounts for every invoice no.
  */
 export function paymentColumns(onVoid: (payment: PaymentRow) => void): Column<PaymentRow>[] {
     return [
         { key: 'date', header: 'Date', cell: (row) => <span className="whitespace-nowrap">{row.paidOn}</span> },
         {
             key: 'or',
-            header: 'OR no.',
+            header: 'Invoice no.',
             cell: (row) => (
                 <span className="flex items-center gap-2 whitespace-nowrap">
                     {row.orNumber}

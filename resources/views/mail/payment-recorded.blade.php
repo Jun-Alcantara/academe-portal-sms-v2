@@ -6,7 +6,7 @@
 <x-mail::table>
 | | |
 | :-- | --: |
-| OR no. | {{ $orNumber }} |
+| Invoice no. | {{ $orNumber }} |
 | Date paid | {{ $paidOn }} |
 | Paid by | {{ $category }}@if ($reference) ({{ $reference }})@endif |
 </x-mail::table>
@@ -21,7 +21,7 @@ It paid for:
 @endforeach
 </x-mail::table>
 
-If anything here does not match your receipt, please contact the school.
+If anything here does not match your invoice, please contact the school.
 
 Thanks,<br>
 {{ $schoolName }}

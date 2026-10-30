@@ -90,7 +90,7 @@ class CollectPaymentController extends Controller
         $family->recorded($payment);
 
         return redirect()->route('school.payments.collect.show', $student)
-            ->with('status', 'Payment saved: '.Peso::format($payment->amount_centavos).", OR no. {$payment->or_number}.");
+            ->with('status', 'Payment saved: '.Peso::format($payment->amount_centavos).", invoice no. {$payment->or_number}.");
     }
 
     /**

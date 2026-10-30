@@ -23,7 +23,7 @@ class PaymentVoided extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "A payment was voided by {$this->payment->school->name} (OR no. {$this->payment->or_number})",
+            subject: "A payment was voided by {$this->payment->school->name} (Invoice no. {$this->payment->or_number})",
         );
     }
 

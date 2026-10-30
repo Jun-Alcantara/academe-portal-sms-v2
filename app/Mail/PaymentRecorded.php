@@ -13,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * The email a family gets when the cashier records a payment: how much, the
- * OR no., the day, and what it paid for. It lets the family see exactly
+ * invoice no., the day, and what it paid for. It lets the family see exactly
  * what the school wrote down.
  */
 class PaymentRecorded extends Mailable
@@ -25,7 +25,7 @@ class PaymentRecorded extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Payment received by {$this->payment->school->name} (OR no. {$this->payment->or_number})",
+            subject: "Payment received by {$this->payment->school->name} (Invoice no. {$this->payment->or_number})",
         );
     }
 

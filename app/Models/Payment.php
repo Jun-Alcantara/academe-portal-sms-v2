@@ -10,12 +10,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Money a family paid at the counter, as the cashier recorded it: how much,
- * how it came (the category), the school's OR no., and which installments
- * it went to.
+ * how it came (the category), the school's invoice no., and which
+ * installments it went to. The invoice no. is kept in `or_number`, the
+ * name the paper had before invoices replaced official receipts in 2024.
  *
  * Never edited or deleted. Voiding gives back what it paid and keeps the
- * payment, marked with who voided it, when and why, so its OR no. stays
- * taken. The category's name is a copy, so renaming the category later
+ * payment, marked with who voided it, when and why, so its invoice no.
+ * stays taken. The category's name is a copy, so renaming the category later
  * never rewrites a payment already made.
  */
 #[Fillable([

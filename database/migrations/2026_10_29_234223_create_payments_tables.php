@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * it went to.
  *
  * A payment is never edited or deleted. Voiding one gives back what it paid
- * and keeps the row, with who voided it and why, so its OR no. stays taken.
+ * and keeps the row, with who voided it and why, so its invoice no. stays taken.
  *
  * A line keeps a copy of what it paid for. Once a payment is voided, its
  * student's enrollment may be cancelled, which takes the installments with

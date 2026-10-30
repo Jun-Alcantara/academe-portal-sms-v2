@@ -73,7 +73,7 @@ class RecordPayment
                 return $payment;
             });
         } catch (UniqueConstraintViolationException) {
-            // Another cashier saved the same OR no. a moment ago.
+            // Another cashier saved the same invoice no. a moment ago.
             throw ValidationException::withMessages(['or_number' => self::usedOrNumber($details['or_number'])]);
         }
     }
@@ -119,7 +119,7 @@ class RecordPayment
     }
 
     /**
-     * Voided payments count: a cancelled receipt's number is never given out
+     * Voided payments count: a cancelled invoice's number is never given out
      * again. Told apart the way a person reads them, case and spacing aside.
      *
      * @throws ValidationException
@@ -137,6 +137,6 @@ class RecordPayment
 
     private static function usedOrNumber(string $orNumber): string
     {
-        return "OR no. {$orNumber} has already been used. Check the number on the receipt.";
+        return "Invoice no. {$orNumber} has already been used. Check the number on the invoice.";
     }
 }

@@ -11,8 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Cancels a payment recorded by mistake: what it paid is owed again, and
- * the payment stays, marked with who voided it, when and why. Its OR no.
- * stays taken.
+ * the payment stays, marked with who voided it, when and why. Its invoice
+ * no. stays taken.
  *
  * No second approval: the permission to void is the approval.
  */
@@ -30,7 +30,7 @@ class VoidPayment
 
             if ($payment->isVoided()) {
                 throw ValidationException::withMessages([
-                    self::ERROR_KEY => "OR no. {$payment->or_number} has already been voided.",
+                    self::ERROR_KEY => "Invoice no. {$payment->or_number} has already been voided.",
                 ]);
             }
 

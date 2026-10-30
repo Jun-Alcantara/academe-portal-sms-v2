@@ -16,7 +16,7 @@ class RecordPaymentRequest extends FormRequest
     }
 
     /**
-     * A payment at the counter: how it came, the OR no., the reference for
+     * A payment at the counter: how it came, the invoice no., the reference for
      * anything but cash, the day it was paid (today or earlier), the total
      * received, and the items it goes to.
      *
@@ -63,7 +63,7 @@ class RecordPaymentRequest extends FormRequest
         return [
             'payment_category_id.required' => 'Pick how the money came.',
             'payment_category_id.in' => 'Pick how the money came.',
-            'or_number.required' => 'Type the OR no. from the receipt you gave.',
+            'or_number.required' => 'Type the invoice no. from the invoice you gave.',
             'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
             'amount.required' => 'Type the total amount received.',
             'amount.min' => 'Type the total amount received.',

@@ -149,7 +149,7 @@ class CashierPaymentsTest extends TestCase
             && $mail->payment->is($payment));
 
         $email = (new PaymentRecorded($payment))->render();
-        foreach (['₱5,000.00', 'OR no.', '1001', 'Books · Due at enrollment', '₱2,000.00', 'Juan'] as $expected) {
+        foreach (['₱5,000.00', 'Invoice no.', '1001', 'Books · Due at enrollment', '₱2,000.00', 'Juan'] as $expected) {
             $this->assertStringContainsString($expected, $email);
         }
 
@@ -189,7 +189,7 @@ class CashierPaymentsTest extends TestCase
     {
         $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => 'A-1001'])->assertSessionHasNoErrors();
         $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => ' a-1001 '])
-            ->assertSessionHasErrors(['or_number' => 'OR no. a-1001 has already been used. Check the number on the receipt.']);
+            ->assertSessionHasErrors(['or_number' => 'Invoice no. a-1001 has already been used. Check the number on the invoice.']);
 
         $admin = $this->admin($this->school);
         $this->actingAs($admin)->post($this->school->url("payments/{$this->lastPayment()->id}/void"), ['reason' => 'Wrong amount.'])
@@ -244,7 +244,7 @@ class CashierPaymentsTest extends TestCase
         $this->assertStringContainsString('Typed the wrong student.', (new PaymentVoided($payment))->render());
 
         $this->actingAs($admin)->post($voidUrl, ['reason' => 'Again.'])
-            ->assertSessionHasErrors(['reason' => "OR no. {$payment->or_number} has already been voided."]);
+            ->assertSessionHasErrors(['reason' => "Invoice no. {$payment->or_number} has already been voided."]);
 
         $shown = $this->actingAs($admin)->get($this->school->url("payments/collect/{$this->juan->id}"))->inertiaProps('payments');
         $this->assertSame('Typed the wrong student.', $shown[0]['voided']['reason']);

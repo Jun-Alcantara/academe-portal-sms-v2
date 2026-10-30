@@ -10,8 +10,8 @@ export interface PaymentDetails {
 }
 
 /**
- * The money itself: how much came in, how, the OR no. from the school's own
- * receipt, a reference for anything but cash, and the day it was paid.
+ * The money itself: how much came in, how, the number on the invoice the
+ * school gave, a reference for anything but cash, and the day it was paid.
  *
  * Typing the total is what spreads it over the items, oldest first, so it
  * comes first. Under the button, whether the items add up to it.
@@ -78,10 +78,10 @@ export function PaymentForm({
                 )}
 
                 <Field
-                    label="OR no."
+                    label="Invoice no."
                     htmlFor="pay-or"
                     required
-                    help="From the receipt you gave the family."
+                    help="From the invoice you gave the family. An old OR stamped as an invoice counts too."
                     error={errors.or_number}
                 >
                     <Input
