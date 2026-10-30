@@ -40,6 +40,12 @@ class School extends Model
     /** @use HasFactory<SchoolFactory> */
     use HasFactory;
 
+    /** Every school starts with the payment categories its cashier will pick from. */
+    protected static function booted(): void
+    {
+        static::created(fn (School $school) => PaymentCategory::startFor($school));
+    }
+
     /**
      * @return array<string, string>
      */
@@ -192,11 +198,15 @@ class School extends Model
      * The discounts the school offers, in the order they are applied. See
      * the note on DiscountType: this order changes what a family pays.
      *
+     * A type the school removed while a student who has paid still holds it
+     * is hidden, and left out here: it is no longer offered, but that
+     * student's discount still reads it.
+     *
      * @return HasMany<DiscountType, $this>
      */
     public function discountTypes(): HasMany
     {
-        return $this->hasMany(DiscountType::class)->orderBy('position')->orderBy('id');
+        return $this->hasMany(DiscountType::class)->whereNull('hidden_at')->orderBy('position')->orderBy('id');
     }
 
     /**
@@ -207,6 +217,25 @@ class School extends Model
     public function paymentInstructionMethods(): HasMany
     {
         return $this->hasMany(PaymentInstructionMethod::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * How money reaches the school, Cash first, removed ones included: ask
+     * for offered() when only the ones still on offer will do.
+     *
+     * @return HasMany<PaymentCategory, $this>
+     */
+    public function paymentCategories(): HasMany
+    {
+        return $this->hasMany(PaymentCategory::class)->orderByDesc('is_cash')->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     /**

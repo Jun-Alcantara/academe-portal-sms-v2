@@ -60,7 +60,12 @@ export function Alert({ tone, title, children, onDismiss }: AlertProps) {
     );
 }
 
-type BadgeTone = Tone | 'neutral';
+/*
+ * `inverse` is for a badge sitting on a bar filled with the scheme's colour,
+ * such as an accordion line: a white label with the colour in its words, so
+ * it reads clearly on the bar instead of clashing with it.
+ */
+type BadgeTone = Tone | 'neutral' | 'inverse';
 
 const badgeTones: Record<BadgeTone, string> = {
     success: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100',
@@ -68,6 +73,7 @@ const badgeTones: Record<BadgeTone, string> = {
     error: 'bg-destructive text-destructive-foreground',
     info: 'bg-primary text-primary-foreground',
     neutral: 'bg-muted text-muted-foreground',
+    inverse: 'bg-primary-foreground text-primary-700',
 };
 
 /** A small status label, e.g. Enrolled, Pending, Overdue. */

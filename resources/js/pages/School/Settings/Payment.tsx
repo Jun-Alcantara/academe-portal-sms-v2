@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Modal, openOverlay } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { OwnInstructionsFields } from './OwnInstructionsFields';
 import { PaymentModeChoice } from './PaymentModeChoice';
@@ -22,15 +22,13 @@ interface Props {
     logoutUrl: string;
 }
 
-const CONFIRM_SWITCH = 'confirm-switch-to-portal';
-
 /**
  * How the school takes payment: Academe Portal's own page, or its own
  * accounts with its own instructions.
  *
- * Saving the Academe Portal page deletes the school's own instructions,
- * accounts, QR codes and notification addresses on the server. Picking the
- * card only hides them, so nothing is lost until Save, and Save asks first.
+ * Choosing the Academe Portal page keeps the school's own instructions and
+ * payment methods. The cashier still records payments through those
+ * methods, and switching back finds them as they were.
  */
 export default function Payment({
     mode,
@@ -50,7 +48,7 @@ export default function Payment({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const send = () => {
+    const save = () => {
         setProcessing(true);
         router.post(saveUrl, asPayload(draft), {
             forceFormData: true,
@@ -71,12 +69,6 @@ export default function Payment({
             onFinish: () => setProcessing(false),
         });
     };
-
-    // Only worth asking when there is something saved to lose.
-    const save = () =>
-        draft.mode === 'academe_portal' && mode === 'instructions'
-            ? openOverlay(CONFIRM_SWITCH)
-            : send();
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -110,26 +102,6 @@ export default function Payment({
                     />
                 )}
             </div>
-
-            <Modal
-                id={CONFIRM_SWITCH}
-                title="Switch to the Academe Portal Payment Page?"
-                description="Your payment instructions, payment methods, their QR codes and the notification emails will be deleted. This cannot be undone."
-                footer={
-                    <>
-                        <Button variant="secondary" data-hs-overlay={`#${CONFIRM_SWITCH}`}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            data-hs-overlay={`#${CONFIRM_SWITCH}`}
-                            onClick={send}
-                        >
-                            Delete and switch
-                        </Button>
-                    </>
-                }
-            />
         </SchoolShell>
     );
 }

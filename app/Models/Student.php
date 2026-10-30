@@ -94,6 +94,18 @@ class Student extends Model
     }
 
     /**
+     * Every payment recorded for the student, voided ones included. A payment
+     * belongs to the student rather than to one year, because one payment
+     * can clear last year's balance and this year's first installment.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
      * Staff matching what was typed: each word against the names or the
      * student number, so "Juan Cruz" finds Juan dela Cruz.
      *

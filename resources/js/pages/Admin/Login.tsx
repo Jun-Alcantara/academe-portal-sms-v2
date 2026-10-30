@@ -1,6 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { Alert, Button, Card, Checkbox, Field, Input } from '@/components/ui';
+import { Alert, Button, Card, Checkbox, Field, Input, PasswordInput } from '@/components/ui';
 
 interface LoginProps {
     /** Where the form posts. Built from a named route on the server. */
@@ -81,10 +81,9 @@ export default function Login({ submitUrl }: LoginProps) {
                             error={form.errors.password}
                             required
                         >
-                            <Input
+                            <PasswordInput
                                 id="password"
                                 name="password"
-                                type="password"
                                 autoComplete="current-password"
                                 required
                                 value={form.data.password}

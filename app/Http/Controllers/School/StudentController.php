@@ -8,10 +8,13 @@ use App\Enrollment\StudentPage;
 use App\Enums\Permission;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
 use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\StudentYear;
+use App\Payments\PaymentRows;
+use App\Payments\PaymentTerms;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -87,7 +90,7 @@ class StudentController extends Controller
      * application. Which tab opens comes from the address, so a save made
      * on the Fees tab lands back on it.
      */
-    public function show(Request $request, Student $student, StudentPage $page, AnswerSheet $sheet): Response
+    public function show(Request $request, Student $student, StudentPage $page, AnswerSheet $sheet, PaymentRows $rows, PaymentTerms $terms): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
         $canGiveDiscounts = $request->user()->can(Permission::GiveDiscounts->value);
@@ -108,6 +111,13 @@ class StudentController extends Controller
             'details' => $this->withoutFiles($answers),
             'documents' => $this->files($answers, $canReviewApplicants),
             'years' => $page->years($school, $student, $canGiveDiscounts),
+            'plans' => $terms->of($student, withSettled: true),
+            'payments' => $student->payments()->with(PaymentRows::WITH)->latest('paid_on')->latest('id')->get()
+                ->map(fn (Payment $payment) => $rows->row($payment, $request->user()->can(Permission::VoidPayments->value)))
+                ->values(),
+            'recordPaymentUrl' => $request->user()->can(Permission::RecordPayments->value)
+                ? route('school.payments.collect.show', $student)
+                : null,
             'can' => ['giveDiscounts' => $canGiveDiscounts, 'openDocuments' => $canReviewApplicants],
             'listUrl' => route('school.students'),
             'logoutUrl' => route('school.logout'),

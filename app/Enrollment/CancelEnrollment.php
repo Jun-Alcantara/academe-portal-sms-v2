@@ -19,8 +19,8 @@ use Illuminate\Validation\ValidationException;
  * enrollment, so staff can enroll the student again correctly. The plan
  * staff chose is kept, for the enroll screen to start from.
  *
- * Nothing records payments yet, so the payment check finds nothing today.
- * It asks the installments, which is where payments will be written.
+ * The payment check asks the installments, which is where the cashier's
+ * payments are written. Voiding them all lets the enrollment be cancelled.
  */
 class CancelEnrollment
 {

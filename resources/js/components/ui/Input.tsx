@@ -12,11 +12,17 @@ export function Input({ hasError, ...rest }: InputProps) {
 
 /**
  * A search box: filled, with a magnifying glass, and no label of its own, so
- * pass `aria-label`. Grows to fill the row it sits in.
+ * pass `aria-label`. Grows to fill the row it sits in, up to a comfortable
+ * width; `fullWidth` lets it take the whole row, for a search that is the
+ * page's main job.
  */
-export function SearchInput({ hasError, ...rest }: Omit<InputProps, 'type'>) {
+export function SearchInput({
+    hasError,
+    fullWidth = false,
+    ...rest
+}: Omit<InputProps, 'type'> & { fullWidth?: boolean }) {
     return (
-        <div className="relative max-w-xl min-w-0 grow basis-64">
+        <div className={`relative min-w-0 grow basis-64 ${fullWidth ? '' : 'max-w-xl'}`}>
             <svg
                 className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
                 xmlns="http://www.w3.org/2000/svg"

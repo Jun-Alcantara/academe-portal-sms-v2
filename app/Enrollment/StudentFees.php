@@ -193,8 +193,9 @@ class StudentFees
      * centavo.
      *
      * Refused once anything has been paid towards the charge: a payment is
-     * never rewritten. Nothing records payments yet, so this cannot trip
-     * today; when payments arrive, only the unpaid part should be shared.
+     * never rewritten, so a discount that would change a paid fee item is
+     * refused, and the caller's transaction undoes the rest (SV-042).
+     * Voiding the payment lifts it.
      *
      * @throws ValidationException
      */
@@ -209,7 +210,7 @@ class StudentFees
 
         if ($installments->sum('paid_centavos') > 0) {
             throw ValidationException::withMessages([
-                self::ERROR_KEY => "A payment has already been made towards {$charge->label()}, so its amount cannot change here.",
+                self::ERROR_KEY => "{$charge->label()} has already been paid towards, so a discount cannot change it now. Void that payment first if the discount must change.",
             ]);
         }
 

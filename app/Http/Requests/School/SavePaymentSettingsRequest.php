@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\School;
 
-use App\Enums\PaymentMethodCategory;
 use App\Enums\PaymentMode;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
@@ -21,8 +21,10 @@ class SavePaymentSettingsRequest extends FormRequest
      *
      * The Academe Portal page needs nothing else. The school's own
      * instructions need the instructions, at least one place to send money,
-     * and at least one address to tell when a payment comes in. A QR code is
-     * a PNG or JPG of at most 3MB.
+     * and at least one address to tell when a payment comes in. Every place
+     * to send money belongs to one of the school's payment categories, which
+     * is what the cashier's payments through it are counted under. A QR code
+     * is a PNG or JPG of at most 3MB.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -42,7 +44,7 @@ class SavePaymentSettingsRequest extends FormRequest
             'methods' => [$only, 'required', 'array', 'min:1', 'max:20'],
             'methods.*.id' => [$only, 'nullable', 'integer'],
             'methods.*.name' => [$only, 'required', 'string', 'max:255'],
-            'methods.*.category' => [$only, 'nullable', Rule::enum(PaymentMethodCategory::class)],
+            'methods.*.category' => [$only, 'required', 'integer', Rule::in($this->categoryIds())],
             'methods.*.account_number' => [$only, 'required', 'string', 'max:255'],
             'methods.*.account_name' => [$only, 'required', 'string', 'max:255'],
             'methods.*.qr' => [$only, 'nullable', 'file', 'mimes:png,jpg,jpeg', 'max:3072'],
@@ -103,6 +105,24 @@ class SavePaymentSettingsRequest extends FormRequest
     }
 
     /**
+     * The categories a method may be given: the school's own on offer but
+     * Cash, which needs no method, and any other a saved method already has.
+     *
+     * @return list<int>
+     */
+    private function categoryIds(): array
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+
+        return $school->paymentCategories()
+            ->where(fn ($query) => $query
+                ->where(fn ($offered) => $offered->whereNull('hidden_at')->where('is_cash', false))
+                ->orWhereIn('id', $school->paymentInstructionMethods()->whereNotNull('payment_category_id')->select('payment_category_id')))
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
      * @return array<string, string>
      */
     public function messages(): array
@@ -113,6 +133,7 @@ class SavePaymentSettingsRequest extends FormRequest
             'methods.required' => 'Add at least one payment method.',
             'methods.min' => 'Add at least one payment method.',
             'methods.*.name.required' => 'Give this payment method a name.',
+            'methods.*.category.required' => 'Pick the category this payment method belongs to.',
             'methods.*.account_number.required' => 'Add the account number.',
             'methods.*.account_name.required' => 'Add the account name.',
             'methods.*.qr.mimes' => 'The QR code must be a PNG or JPG.',

@@ -2,8 +2,9 @@ import { Button, Field, ImagePicker, ImageUpload, Input, Select } from '@/compon
 import type { PaymentMethodRow } from './paymentSettings';
 
 /**
- * One place a family can send money: its name, an optional category, the
- * account, and an optional QR code.
+ * One place a family can send money: its name, the payment category it
+ * belongs to, the account, and an optional QR code. The cashier records
+ * payments through it too, counted under its category.
  */
 export function PaymentMethodFields({
     method,
@@ -40,11 +41,13 @@ export function PaymentMethodFields({
                     />
                 </Field>
 
-                <Field label="Category" htmlFor={`${id}-category`} error={errors.category}>
+                <Field label="Category" htmlFor={`${id}-category`} required error={errors.category}>
                     <Select
                         id={`${id}-category`}
                         value={method.category}
-                        options={[{ value: '', label: 'No category' }, ...categories]}
+                        placeholder="Pick a category"
+                        options={categories}
+                        hasError={Boolean(errors.category)}
                         onChange={(event) => set({ category: event.target.value })}
                     />
                 </Field>

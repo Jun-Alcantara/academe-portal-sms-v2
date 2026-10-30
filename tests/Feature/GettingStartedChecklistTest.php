@@ -6,7 +6,6 @@ use App\Admission\ProvisionAdmissionForm;
 use App\Dashboard\GettingStarted;
 use App\Enums\AdmissionFieldType;
 use App\Enums\DiscountKind;
-use App\Enums\PaymentMethodCategory;
 use App\Enums\PaymentMode;
 use App\Enums\SetupStep;
 use App\Models\FeeItem;
@@ -491,7 +490,7 @@ class GettingStartedChecklistTest extends TestCase
             'methods' => [[
                 'id' => null,
                 'name' => 'BDO',
-                'category' => PaymentMethodCategory::BankTransfer->value,
+                'category' => (string) $this->within($school, fn () => $school->paymentCategories()->where('name', 'Bank Transfer')->sole()->id),
                 'account_number' => '001234567890',
                 'account_name' => 'Mabini National High School',
             ]],

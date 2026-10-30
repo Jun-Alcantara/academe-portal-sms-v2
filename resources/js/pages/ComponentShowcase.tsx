@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessSection } from '@/components/showcase/AccessSection';
+import { AccordionSpecimen } from '@/components/showcase/AccordionSpecimen';
 import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
+import { TimelineSpecimen } from '@/components/showcase/TimelineSpecimen';
 import {
     Alert,
     AmountList,
@@ -37,6 +39,7 @@ import {
     FileAttach,
     type AttachedFile,
     Input,
+    PasswordInput,
     SearchInput,
     MasterDetail,
     MasterDetailEmpty,
@@ -749,6 +752,43 @@ export default function ComponentShowcase() {
                             </Specimen>
 
                             <Specimen
+                                name="SearchInput"
+                                note="fullWidth: takes the whole row instead of stopping at a comfortable width, for a search that is the page's main job"
+                            >
+                                <SearchInput
+                                    fullWidth
+                                    aria-label="Search students"
+                                    placeholder="Juan dela Cruz or 2026-0001"
+                                />
+                            </Specimen>
+
+                            <Specimen name="PasswordInput">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field label="Password" htmlFor="f-password" required>
+                                        <PasswordInput
+                                            id="f-password"
+                                            autoComplete="off"
+                                            defaultValue="correct horse"
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Password"
+                                        htmlFor="f-password-error"
+                                        error="That password is too short."
+                                        required
+                                    >
+                                        <PasswordInput
+                                            id="f-password-error"
+                                            autoComplete="off"
+                                            defaultValue="abc"
+                                            hasError
+                                        />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
                                 name="MoneyInput"
                                 note="shows and takes pesos, gives back whole centavos. Every amount in SMS v2 is stored as centavos, because pesos written as decimals drift by a fraction of a centavo when added or split"
                             >
@@ -1224,6 +1264,8 @@ export default function ComponentShowcase() {
                                 </Card>
                             </Specimen>
 
+                            <TimelineSpecimen />
+
                             <Specimen
                                 name="PriceGrid"
                                 note="partly filled, and Uniform comes in sizes: one row per size, the name merged down the column. Each heading says how many payments the plan splits into, and each price what one of those works out at. Books is taken at enrollment rather than spread, so it has no per-payment figure and stays out of the one under the total. Books is also not charged on cash at all, so that box is blank. Totals are added up on every render, never stored."
@@ -1470,6 +1512,40 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="Tabs"
+                                note="actions: buttons at the right end of the tab row that belong to one tab, shown only while it is open. Switch to Fees to see them"
+                            >
+                                <Tabs
+                                    id="demo-tabs-actions"
+                                    tabs={[
+                                        {
+                                            id: 'information',
+                                            label: 'Information',
+                                            content: <p>What the family told the school.</p>,
+                                        },
+                                        {
+                                            id: 'fees',
+                                            label: 'Fees',
+                                            content: <p>Charges, discounts and payments.</p>,
+                                            actions: (
+                                                <>
+                                                    <Button size="sm">Record Payment</Button>
+                                                    <Button variant="secondary" size="sm">
+                                                        Payment History
+                                                    </Button>
+                                                </>
+                                            ),
+                                        },
+                                        {
+                                            id: 'documents',
+                                            label: 'Documents',
+                                            content: <p>The files sent with the application.</p>,
+                                        },
+                                    ]}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="Tabs"
                                 note="selected: opened on Fees rather than the first tab, as a page does when its address names the tab, so a save made on Fees comes back to Fees"
                             >
                                 <Tabs
@@ -1577,6 +1653,12 @@ export default function ComponentShowcase() {
                                         should ever hold
                                     </Badge>
                                 </Row>
+                            </Specimen>
+
+                            <Specimen name="Badge" note="tone inverse: on a bar filled with the scheme's colour, such as an Accordion line">
+                                <div className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm">
+                                    2nd Payment <Badge tone="inverse">Partially paid</Badge>
+                                </div>
                             </Specimen>
 
                             <Specimen
@@ -1687,6 +1769,8 @@ export default function ComponentShowcase() {
                                 <Divider />
                                 <p>After a plain divider.</p>
                             </Specimen>
+
+                            <AccordionSpecimen />
                         </Section>
 
                         <Section

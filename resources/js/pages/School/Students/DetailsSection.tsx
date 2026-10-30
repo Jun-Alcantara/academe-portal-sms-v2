@@ -1,11 +1,12 @@
-import { Card, DetailList } from '@/components/ui';
+import { CardSection, DetailList } from '@/components/ui';
 import type { YearRecord } from './types';
 
 /**
  * The few things staff look up about a student most: where they are placed
- * in their latest school year, and their birthday.
+ * in their latest school year, and their birthday. The school year shows
+ * on the right of the heading.
  */
-export function DetailsCard({
+export function DetailsSection({
     birthdate,
     current,
 }: {
@@ -13,7 +14,7 @@ export function DetailsCard({
     current: YearRecord | null;
 }) {
     return (
-        <Card title="Details" description={current?.schoolYear}>
+        <CardSection title="Details" aside={current?.schoolYear}>
             <DetailList
                 blank="Not yet"
                 items={[
@@ -22,6 +23,6 @@ export function DetailsCard({
                     { key: 'birthday', label: 'Birthday', value: birthdate },
                 ]}
             />
-        </Card>
+        </CardSection>
     );
 }

@@ -24,6 +24,10 @@ export interface PaymentLine {
     /** Readable already, e.g. "Aug 1, 2026". */
     dueOn: string;
     amount: number;
+    /** What has been paid on it so far. */
+    paid: number;
+    /** Past its date with something still to pay. */
+    overdue: boolean;
 }
 
 /** A discount given for the year, still held or since removed. */
