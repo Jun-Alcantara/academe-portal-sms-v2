@@ -73,17 +73,15 @@ export interface PaymentRow {
 
 /**
  * The total received, laid over what is owed in plan order: each item takes
- * what is left on it until the money runs out. Only the payments the
- * cashier ticked take any, or every one from the top when none is ticked.
- * A suggestion only; the cashier can change it, and the server checks
+ * what is left on it until the money runs out, enrollment fees first. A
+ * suggestion only; the cashier can change it, and the server checks
  * whatever is sent.
  */
-export function fillInOrder(items: OpenItem[], total: number, chosenTerms: string[]): LineDraft[] {
+export function fillInOrder(items: OpenItem[], total: number): LineDraft[] {
     let rest = Math.max(total, 0);
 
     return items.map((item) => {
-        const takes = chosenTerms.length === 0 || chosenTerms.includes(item.termKey);
-        const amount = takes ? Math.min(item.left, rest) : 0;
+        const amount = Math.min(item.left, rest);
         rest -= amount;
 
         return { id: item.id, ticked: amount > 0, amount };

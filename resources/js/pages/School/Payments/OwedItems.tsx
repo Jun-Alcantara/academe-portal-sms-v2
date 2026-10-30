@@ -12,17 +12,15 @@ export function OwedItems({
     plans,
     items,
     lines,
-    chosenTerms,
     onChange,
-    onChooseTerm,
+    onTickTerm,
     errorFor,
 }: {
     plans: PlanYear[];
     items: OpenItem[];
     lines: LineDraft[];
-    chosenTerms: string[];
     onChange: (lines: LineDraft[]) => void;
-    onChooseTerm: (key: string, chosen: boolean) => void;
+    onTickTerm: (key: string, ticked: boolean) => void;
     /** What the server said about the line for this item, if anything. */
     errorFor: (itemId: number) => string | undefined;
 }) {
@@ -32,7 +30,7 @@ export function OwedItems({
     return (
         <Card
             title="What is owed"
-            description="The total received fills these from the top, or only the payments you tick. Any amount can be changed before saving."
+            description="Tick what the family is paying and the total is worked out, or type the total to fill from the top. Any amount can be changed before saving."
         >
             <Tabs
                 id="owed"
@@ -45,8 +43,7 @@ export function OwedItems({
                                 plans={plans}
                                 items={items}
                                 lines={lines}
-                                chosenTerms={chosenTerms}
-                                onChooseTerm={onChooseTerm}
+                                onTickTerm={onTickTerm}
                                 onSet={set}
                                 errorFor={errorFor}
                             />

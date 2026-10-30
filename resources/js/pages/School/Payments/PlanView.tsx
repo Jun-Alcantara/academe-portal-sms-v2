@@ -13,16 +13,14 @@ export function PlanView({
     plans,
     items,
     lines,
-    chosenTerms,
-    onChooseTerm,
+    onTickTerm,
     onSet,
     errorFor,
 }: {
     plans: PlanYear[];
     items: OpenItem[];
     lines: LineDraft[];
-    chosenTerms: string[];
-    onChooseTerm: (key: string, chosen: boolean) => void;
+    onTickTerm: (key: string, ticked: boolean) => void;
     onSet: (itemId: number, changes: Partial<LineDraft>) => void;
     errorFor: (itemId: number) => string | undefined;
 }) {
@@ -54,8 +52,7 @@ export function PlanView({
                                     term={term}
                                     items={items.filter((item) => item.termKey === term.key)}
                                     lines={lines}
-                                    chosen={chosenTerms.includes(term.key)}
-                                    onChoose={(chosen) => onChooseTerm(term.key, chosen)}
+                                    onTick={(ticked) => onTickTerm(term.key, ticked)}
                                     onSet={onSet}
                                     errorFor={errorFor}
                                 />

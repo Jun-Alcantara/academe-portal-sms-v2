@@ -23,10 +23,10 @@ interface RecordProps {
 
 /**
  * One student at the counter: what they owe, in plan order, and the money
- * the family handed over. The total received fills the payments the
- * cashier ticked, or every one from the top; the cashier can change that
- * before saving. Their payments so far sit under it, where a mistake can
- * be voided.
+ * the family handed over. Ticking what the family is paying works out the
+ * total received; typing the total instead fills from the top. The cashier
+ * can change any amount before saving. Their payments so far sit under it,
+ * where a mistake can be voided.
  */
 export default function Record(props: RecordProps) {
     const [voiding, setVoiding] = useState<PaymentRow | null>(null);
@@ -38,7 +38,7 @@ export default function Record(props: RecordProps) {
         amount: null,
     });
 
-    const split = useSplit(props.items, form.data.amount ?? 0);
+    const split = useSplit(props.items, (total) => form.setData('amount', total > 0 ? total : null));
 
     const ticked = split.lines.filter((line) => line.ticked && line.amount > 0);
     const allocated = ticked.reduce((sum, line) => sum + line.amount, 0);
@@ -93,9 +93,8 @@ export default function Record(props: RecordProps) {
                             plans={props.plans}
                             items={props.items}
                             lines={split.lines}
-                            chosenTerms={split.chosenTerms}
-                            onChange={split.setLines}
-                            onChooseTerm={split.chooseTerm}
+                            onChange={split.edit}
+                            onTickTerm={split.tickTerm}
                             errorFor={(id) => errors[`lines.${ticked.findIndex((line) => line.id === id)}.amount`]}
                         />
                     ) : (

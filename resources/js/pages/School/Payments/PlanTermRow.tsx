@@ -4,9 +4,12 @@ import { OwedRow } from './OwedRow';
 import type { LineDraft, OpenItem, PlanTerm } from './types';
 
 /**
- * One payment of the plan, closed to a line: whether the cashier ticked it,
- * when it is due, what is left on it and what this payment puts on it.
- * Opened, it shows the fee items that make it up, each with its own amount.
+ * One payment of the plan, closed to a line: when it is due, what is left
+ * on it and what this payment puts on it. Opened, it shows the fee items
+ * that make it up, each with its own tick and amount.
+ *
+ * Its tick is ticked while every one of its items is. Ticking it ticks them
+ * all; unticking it unticks them all.
  *
  * A paid one only says so: nothing is left to tick or open. One the server
  * found a problem in opens by itself, so the message is never hidden.
@@ -15,8 +18,7 @@ export function PlanTermRow({
     term,
     items,
     lines,
-    chosen,
-    onChoose,
+    onTick,
     onSet,
     errorFor,
 }: {
@@ -24,18 +26,15 @@ export function PlanTermRow({
     /** Its fee items still owed. */
     items: OpenItem[];
     lines: LineDraft[];
-    chosen: boolean;
-    onChoose: (chosen: boolean) => void;
+    onTick: (ticked: boolean) => void;
     onSet: (itemId: number, changes: Partial<LineDraft>) => void;
     errorFor: (itemId: number) => string | undefined;
 }) {
     const [open, setOpen] = useState(false);
     const left = term.amount - term.paid;
-    const paying = items.reduce((sum, item) => {
-        const line = lines.find((candidate) => candidate.id === item.id);
-
-        return sum + (line?.ticked ? line.amount : 0);
-    }, 0);
+    const own = items.map((item) => lines.find((line) => line.id === item.id));
+    const paying = own.reduce((sum, line) => sum + (line?.ticked ? line.amount : 0), 0);
+    const ticked = own.length > 0 && own.every((line) => line?.ticked);
     const shown = open || items.some((item) => errorFor(item.id));
     const panelId = `term-${term.key}-items`;
 
@@ -59,8 +58,8 @@ export function PlanTermRow({
                         id={`term-${term.key}`}
                         label={term.name}
                         help={<TermNote term={term} />}
-                        checked={chosen}
-                        onChange={(event) => onChoose(event.target.checked)}
+                        checked={ticked}
+                        onChange={(event) => onTick(event.target.checked)}
                     />
                 </div>
                 <div className="text-end tabular-nums">

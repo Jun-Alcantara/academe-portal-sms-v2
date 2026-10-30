@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { fillInOrder, type LineDraft, type OpenItem } from './types';
 
 /**
- * The cashier's split of one payment: what it puts on each item, and which
- * of the plan's payments they ticked for the total to fill.
+ * The cashier's split of one payment: what it puts on each item.
  *
- * Typing the total, or ticking a payment, fills the ticked payments top to
- * bottom, or every one from the top when none is ticked. The cashier sees
- * that first and can change any amount before saving.
+ * It works both ways. Ticking an item, or a whole payment of the plan, or
+ * changing an amount, works out the total received again. Typing the total
+ * instead fills the items from the top, enrollment fees first, as a
+ * shortcut. Either way the cashier sees the split before saving and the
+ * server checks whatever is sent.
  */
-export function useSplit(items: OpenItem[], total: number) {
-    const [chosenTerms, setChosenTerms] = useState<string[]>([]);
-    const [lines, setLines] = useState<LineDraft[]>(() => fillInOrder(items, 0, []));
+export function useSplit(items: OpenItem[], onTotal: (total: number) => void) {
+    const [lines, setLines] = useState<LineDraft[]>(() => fillInOrder(items, 0));
 
     /*
      * Once a payment is saved the items come back changed: start the next
@@ -19,21 +19,41 @@ export function useSplit(items: OpenItem[], total: number) {
      * refused save, which sends the same items back, keeps the cashier's split.
      */
     const owing = items.map((item) => `${item.id}:${item.left}`).join(',');
-    useEffect(() => {
-        setChosenTerms([]);
-        setLines(fillInOrder(items, 0, []));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [owing]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => setLines(fillInOrder(items, 0)), [owing]);
 
-    /** Lays a new total over the payments ticked so far. */
-    const fill = (newTotal: number) => setLines(fillInOrder(items, newTotal, chosenTerms));
-
-    const chooseTerm = (key: string, chosen: boolean) => {
-        const next = chosen ? [...chosenTerms, key] : chosenTerms.filter((candidate) => candidate !== key);
-
-        setChosenTerms(next);
-        setLines(fillInOrder(items, total, next));
+    /** The cashier's own change to the lines: the total follows it. */
+    const edit = (next: LineDraft[]) => {
+        setLines(next);
+        onTotal(next.reduce((sum, line) => sum + (line.ticked ? line.amount : 0), 0));
     };
 
-    return { lines, setLines, chosenTerms, chooseTerm, fill };
+    /** The total typed in: laid over the items from the top. */
+    const fill = (total: number) => setLines(fillInOrder(items, total));
+
+    /**
+     * Ticks or unticks every item of one payment of the plan. A newly ticked
+     * item takes all that is left on it; one already ticked keeps its amount.
+     */
+    const tickTerm = (termKey: string, ticked: boolean) => {
+        const left = new Map(items.filter((item) => item.termKey === termKey).map((item) => [item.id, item.left]));
+
+        edit(
+            lines.map((line) => {
+                const itemLeft = left.get(line.id);
+
+                if (itemLeft === undefined) {
+                    return line;
+                }
+
+                if (!ticked) {
+                    return { ...line, ticked: false, amount: 0 };
+                }
+
+                return line.ticked && line.amount > 0 ? line : { ...line, ticked: true, amount: itemLeft };
+            }),
+        );
+    };
+
+    return { lines, edit, fill, tickTerm };
 }
