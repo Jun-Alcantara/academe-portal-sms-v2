@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { Switch } from '@/components/ui';
 import { PlanTermRow } from './PlanTermRow';
 import type { LineDraft, OpenItem, PlanYear } from './types';
 
@@ -13,6 +11,7 @@ export function PlanView({
     plans,
     items,
     lines,
+    showPaid,
     onTickTerm,
     onSet,
     errorFor,
@@ -20,24 +19,13 @@ export function PlanView({
     plans: PlanYear[];
     items: OpenItem[];
     lines: LineDraft[];
+    showPaid: boolean;
     onTickTerm: (key: string, ticked: boolean) => void;
     onSet: (itemId: number, changes: Partial<LineDraft>) => void;
     errorFor: (itemId: number) => string | undefined;
 }) {
-    const [showPaid, setShowPaid] = useState(true);
-    const anyPaid = plans.some((plan) => plan.terms.some((term) => term.paid >= term.amount));
-
     return (
         <div className="space-y-5">
-            {anyPaid && (
-                <Switch
-                    id="show-paid-terms"
-                    label="Show paid terms"
-                    checked={showPaid}
-                    onChange={(event) => setShowPaid(event.target.checked)}
-                />
-            )}
-
             {plans.map((plan) => (
                 <section key={plan.key} aria-label={plan.title}>
                     <h4 className="text-muted-foreground border-border border-b pb-2 text-xs font-semibold tracking-wide uppercase">
