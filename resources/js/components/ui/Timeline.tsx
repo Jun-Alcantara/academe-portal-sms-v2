@@ -36,7 +36,7 @@ export function Timeline({ days, empty }: { days: TimelineDay[]; empty?: ReactNo
         <div>
             {days.map((day) => (
                 <section key={day.key} aria-label={day.heading}>
-                    <h3 className="text-muted-foreground my-2 ps-2 text-xs font-medium uppercase first:mt-0">
+                    <h3 className="text-primary my-2 ps-2 text-sm font-bold uppercase first:mt-0">
                         {day.heading}
                     </h3>
 
