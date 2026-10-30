@@ -1,20 +1,15 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import { Card, SearchInput, formatPeso } from '@/components/ui';
+import { Head, router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { SearchInput } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
-
-interface FoundStudent {
-    id: number;
-    name: string;
-    number: string | null;
-    /** Everything still owed, every school year, in centavos. */
-    owed: number;
-    url: string;
-}
+import { RecentPayments, type RecentPayment } from './RecentPayments';
+import { StudentMatches, type FoundStudent } from './StudentMatches';
 
 interface CollectProps {
     search: string;
     students: FoundStudent[];
+    /** The latest payments the person at the counter recorded, newest first. */
+    recentPayments: RecentPayment[];
     logoutUrl: string;
 }
 
@@ -23,10 +18,26 @@ const SEARCH_PAUSE = 300;
 
 /**
  * The cashier's way in: find the student whose family is at the counter.
- * Each match says what they owe, so the right one is easy to pick out.
+ * The matches float under the search box like a dropdown's list, and close
+ * on Escape or a click elsewhere; typing or coming back to the box opens
+ * them again. Under the search, the payments they recorded last.
  */
-export default function Collect({ search: searched, students, logoutUrl }: CollectProps) {
+export default function Collect({ search: searched, students, recentPayments, logoutUrl }: CollectProps) {
     const [search, setSearch] = useState(searched);
+    const [showMatches, setShowMatches] = useState(true);
+    const searchRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const closeOutside = (event: MouseEvent) => {
+            if (!searchRef.current?.contains(event.target as Node)) {
+                setShowMatches(false);
+            }
+        };
+
+        document.addEventListener('mousedown', closeOutside);
+
+        return () => document.removeEventListener('mousedown', closeOutside);
+    }, []);
 
     useEffect(() => {
         if (search.trim() === searched) {
@@ -50,63 +61,35 @@ export default function Collect({ search: searched, students, logoutUrl }: Colle
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title="Collect payment" />
 
-            <h1 className="text-foreground text-xl font-semibold">Collect payment</h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-                Find the student by name or student number, then write down what the family paid.
-            </p>
+            {/* One centred column; the words in it still start on the left. */}
+            <div className="mx-auto max-w-2xl">
+                <h1 className="text-foreground text-xl font-semibold">Collect payment</h1>
+                <p className="text-muted-foreground mt-1 text-sm">
+                    Find the student by name or student number, then write down what the family paid.
+                </p>
+            </div>
 
-            <div className="mt-6 max-w-2xl space-y-4">
+            <div ref={searchRef} className="relative mx-auto mt-6 max-w-2xl">
                 <SearchInput
+                    fullWidth
                     value={search}
                     placeholder="Juan dela Cruz or 2026-0001"
                     aria-label="Search students"
                     autoFocus
-                    onChange={(event) => setSearch(event.target.value)}
+                    onFocus={() => setShowMatches(true)}
+                    onKeyDown={(event) => event.key === 'Escape' && setShowMatches(false)}
+                    onChange={(event) => {
+                        setSearch(event.target.value);
+                        setShowMatches(true);
+                    }}
                 />
 
-                {searched !== '' && <Results students={students} search={searched} />}
+                {showMatches && searched !== '' && <StudentMatches students={students} search={searched} />}
+            </div>
+
+            <div className="mx-auto mt-8 max-w-2xl">
+                <RecentPayments payments={recentPayments} />
             </div>
         </SchoolShell>
-    );
-}
-
-function Results({ students, search }: { students: FoundStudent[]; search: string }) {
-    if (students.length === 0) {
-        return (
-            <p className="text-muted-foreground text-sm">
-                No student matches &ldquo;{search}&rdquo;.
-            </p>
-        );
-    }
-
-    return (
-        <Card>
-            <ul className="divide-card-divider -my-2 divide-y">
-                {students.map((student) => (
-                    <li key={student.id}>
-                        <Link
-                            href={student.url}
-                            className="hover:bg-muted-hover -mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-2.5"
-                        >
-                            <span className="min-w-0">
-                                <span className="text-foreground block text-sm font-medium">
-                                    {student.name}
-                                </span>
-                                <span className="text-muted-foreground block text-xs tabular-nums">
-                                    {student.number ?? 'No student number yet'}
-                                </span>
-                            </span>
-                            <span className="shrink-0 text-end text-sm tabular-nums">
-                                {student.owed > 0 ? (
-                                    <span className="text-foreground">Owes {formatPeso(student.owed)}</span>
-                                ) : (
-                                    <span className="text-muted-foreground">Nothing owed</span>
-                                )}
-                            </span>
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </Card>
     );
 }

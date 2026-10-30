@@ -13,6 +13,7 @@ export { Card, Divider } from './Card';
 export { CardSection } from './CardSection';
 export { Field, controlClasses } from './Field';
 export { Input, DateInput, Textarea, FileInput, SearchInput } from './Input';
+export { PasswordInput } from './PasswordInput';
 export { ImagePicker } from './ImagePicker';
 export { ImageUpload } from './ImageUpload';
 export { FileAttach, formatSize } from './FileAttach';

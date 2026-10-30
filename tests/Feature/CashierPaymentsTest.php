@@ -224,6 +224,23 @@ class CashierPaymentsTest extends TestCase
         Mail::assertNotSent(PaymentRecorded::class);
     }
 
+    public function test_the_counter_lists_only_the_payments_its_own_cashier_recorded_newest_first(): void
+    {
+        $admin = $this->admin($this->school);
+        $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => '1001'])->assertSessionHasNoErrors();
+        $this->pay(['Tuition · Q1' => 2_000_00], ['or_number' => '1002'], by: $admin)->assertSessionHasNoErrors();
+        $this->pay(['Tuition · Q1' => 500_00], ['or_number' => '1003'])->assertSessionHasNoErrors();
+
+        $recent = $this->actingAs($this->cashier)
+            ->get($this->school->url('payments/collect'))
+            ->assertOk()
+            ->inertiaProps('recentPayments');
+
+        $this->assertSame(['1003', '1001'], array_column($recent, 'orNumber'));
+        $this->assertSame([500_00, 1_000_00], array_column($recent, 'amount'));
+        $this->assertStringEndsWith("payments/collect/{$this->juan->id}", $recent[0]['url']);
+    }
+
     public function test_an_or_number_is_never_used_twice_not_even_after_a_void(): void
     {
         $this->pay(['Tuition · Q1' => 1_000_00], ['or_number' => 'A-1001'])->assertSessionHasNoErrors();

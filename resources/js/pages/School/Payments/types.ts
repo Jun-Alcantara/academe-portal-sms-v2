@@ -63,6 +63,8 @@ export interface PaymentRow {
     student: string;
     studentNumber: string | null;
     recordedBy: string;
+    /** When it was entered, e.g. "October 30, 2026 at 4:40 PM". */
+    recordedAt: string;
     lines: { id: number; label: string; amount: number }[];
     voided: { by: string; on: string; reason: string } | null;
     /** Only for someone who may void it, and only while it stands. */

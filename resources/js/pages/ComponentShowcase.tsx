@@ -39,6 +39,7 @@ import {
     FileAttach,
     type AttachedFile,
     Input,
+    PasswordInput,
     SearchInput,
     MasterDetail,
     MasterDetailEmpty,
@@ -746,6 +747,43 @@ export default function ComponentShowcase() {
                                         help="JPG, PNG or PDF, up to 10MB."
                                     >
                                         <FileInput id="f-file" />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="SearchInput"
+                                note="fullWidth: takes the whole row instead of stopping at a comfortable width, for a search that is the page's main job"
+                            >
+                                <SearchInput
+                                    fullWidth
+                                    aria-label="Search students"
+                                    placeholder="Juan dela Cruz or 2026-0001"
+                                />
+                            </Specimen>
+
+                            <Specimen name="PasswordInput">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field label="Password" htmlFor="f-password" required>
+                                        <PasswordInput
+                                            id="f-password"
+                                            autoComplete="off"
+                                            defaultValue="correct horse"
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Password"
+                                        htmlFor="f-password-error"
+                                        error="That password is too short."
+                                        required
+                                    >
+                                        <PasswordInput
+                                            id="f-password-error"
+                                            autoComplete="off"
+                                            defaultValue="abc"
+                                            hasError
+                                        />
                                     </Field>
                                 </div>
                             </Specimen>
@@ -1467,6 +1505,40 @@ export default function ComponentShowcase() {
                                             content: (
                                                 <p>Every change, with who made it and when.</p>
                                             ),
+                                        },
+                                    ]}
+                                />
+                            </Specimen>
+
+                            <Specimen
+                                name="Tabs"
+                                note="actions: buttons at the right end of the tab row that belong to one tab, shown only while it is open. Switch to Fees to see them"
+                            >
+                                <Tabs
+                                    id="demo-tabs-actions"
+                                    tabs={[
+                                        {
+                                            id: 'information',
+                                            label: 'Information',
+                                            content: <p>What the family told the school.</p>,
+                                        },
+                                        {
+                                            id: 'fees',
+                                            label: 'Fees',
+                                            content: <p>Charges, discounts and payments.</p>,
+                                            actions: (
+                                                <>
+                                                    <Button size="sm">Record Payment</Button>
+                                                    <Button variant="secondary" size="sm">
+                                                        Payment History
+                                                    </Button>
+                                                </>
+                                            ),
+                                        },
+                                        {
+                                            id: 'documents',
+                                            label: 'Documents',
+                                            content: <p>The files sent with the application.</p>,
                                         },
                                     ]}
                                 />

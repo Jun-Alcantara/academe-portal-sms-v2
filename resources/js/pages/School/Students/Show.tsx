@@ -1,14 +1,23 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Breadcrumb, Card, Tabs, openOverlay } from '@/components/ui';
+import {
+    Alert,
+    Breadcrumb,
+    Button,
+    ButtonLink,
+    Card,
+    Tabs,
+    closeOverlay,
+    openOverlay,
+} from '@/components/ui';
 import type { AnswerGroup } from '../Applicants/types';
-import type { PaymentRow } from '../Payments/types';
+import type { PaymentRow, PlanYear } from '../Payments/types';
+import { PAYMENT_HISTORY_MODAL, PaymentHistoryModal } from '../Payments/PaymentHistoryModal';
 import { VOID_PAYMENT_MODAL, VoidPaymentModal } from '../Payments/VoidPaymentModal';
+import { CashIcon, HistoryIcon } from '../Payments/paymentIcons';
 import { SchoolShell } from '../SchoolShell';
-import { DetailsCard } from './DetailsCard';
 import { DocumentsTab, type StudentDocument } from './DocumentsTab';
 import { FeesTab } from './FeesTab';
-import { HistoryCard } from './HistoryCard';
 import { InformationTab } from './InformationTab';
 import { StudentTitle } from './StudentTitle';
 import type { YearRecord } from './types';
@@ -22,6 +31,8 @@ interface ShowProps {
     documents: StudentDocument[];
     /** Newest school year first. */
     years: YearRecord[];
+    /** Each year's plan as the cashier's screen lays it out, paid-up years included. */
+    plans: PlanYear[];
     /** Every payment recorded for the student, newest first, voided ones included. */
     payments: PaymentRow[];
     /** The cashier's screen for this student, for someone who can record payments. */
@@ -35,11 +46,9 @@ interface ShowProps {
 const PAGE_ERRORS = ['enrollment', 'fees', 'discount_type_id'] as const;
 
 /**
- * One student. Their name, status and number as the page's title; then two
- * columns that start on the same line: the tabs in one card on the left,
- * and on the right their details with the history under it, always in view.
- *
- * On a phone it reads title, details, tabs, history.
+ * One student. Their name, status and number as the page's title; then the
+ * tabs across the full width, each tab bringing its own cards. Their
+ * details and history are on the Information tab.
  */
 export default function Show(props: ShowProps) {
     const errors = usePage().props.errors as Record<string, string | undefined>;
@@ -47,7 +56,9 @@ export default function Show(props: ShowProps) {
     const current = props.years[0] ?? null;
     const [voiding, setVoiding] = useState<PaymentRow | null>(null);
 
+    // The history box closes first, so the void box is never stacked over it.
     const startVoid = (payment: PaymentRow) => {
+        closeOverlay(PAYMENT_HISTORY_MODAL);
         setVoiding(payment);
         openOverlay(VOID_PAYMENT_MODAL);
     };
@@ -77,57 +88,71 @@ export default function Show(props: ShowProps) {
                 </div>
             ))}
 
-            {/* Placed by row and column on a wide screen, so the details and the
-                tabs start on one line and the history follows the details. */}
-            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
-                <div className="lg:col-start-2 lg:row-start-1">
-                    <DetailsCard birthdate={props.student.birthdate} current={current} />
-                </div>
-
-                <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-                    <Card>
-                        <Tabs
-                            id="student"
-                            selected={props.tab}
-                            tabs={[
-                                {
-                                    id: 'information',
-                                    label: 'Information',
-                                    content: <InformationTab details={props.details} />,
-                                },
-                                {
-                                    id: 'fees',
-                                    label: 'Fees',
-                                    content: (
-                                        <FeesTab
-                                            years={props.years}
-                                            canGiveDiscounts={props.can.giveDiscounts}
-                                            payments={props.payments}
-                                            recordPaymentUrl={props.recordPaymentUrl}
-                                            onVoid={startVoid}
-                                        />
-                                    ),
-                                },
-                                {
-                                    id: 'documents',
-                                    label: 'Documents',
-                                    content: (
-                                        <DocumentsTab
-                                            documents={props.documents}
-                                            canOpen={props.can.openDocuments}
-                                        />
-                                    ),
-                                },
-                            ]}
-                        />
-                    </Card>
-                </div>
-
-                <div className="lg:col-start-2 lg:row-start-2">
-                    <HistoryCard years={props.years} />
-                </div>
+            <div className="mt-6">
+                <Tabs
+                    id="student"
+                    selected={props.tab}
+                    tabs={[
+                        {
+                            id: 'information',
+                            label: 'Information',
+                            content: (
+                                <InformationTab
+                                    details={props.details}
+                                    birthdate={props.student.birthdate}
+                                    years={props.years}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'fees',
+                            label: 'Fees',
+                            content: (
+                                <FeesTab
+                                    years={props.years}
+                                    canGiveDiscounts={props.can.giveDiscounts}
+                                    payments={props.payments}
+                                    plans={props.plans}
+                                />
+                            ),
+                            actions: (
+                                <>
+                                    {props.recordPaymentUrl && (
+                                        <ButtonLink href={props.recordPaymentUrl} size="sm">
+                                            <CashIcon />
+                                            Record Payment
+                                        </ButtonLink>
+                                    )}
+                                    {/* Opened from code: this button only appears once Fees is
+                                        open, after Preline has wired up the page's triggers. */}
+                                    <Button
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() => openOverlay(PAYMENT_HISTORY_MODAL)}
+                                    >
+                                        <HistoryIcon />
+                                        Payment History
+                                    </Button>
+                                </>
+                            ),
+                        },
+                        {
+                            id: 'documents',
+                            label: 'Documents',
+                            content: (
+                                <Card>
+                                    <DocumentsTab
+                                        documents={props.documents}
+                                        canOpen={props.can.openDocuments}
+                                    />
+                                </Card>
+                            ),
+                        },
+                    ]}
+                />
             </div>
 
+            <PaymentHistoryModal payments={props.payments} onVoid={startVoid} />
             <VoidPaymentModal payment={voiding} />
         </SchoolShell>
     );

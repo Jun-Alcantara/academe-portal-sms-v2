@@ -28,9 +28,10 @@ class PaymentTerms
     public function __construct(private readonly OpenItems $openItems) {}
 
     /**
+     * @param  bool  $withSettled  also the years paid in full, for the student's own page
      * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int}>}>}>
      */
-    public function of(Student $student): array
+    public function of(Student $student, bool $withSettled = false): array
     {
         $latest = $this->openItems->latestYearId($student);
 
@@ -41,7 +42,7 @@ class PaymentTerms
             ->with(['schoolYear', 'paymentPlan', 'charges.installments'])
             ->get()
             ->map(fn (StudentYear $year) => $this->plan($year, $latest))
-            ->filter(fn (array $plan) => collect($plan['terms'])->contains(fn (array $term) => $term['paid'] < $term['amount']))
+            ->filter(fn (array $plan) => $withSettled || collect($plan['terms'])->contains(fn (array $term) => $term['paid'] < $term['amount']))
             ->values()
             ->all();
     }

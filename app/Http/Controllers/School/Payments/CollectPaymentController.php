@@ -5,6 +5,7 @@ namespace App\Http\Controllers\School\Payments;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Payments\RecordPaymentRequest;
+use App\Models\Payment;
 use App\Models\PaymentCategory;
 use App\Models\Student;
 use App\Payments\NotifyFamily;
@@ -30,6 +31,9 @@ use Inertia\Response;
  */
 class CollectPaymentController extends Controller
 {
+    /** How many of their own latest payments the cashier sees under the search. */
+    private const RECENT = 10;
+
     public function __construct(
         private readonly OpenItems $items,
         private readonly PaymentTerms $terms,
@@ -43,8 +47,33 @@ class CollectPaymentController extends Controller
         return Inertia::render('School/Payments/Collect', [
             'search' => $search,
             'students' => $search === '' ? [] : $this->matching($search),
+            'recentPayments' => $this->recentBy($request),
             'logoutUrl' => route('school.logout'),
         ]);
+    }
+
+    /**
+     * The latest payments the person at the counter recorded themself,
+     * newest first, voided ones included, each leading back to its student.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function recentBy(Request $request): array
+    {
+        $canVoid = $request->user()->can(Permission::VoidPayments->value);
+
+        return Payment::query()
+            ->where('recorded_by', $request->user()->id)
+            ->with(PaymentRows::WITH)
+            ->latest('id')
+            ->limit(self::RECENT)
+            ->get()
+            ->map(fn (Payment $payment) => [
+                ...$this->rows->row($payment, $canVoid),
+                'url' => route('school.payments.collect.show', $payment->student_id),
+            ])
+            ->values()
+            ->all();
     }
 
     public function show(Request $request, Student $student): Response

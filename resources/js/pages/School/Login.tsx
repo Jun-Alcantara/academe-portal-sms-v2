@@ -1,6 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { Alert, Button, Card, Checkbox, Field, Input } from '@/components/ui';
+import { Alert, Button, Card, Checkbox, Field, Input, PasswordInput } from '@/components/ui';
 import { SchoolMasthead } from './SchoolMasthead';
 
 interface LoginProps {
@@ -78,10 +78,9 @@ export default function Login({ schoolName, logoUrl, submitUrl }: LoginProps) {
                             error={form.errors.password}
                             required
                         >
-                            <Input
+                            <PasswordInput
                                 id="password"
                                 name="password"
-                                type="password"
                                 autoComplete="current-password"
                                 required
                                 value={form.data.password}

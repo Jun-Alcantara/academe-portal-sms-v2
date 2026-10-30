@@ -4,8 +4,8 @@ export interface ActivityItem {
     id: string | number;
     /** What happened, e.g. "Changed roles". */
     title: string;
-    /** Who did it. */
-    actor: string;
+    /** Who did it. Left out where the body says it instead. */
+    actor?: string;
     /** When, already written out for reading. */
     at: string;
     /** The detail, if the title does not say it all. */
@@ -45,7 +45,9 @@ export function ActivityList({ items, empty }: { items: ActivityItem[]; empty?: 
                     <div className="min-w-0 text-sm">
                         <p className="text-foreground">
                             <span className="font-medium">{item.title}</span>
-                            <span className="text-muted-foreground"> by {item.actor}</span>
+                            {item.actor && (
+                                <span className="text-muted-foreground"> by {item.actor}</span>
+                            )}
                         </p>
                         {item.body && <div className="text-muted-foreground mt-0.5">{item.body}</div>}
                         <p className="text-muted-foreground-2 mt-0.5 text-xs">{item.at}</p>

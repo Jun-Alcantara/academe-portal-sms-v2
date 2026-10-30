@@ -33,6 +33,7 @@ class PaymentRows
             'student' => $payment->student->fullName(),
             'studentNumber' => $payment->student->student_number,
             'recordedBy' => $payment->recordedBy?->name ?? 'A former staff member',
+            'recordedAt' => $payment->created_at->format('F j, Y \a\t g:i A'),
             'lines' => $payment->lines->map(fn (PaymentLine $line) => [
                 'id' => $line->id,
                 'label' => $line->label,
