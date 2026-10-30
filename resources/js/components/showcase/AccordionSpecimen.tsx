@@ -25,13 +25,14 @@ export function AccordionSpecimen() {
     return (
         <Specimen
             name="Accordion"
-            note="closed, open, and settled (no arrow). The line can hold its own controls; ticking here opens the item too"
+            note="closed, open, and quiet (settled: plain, no arrow). The line can hold its own controls; ticking here opens the item too"
         >
             <div className="max-w-xl">
                 <Accordion label="Payments">
                     <AccordionItem
                         id="demo-q1"
                         open={false}
+                        quiet
                         header={
                             <div className="flex items-start justify-between gap-3">
                                 <span className="text-sm">1st Payment</span>

@@ -44,6 +44,7 @@ export function PlanTermRow({
             <AccordionItem
                 id={id}
                 open={false}
+                quiet
                 header={
                     <div className="flex items-start justify-between gap-3 ps-6.5">
                         <span>
@@ -89,7 +90,8 @@ export function PlanTermRow({
                 </div>
             }
         >
-            <ul className="divide-card-divider divide-y">
+            {/* Indented to sit under the payment's name, past its tick box. */}
+            <ul className="divide-card-divider ms-6.5 divide-y">
                 {items.map((item) => (
                     <OwedRow
                         key={item.id}
