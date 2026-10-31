@@ -15,8 +15,9 @@ use Illuminate\Support\Collection;
  *
  * Fees the schedule of fees marks as paid upon enrollment come first, as a
  * payment of their own: they are due the day the student is enrolled, not
- * on one of the plan's dates. A payment that comes to nothing, its fees all
- * discounted away, is left out.
+ * on one of the plan's dates. Extra charges come last, gathered as one
+ * group, Extra charges, each keeping its own due date. A payment that comes
+ * to nothing, its fees all discounted away or removed, is left out.
  *
  * Each payment also lists every fee item in it, paid ones included, by
  * installment id, so the screen can show what has been settled struck
@@ -73,31 +74,37 @@ class PaymentTerms
 
     /**
      * @param  Collection<int, StudentInstallment>  $installments
-     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int}>}
+     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int, dueOn: string|null}>}
      */
     private function term(StudentYear $year, int $position, Collection $installments, ?int $latestYearId): array
     {
-        $first = $installments->first();
+        $extras = $position === StudentInstallment::EXTRA_POSITION;
+        $owing = $installments->filter(fn (StudentInstallment $item) => $item->paid_centavos < $item->amount_centavos);
+        // Extra charges each have their own date: the group shows the soonest still owed.
+        $due = $extras
+            ? ($owing->isNotEmpty() ? $owing : $installments)->sortBy('due_on')->first()->due_on
+            : $installments->first()->due_on;
         $amount = $installments->sum('amount_centavos');
         $paid = $installments->sum('paid_centavos');
 
         return [
             'key' => self::key($year->id, $position),
-            'name' => $first->name,
+            'name' => $extras ? 'Extra charges' : $installments->first()->name,
             'atEnrollment' => $position === 0,
-            'dueOn' => $first->due_on->format('M j, Y'),
+            'dueOn' => $due->format('M j, Y'),
             'amount' => $amount,
             'paid' => $paid,
-            'overdue' => $paid < $amount && $first->due_on->lt(today()),
+            'overdue' => $owing->contains(fn (StudentInstallment $item) => $item->due_on->lt(today())),
             'items' => $installments
                 ->filter(fn (StudentInstallment $item) => $item->amount_centavos > 0)
-                ->sortBy(fn (StudentInstallment $item) => [$item->charge->name, $item->id])
+                ->sortBy(fn (StudentInstallment $item) => $extras ? [$item->due_on, $item->id] : [$item->charge->name, $item->id])
                 ->map(fn (StudentInstallment $item) => [
                     'id' => $item->id,
                     'feeItemId' => $item->student_charge_id,
                     'feeItem' => $this->openItems->feeItem($item, $latestYearId),
                     'amount' => $item->amount_centavos,
                     'paid' => $item->paid_centavos,
+                    'dueOn' => $extras ? $item->due_on->format('M j, Y') : null,
                 ])
                 ->values()
                 ->all(),

@@ -92,7 +92,8 @@ class StudentFees
 
         $byType = $held->keyBy('discount_type_id');
 
-        foreach ($record->charges()->with('discountAmounts')->get() as $charge) {
+        // Extra charges are left alone: what staff charge is what is owed (SV-045).
+        foreach ($record->charges()->fromEnrollment()->with('discountAmounts')->get() as $charge) {
             $result = $this->discounts->forFeeItem(
                 $charge->fee_item_id,
                 $charge->price_centavos,

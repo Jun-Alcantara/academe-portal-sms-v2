@@ -16,7 +16,7 @@ export interface OpenItem {
  */
 export interface PlanTerm {
     key: string;
-    /** "1st Payment", or "Due at enrollment". */
+    /** "1st Payment", "Due at enrollment", or "Extra charges". */
     name: string;
     atEnrollment: boolean;
     dueOn: string;
@@ -26,9 +26,10 @@ export interface PlanTerm {
     /**
      * Every fee item in it, paid ones included, in order. The id is the
      * installment's, the same as an OpenItem's; feeItemId is the student's
-     * charge, one per fee item per school year. Amounts in centavos.
+     * charge, one per fee item per school year. Amounts in centavos. Only an
+     * extra charge has a due date of its own; the rest are due with the term.
      */
-    items: { id: number; feeItemId: number; feeItem: string; amount: number; paid: number }[];
+    items: { id: number; feeItemId: number; feeItem: string; amount: number; paid: number; dueOn: string | null }[];
 }
 
 /** One school year's payment plan: "Quarterly · SY 2026-2027" and its payments in order. */

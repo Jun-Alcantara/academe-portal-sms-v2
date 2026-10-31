@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { SideMenuFolder as FolderRow } from './SideMenuFolder';
+import { SideMenuLink } from './SideMenuLink';
 
 export interface SideMenuItem {
     label: string;
@@ -9,9 +11,16 @@ export interface SideMenuItem {
     icon?: ReactNode;
 }
 
+/** A row that opens to show the pages under it. */
+export interface SideMenuFolder {
+    label: string;
+    icon?: ReactNode;
+    items: SideMenuItem[];
+}
+
 export interface SideMenuGroup {
     label: string;
-    items: SideMenuItem[];
+    items: (SideMenuItem | SideMenuFolder)[];
 }
 
 interface SideMenuProps {
@@ -21,6 +30,16 @@ interface SideMenuProps {
     onSelect?: (href: string) => void;
     /** Narrows the menu to a rail of icons. The labels stay for screen readers. */
     collapsed?: boolean;
+}
+
+/** Whether a menu entry is a folder of pages rather than a page. */
+export function isSideMenuFolder(entry: SideMenuItem | SideMenuFolder): entry is SideMenuFolder {
+    return 'items' in entry;
+}
+
+/** Every page in a group, the ones inside folders included. */
+export function sideMenuPages(group: SideMenuGroup): SideMenuItem[] {
+    return group.items.flatMap((entry) => (isSideMenuFolder(entry) ? entry.items : [entry]));
 }
 
 /** The menu down the side of a screen, grouped into sections. */
@@ -40,84 +59,24 @@ export function SideMenu({ groups, current, onSelect, collapsed = false }: SideM
                     )}
 
                     <ul>
-                        {group.items.map((item) => (
-                            <li key={item.href}>
-                                <SideMenuLink
-                                    item={item}
-                                    isCurrent={item.href === current}
-                                    collapsed={collapsed}
-                                    onSelect={onSelect}
-                                />
+                        {/* On the rail a folder has no words to fold, so its pages stand as icons of their own. */}
+                        {(collapsed ? sideMenuPages(group) : group.items).map((entry) => (
+                            <li key={isSideMenuFolder(entry) ? `folder:${entry.label}` : entry.href}>
+                                {isSideMenuFolder(entry) ? (
+                                    <FolderRow folder={entry} current={current} onSelect={onSelect} />
+                                ) : (
+                                    <SideMenuLink
+                                        item={entry}
+                                        isCurrent={entry.href === current}
+                                        collapsed={collapsed}
+                                        onSelect={onSelect}
+                                    />
+                                )}
                             </li>
                         ))}
                     </ul>
                 </div>
             ))}
         </nav>
-    );
-}
-
-/**
- * One row of the menu. Private to this file: a rail row and a full-width row
- * differ enough inside that the choice between them does not belong in the
- * middle of the list above.
- */
-function SideMenuLink({
-    item,
-    isCurrent,
-    collapsed,
-    onSelect,
-}: {
-    item: SideMenuItem;
-    isCurrent: boolean;
-    collapsed: boolean;
-    onSelect?: (href: string) => void;
-}) {
-    // The rail has no room for the count, so the hover text carries it.
-    const hoverText = item.count === undefined ? item.label : `${item.label} (${item.count})`;
-
-    return (
-        <a
-            href={item.href}
-            aria-current={isCurrent ? 'page' : undefined}
-            title={collapsed ? hoverText : undefined}
-            onClick={
-                onSelect
-                    ? (event) => {
-                          event.preventDefault();
-                          onSelect(item.href);
-                      }
-                    : undefined
-            }
-            className={[
-                'flex items-center rounded-lg text-sm transition-colors',
-                collapsed ? 'justify-center px-2 py-2' : 'justify-between gap-2 px-3 py-1.5',
-                isCurrent
-                    ? 'bg-sidebar-nav-active text-foreground font-medium'
-                    : 'text-sidebar-nav-foreground hover:bg-sidebar-nav-hover',
-            ].join(' ')}
-        >
-            <span className="flex min-w-0 items-center gap-2">
-                {(item.icon || collapsed) && (
-                    <span
-                        className="flex size-5 shrink-0 items-center justify-center"
-                        aria-hidden="true"
-                    >
-                        {/* No icon given, so the first letter stands in. It is
-                            still something to aim at and recognise. */}
-                        {item.icon ?? (
-                            <span className="text-xs font-semibold">{item.label.charAt(0)}</span>
-                        )}
-                    </span>
-                )}
-                <span className={collapsed ? 'sr-only' : 'truncate'}>{item.label}</span>
-            </span>
-
-            {!collapsed && item.count !== undefined && (
-                <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-xs tabular-nums">
-                    {item.count}
-                </span>
-            )}
-        </a>
     );
 }

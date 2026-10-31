@@ -1,13 +1,23 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { FlashToasts } from '@/components/FlashToasts';
-import { AppShell, Dropdown, usePrelineInit, type SideMenuGroup } from '@/components/ui';
+import {
+    AppShell,
+    Dropdown,
+    isSideMenuFolder,
+    sideMenuPages,
+    usePrelineInit,
+    type SideMenuFolder,
+    type SideMenuGroup,
+} from '@/components/ui';
 import type { SchoolMenuItem } from '@/types/inertia';
 import {
     AdmissionIcon,
     ApplicantsIcon,
+    BulkChargeIcon,
     CalendarIcon,
     CashIcon,
+    ExtraChargeIcon,
     GradeLevelsIcon,
     HomeIcon,
     KeyIcon,
@@ -17,6 +27,7 @@ import {
     SchoolYearIcon,
     SectionsIcon,
     ShapesIcon,
+    SingleChargeIcon,
     StaffIcon,
     StudentsIcon,
     TagIcon,
@@ -41,7 +52,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
     const currentPath = usePage().url.split('?')[0];
     const groups = school?.menu ? menuGroups(school.menu) : [];
     const current = groups
-        .flatMap((group) => group.items)
+        .flatMap(sideMenuPages)
         .find((item) => isUnder(currentPath, new URL(item.href).pathname))?.href;
 
     return (
@@ -94,8 +105,11 @@ function isUnder(path: string, entry: string): boolean {
     return entry === '/' ? path === '/' : path === entry || path.startsWith(`${entry}/`);
 }
 
-/** How each menu entry the server sends is labelled, and which group it sits in. */
-const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
+/**
+ * How each menu entry the server sends is labelled, which group it sits in,
+ * and the folder inside that group, if any, that it opens from.
+ */
+const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode; folder?: string }> = {
     dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
     school_years: { group: 'School setup', label: 'School years', icon: <SchoolYearIcon /> },
     grade_levels: { group: 'School setup', label: 'Grade levels', icon: <GradeLevelsIcon /> },
@@ -108,6 +122,18 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     'admission.settings': { group: 'Admission', label: 'Admission settings', icon: <AdmissionIcon /> },
     students: { group: 'Enrollment', label: 'Students', icon: <StudentsIcon /> },
     'payments.collect': { group: 'Payments', label: 'Collect payment', icon: <CashIcon /> },
+    'payments.charges': {
+        group: 'Payments',
+        folder: 'Extra charges',
+        label: 'Single student charge',
+        icon: <SingleChargeIcon />,
+    },
+    'payments.bulk_charges': {
+        group: 'Payments',
+        folder: 'Extra charges',
+        label: 'Bulk charges',
+        icon: <BulkChargeIcon />,
+    },
     payments: { group: 'Payments', label: 'Payments', icon: <ReceiptIcon /> },
     staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
     roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
@@ -115,20 +141,46 @@ const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: 
     'settings.payment_categories': { group: 'Settings', label: 'Payment categories', icon: <ShapesIcon /> },
 };
 
+/** The icon each folder shows beside its name. */
+const FOLDER_ICONS: Record<string, ReactNode> = {
+    'Extra charges': <ExtraChargeIcon />,
+};
+
 function menuGroups(menu: SchoolMenuItem[]): SideMenuGroup[] {
     const groups: SideMenuGroup[] = [];
 
     for (const item of menu) {
-        const { group, label, icon } = MENU[item.key];
-        const existing = groups.find((candidate) => candidate.label === group);
+        const { group, label, icon, folder } = MENU[item.key];
+        let target = groups.find((candidate) => candidate.label === group);
         const entry = { label, href: item.href, icon };
 
-        if (existing) {
-            existing.items.push(entry);
+        if (!target) {
+            target = { label: group, items: [] };
+            groups.push(target);
+        }
+
+        if (folder) {
+            folderIn(target, folder).items.push(entry);
         } else {
-            groups.push({ label: group, items: [entry] });
+            target.items.push(entry);
         }
     }
 
     return groups;
+}
+
+/** The named folder in a group, made the first time a page needs it. */
+function folderIn(group: SideMenuGroup, label: string): SideMenuFolder {
+    const existing = group.items.find(
+        (entry): entry is SideMenuFolder => isSideMenuFolder(entry) && entry.label === label,
+    );
+
+    if (existing) {
+        return existing;
+    }
+
+    const folder: SideMenuFolder = { label, icon: FOLDER_ICONS[label], items: [] };
+    group.items.push(folder);
+
+    return folder;
 }
