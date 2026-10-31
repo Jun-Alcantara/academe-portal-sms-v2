@@ -5,9 +5,11 @@ namespace App\Http\Controllers\School\Staff;
 use App\Enums\StaffAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Staff\UpdateStaffAvatarRequest;
+use App\Models\School;
 use App\Models\StaffEvent;
 use App\Models\User;
 use App\Staff\StaffRules;
+use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -38,7 +40,8 @@ class StaffAvatarController extends Controller
          * file that is gone shows a broken picture on every screen it is on.
          */
         $previous = $staff->avatar_path;
-        $staff->update(['avatar_path' => $request->file('avatar')->store('staff-avatars', 'public')]);
+        $folder = School::uploadFolder(app(CurrentSchool::class)->getOrFail()->subdomain, 'staff-avatars');
+        $staff->update(['avatar_path' => $request->file('avatar')->store($folder, 'public')]);
 
         $this->forget($previous);
 

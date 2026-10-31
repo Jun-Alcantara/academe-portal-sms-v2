@@ -114,7 +114,7 @@ class SchoolController extends Controller
          * leaves a half-made school behind. A file with no school is harmless
          * by comparison, because nothing points at it.
          */
-        $logoPath = $request->file('logo')->store('school-logos', 'public');
+        $logoPath = $request->file('logo')->store(School::uploadFolder($validated['subdomain'], 'logos'), 'public');
 
         [$school, $invite, $token] = DB::transaction(function () use ($validated, $logoPath) {
             $school = School::create([

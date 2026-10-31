@@ -52,7 +52,7 @@ class SavePaymentSettings
 
         foreach ($methods as $index => $method) {
             if (($method['qr'] ?? null) instanceof UploadedFile) {
-                $stored[$index] = $method['qr']->store(self::QR_FOLDER, 'public');
+                $stored[$index] = $method['qr']->store(School::uploadFolder($school->subdomain, self::QR_FOLDER), 'public');
             }
         }
 

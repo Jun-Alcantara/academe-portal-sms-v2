@@ -67,7 +67,7 @@ class StaffAvatarTest extends TestCase
 
         $path = $ana->fresh()->avatar_path;
 
-        $this->assertNotNull($path);
+        $this->assertStringStartsWith("{$this->school->subdomain}/staff-avatars/", $path);
         Storage::disk('public')->assertExists($path);
 
         $this->actingAs($this->admin)->get($this->school->url("staff/{$ana->id}"))

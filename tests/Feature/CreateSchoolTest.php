@@ -81,6 +81,7 @@ class CreateSchoolTest extends TestCase
 
         $school = School::firstWhere('subdomain', 'mpnhs');
 
+        $this->assertStringStartsWith('mpnhs/logos/', $school->logo_path);
         Storage::disk('public')->assertExists($school->logo_path);
 
         Mail::assertSent(
