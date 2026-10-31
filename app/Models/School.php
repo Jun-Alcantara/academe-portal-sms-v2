@@ -523,6 +523,19 @@ class School extends Model
     }
 
     /**
+     * The folder a school's uploads of one kind go in, e.g. "jlf/logos", so
+     * each school's files sit together. Takes the subdomain rather than a
+     * school because a new school's logo is saved before the school is.
+     *
+     * Each file's whole path is kept on its record, so a school whose
+     * subdomain later changes still finds its older files.
+     */
+    public static function uploadFolder(string $subdomain, string $kind): string
+    {
+        return "{$subdomain}/{$kind}";
+    }
+
+    /**
      * A link the browser can show the logo from.
      */
     public function logoUrl(): string

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admission\UploadDocumentRequest;
 use App\Models\ApplicationDocument;
+use App\Models\School;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -31,7 +32,7 @@ class DocumentController extends Controller
             'school_id' => $school->id,
             'field_key' => $request->validated('field'),
             'token' => Str::random(40),
-            'path' => $file->store("admission-documents/{$school->id}", ApplicationDocument::DISK),
+            'path' => $file->store(School::uploadFolder($school->subdomain, 'admission-documents'), ApplicationDocument::DISK),
             'original_name' => Str::limit($file->getClientOriginalName(), 200, ''),
             'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
             'size' => $file->getSize(),

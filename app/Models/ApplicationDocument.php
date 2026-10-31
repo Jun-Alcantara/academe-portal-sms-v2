@@ -22,8 +22,8 @@ class ApplicationDocument extends Model
 {
     use BelongsToSchool;
 
-    /** Where every file lives. Never the public disk. */
-    public const DISK = 'local';
+    /** Where every file lives. Never the public disk. See config/filesystems.php. */
+    public const DISK = 'documents';
 
     /** How long a held file waits for its form to be sent, in hours. */
     public const HELD_FOR_HOURS = 24;

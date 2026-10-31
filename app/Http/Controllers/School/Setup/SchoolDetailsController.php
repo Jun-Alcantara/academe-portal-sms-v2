@@ -4,6 +4,7 @@ namespace App\Http\Controllers\School\Setup;
 
 use App\Enums\SetupStep;
 use App\Http\Requests\School\Setup\UpdateSchoolDetailsRequest;
+use App\Models\School;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Response;
@@ -58,7 +59,7 @@ class SchoolDetailsController extends SetupStepController
              * logo on every screen it has.
              */
             $previous = $school->logo_path;
-            $attributes['logo_path'] = $request->file('logo')->store('school-logos', 'public');
+            $attributes['logo_path'] = $request->file('logo')->store(School::uploadFolder($school->subdomain, 'logos'), 'public');
 
             $school->update($attributes);
             Storage::disk('public')->delete($previous);

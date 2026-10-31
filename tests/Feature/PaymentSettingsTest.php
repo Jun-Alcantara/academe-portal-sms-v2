@@ -104,6 +104,7 @@ class PaymentSettingsTest extends TestCase
         $this->assertSame(['cashier@school.test', 'registrar@school.test'], $school->payment_notification_emails);
         $this->assertSame('BDO', $method->name);
         $this->assertTrue($bankTransfer->is($method->category));
+        $this->assertStringStartsWith("{$school->subdomain}/payment-qr-codes/", $method->qr_path);
         Storage::disk('public')->assertExists($method->qr_path);
     }
 

@@ -120,12 +120,12 @@ class AdmissionDocumentsTest extends TestCase
 
         foreach ($documents as $document) {
             $this->assertNull($document->application_id);
-            $this->assertStringStartsWith("admission-documents/{$school->id}/", $document->path);
+            $this->assertStringStartsWith("{$school->subdomain}/admission-documents/", $document->path);
             $this->assertStringNotContainsString('card', $document->path);
             Storage::disk(ApplicationDocument::DISK)->assertExists($document->path);
         }
 
-        $this->assertSame([], Storage::disk('public')->allFiles('admission-documents'));
+        $this->assertSame([], Storage::disk('public')->allFiles("{$school->subdomain}/admission-documents"));
     }
 
     public function test_another_type_or_a_file_over_10mb_is_refused_with_the_reason(): void
