@@ -62,7 +62,8 @@ export function feeItemGroups(plans: PlanYear[]): OwedGroup[] {
 
             group.amount += item.amount;
             group.paid += item.paid;
-            group.overdue ||= term.overdue && item.paid < item.amount;
+            // Each item is late by its own date: one extra charge overdue says nothing of the next.
+            group.overdue ||= item.overdue;
             group.parts.push({ ...item, label: term.name, dueOn: item.dueOn ?? term.dueOn });
             groups.set(item.feeItemId, group);
         }

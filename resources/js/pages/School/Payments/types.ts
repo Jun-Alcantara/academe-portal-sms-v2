@@ -28,8 +28,17 @@ export interface PlanTerm {
      * installment's, the same as an OpenItem's; feeItemId is the student's
      * charge, one per fee item per school year. Amounts in centavos. Only an
      * extra charge has a due date of its own; the rest are due with the term.
+     * Overdue is the item's own: still owing and past its date.
      */
-    items: { id: number; feeItemId: number; feeItem: string; amount: number; paid: number; dueOn: string | null }[];
+    items: {
+        id: number;
+        feeItemId: number;
+        feeItem: string;
+        amount: number;
+        paid: number;
+        dueOn: string | null;
+        overdue: boolean;
+    }[];
 }
 
 /** One school year's payment plan: "Quarterly · SY 2026-2027" and its payments in order. */

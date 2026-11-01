@@ -1,16 +1,17 @@
 import { Card, CardSection } from '@/components/ui';
 import type { PaymentRow, PlanYear } from '../Payments/types';
 import { DiscountsSection } from './DiscountsSection';
+import { ExtraChargesSection } from './ExtraChargesSection';
 import { PaymentsHistoryCard } from './PaymentsHistoryCard';
 import { PaymentTerms } from './PaymentTerms';
 import type { YearRecord } from './types';
 
 /**
  * Two cards side by side. On the left, each school year's payment terms,
- * when each falls due and what has been paid on it, and the discounts that
- * brought it down; nothing to show until they are enrolled. On the
- * right, every payment made. Recording a payment and the full payment
- * history are buttons on the tab row.
+ * when each falls due and what has been paid on it, the extra charges added
+ * during the year, and the discounts that brought it down; nothing to show
+ * until they are enrolled. On the right, every payment made. Recording a
+ * payment and the full payment history are buttons on the tab row.
  *
  * Payments belong to the student rather than to one year, because one
  * payment can clear last year's balance and this year's first installment,
@@ -53,6 +54,9 @@ export function FeesTab({
                                         <PaymentTerms
                                             plan={plans.find((plan) => plan.key === String(record.id))}
                                         />
+                                    </CardSection>
+                                    <CardSection title="Extra charges">
+                                        <ExtraChargesSection record={record} />
                                     </CardSection>
                                     <CardSection title="Discounts">
                                         <DiscountsSection record={record} canGive={canGiveDiscounts} />

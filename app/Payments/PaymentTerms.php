@@ -30,7 +30,7 @@ class PaymentTerms
 
     /**
      * @param  bool  $withSettled  also the years paid in full, for the student's own page
-     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int}>}>}>
+     * @return list<array{key: string, title: string, terms: list<array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int, dueOn: string|null, overdue: bool}>}>}>
      */
     public function of(Student $student, bool $withSettled = false): array
     {
@@ -74,15 +74,18 @@ class PaymentTerms
 
     /**
      * @param  Collection<int, StudentInstallment>  $installments
-     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int, dueOn: string|null}>}
+     * @return array{key: string, name: string, atEnrollment: bool, dueOn: string, amount: int, paid: int, overdue: bool, items: list<array{id: int, feeItemId: int, feeItem: string, amount: int, paid: int, dueOn: string|null, overdue: bool}>}
      */
     private function term(StudentYear $year, int $position, Collection $installments, ?int $latestYearId): array
     {
         $extras = $position === StudentInstallment::EXTRA_POSITION;
         $owing = $installments->filter(fn (StudentInstallment $item) => $item->paid_centavos < $item->amount_centavos);
-        // Extra charges each have their own date: the group shows the soonest still owed.
+        // Extra charges each have their own date: the group shows the soonest still owed,
+        // or once all are paid, the soonest still charged, never a removed one's.
         $due = $extras
-            ? ($owing->isNotEmpty() ? $owing : $installments)->sortBy('due_on')->first()->due_on
+            ? $owing->whenEmpty(fn () => $installments->filter(fn (StudentInstallment $item) => $item->amount_centavos > 0))
+                ->whenEmpty(fn () => $installments)
+                ->sortBy('due_on')->first()->due_on
             : $installments->first()->due_on;
         $amount = $installments->sum('amount_centavos');
         $paid = $installments->sum('paid_centavos');
@@ -105,6 +108,8 @@ class PaymentTerms
                     'amount' => $item->amount_centavos,
                     'paid' => $item->paid_centavos,
                     'dueOn' => $extras ? $item->due_on->format('M j, Y') : null,
+                    // Each extra charge is late by its own date, not by the group's.
+                    'overdue' => $item->paid_centavos < $item->amount_centavos && $item->due_on->lt(today()),
                 ])
                 ->values()
                 ->all(),

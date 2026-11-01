@@ -4,6 +4,7 @@ import {
     type ActivityItem,
     type StatusTone,
 } from '@/components/ui';
+import type { ExtraChargeRow } from '../Payments/Charges/types';
 
 /** One fee item a student is charged for. Amounts in centavos. */
 export interface ChargeLine {
@@ -66,7 +67,12 @@ export interface YearRecord {
     paymentStatus: string | null;
     enrollUrl: string | null;
     cancelUrl: string | null;
+    /** The plan's fee items; extra charges are listed on their own. */
     charges: ChargeLine[];
+    /** The year's extra charges, removed ones included, newest first. */
+    extraCharges: ExtraChargeRow[];
+    /** Where they are added and removed; null for staff who may not add charges. */
+    chargesUrl: string | null;
     payments: PaymentLine[];
     discounts: GivenDiscount[];
     /** What may still be given: empty when nothing can be, for whatever reason. */

@@ -172,7 +172,7 @@ class CashierPaymentsTest extends TestCase
         $this->assertCount(5, $terms);
         // A payment lists its fee items, the paid ones too, so they can be shown struck through.
         $this->assertSame([['feeItem' => 'Books', 'amount' => 3_000_00, 'paid' => 3_000_00]], array_map(
-            fn (array $item) => array_diff_key($item, ['id' => true, 'feeItemId' => true]),
+            fn (array $item) => array_diff_key($item, ['id' => true, 'feeItemId' => true, 'dueOn' => true, 'overdue' => true]),
             $terms['Due at enrollment']['items'],
         ));
         $this->assertSame(1_000_00, $terms['Q1']['items'][0]['paid']);

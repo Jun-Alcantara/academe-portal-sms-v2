@@ -3,6 +3,7 @@
 namespace App\Enrollment;
 
 use App\Enums\StudentStatus;
+use App\Fees\ExtraChargeRows;
 use App\Models\DiscountType;
 use App\Models\School;
 use App\Models\Student;
@@ -22,17 +23,21 @@ use Illuminate\Support\Collection;
  */
 class StudentPage
 {
+    public function __construct(private readonly ExtraChargeRows $extraRows) {}
+
     /**
      * Every yearly record of the student, newest school year first.
      *
+     * @param  bool  $canAddCharges  whether the person looking may manage extra charges, on their own page
      * @return list<array<string, mixed>>
      */
-    public function years(School $school, Student $student, bool $canGiveDiscounts): array
+    public function years(School $school, Student $student, bool $canGiveDiscounts, bool $canAddCharges = false): array
     {
         $records = $student->years()
             ->with([
                 'schoolYear', 'gradeLevel', 'section.adviser', 'paymentPlan',
                 'charges.installments', 'charges.discountAmounts',
+                'charges.addedBy', 'charges.removedBy', 'charges.bulkCharge',
                 'discounts.discountType.feeItems', 'discounts.givenBy', 'discounts.removedBy',
                 'statusChanges.changedBy',
             ])
@@ -43,7 +48,7 @@ class StudentPage
         $types = $canGiveDiscounts ? $school->discountTypes()->get() : collect();
 
         return $records
-            ->map(fn (StudentYear $record) => $this->year($school, $student, $record, $canGiveDiscounts, $types))
+            ->map(fn (StudentYear $record) => $this->year($school, $student, $record, $canGiveDiscounts, $canAddCharges, $types))
             ->all();
     }
 
@@ -51,9 +56,13 @@ class StudentPage
      * @param  Collection<int, DiscountType>  $types
      * @return array<string, mixed>
      */
-    private function year(School $school, Student $student, StudentYear $record, bool $canGiveDiscounts, Collection $types): array
+    private function year(School $school, Student $student, StudentYear $record, bool $canGiveDiscounts, bool $canAddCharges, Collection $types): array
     {
         $open = $record->schoolYear->allowsChanges();
+        // Extras are listed apart, newest first; the record they belong to is already in hand.
+        $extras = $record->charges->where('is_extra', true)
+            ->each(fn (StudentCharge $charge) => $charge->setRelation('studentYear', $record))
+            ->sortByDesc('id');
         $enrolled = $record->status === StudentStatus::Enrolled;
         $route = ['student' => $student, 'year' => $record];
         $held = $record->discounts->whereNull('removed_at');
@@ -71,8 +80,10 @@ class StudentPage
             'paymentStatus' => $enrolled ? $this->paymentStatus($record->charges) : null,
             'enrollUrl' => $open && ! $enrolled ? route('school.students.enroll', $route) : null,
             'cancelUrl' => $open && $enrolled ? route('school.students.cancel', $route) : null,
-            'charges' => $record->charges->map(fn (StudentCharge $charge) => $this->charge($charge, $record->discounts))->values(),
-            'payments' => $this->payments($record->charges),
+            'charges' => $record->charges->where('is_extra', false)->map(fn (StudentCharge $charge) => $this->charge($charge, $record->discounts))->values(),
+            'payments' => $this->payments($record->charges->reject(fn (StudentCharge $charge) => $charge->isRemoved())),
+            'extraCharges' => $this->extraRows->rows($extras),
+            'chargesUrl' => $canAddCharges ? route('school.payments.charges.show', $student) : null,
             'discounts' => $record->discounts
                 ->map(fn (StudentDiscount $discount) => $this->discount($discount, $record, $open && $enrolled && $canGiveDiscounts))
                 ->values(),
@@ -134,7 +145,11 @@ class StudentPage
     /**
      * The installments of every charge gathered into the payments a family
      * makes: everything due at enrollment, then each of the plan's payments,
-     * with what has been paid on each and whether it is overdue.
+     * then the extra charges as one, with what has been paid on each and
+     * whether it is overdue.
+     *
+     * Extra charges each have a due date of their own, so their group takes
+     * the earliest of those still owed: the one that matters next.
      *
      * @param  Collection<int, StudentCharge>  $charges
      * @return list<array{key: int, name: string, dueOn: string, amount: int, paid: int, overdue: bool}>
@@ -145,15 +160,18 @@ class StudentPage
             ->groupBy('position')
             ->sortKeys()
             ->map(function (Collection $installments, int $position) {
+                $extras = $position === StudentInstallment::EXTRA_POSITION;
+                $owing = $installments->filter(fn (StudentInstallment $item) => $item->paid_centavos < $item->amount_centavos);
+
                 /* @var StudentInstallment $first */
-                $first = $installments->first();
+                $first = $extras ? ($owing->isEmpty() ? $installments : $owing)->sortBy('due_on')->first() : $installments->first();
 
                 $amount = $installments->sum('amount_centavos');
                 $paid = $installments->sum('paid_centavos');
 
                 return [
                     'key' => $position,
-                    'name' => $first->name,
+                    'name' => $extras ? 'Extra charges' : $first->name,
                     'dueOn' => $first->due_on->format('M j, Y'),
                     'amount' => $amount,
                     'paid' => $paid,
