@@ -122,6 +122,8 @@ class HandleInertiaRequests extends Middleware
             'admission.settings' => $user->can(Permission::ManageAdmissionForm->value),
             'students' => $user->can(Permission::EnrollStudents->value),
             'payments.collect' => $user->can(Permission::RecordPayments->value),
+            'payments.charges' => $user->can(Permission::AddCharges->value),
+            'payments.bulk_charges' => $user->can(Permission::AddCharges->value),
             'payments' => $user->can(Permission::ViewFeeReports->value),
             'staff' => $user->can(Permission::ManageStaff->value),
             'roles' => $user->can('manage-roles'),

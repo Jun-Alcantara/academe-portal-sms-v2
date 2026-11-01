@@ -1592,10 +1592,13 @@ export default function ComponentShowcase() {
                                 />
                             </Specimen>
 
-                            <Specimen name="SideMenu">
+                            <Specimen
+                                name="SideMenu"
+                                note="a folder (Extra charges) opens and closes; it starts open on one of its pages"
+                            >
                                 <div className="max-w-xs">
                                     <SideMenu
-                                        current="#enrollment"
+                                        current="#bulk-charges"
                                         groups={[
                                             {
                                                 label: 'Admission',
@@ -1613,6 +1616,22 @@ export default function ComponentShowcase() {
                                                 items: [
                                                     { label: 'Enrollment', href: '#enrollment' },
                                                     { label: 'Sections', href: '#sections' },
+                                                ],
+                                            },
+                                            {
+                                                label: 'Payments',
+                                                items: [
+                                                    { label: 'Collect payment', href: '#collect' },
+                                                    {
+                                                        label: 'Extra charges',
+                                                        items: [
+                                                            {
+                                                                label: 'Single student charge',
+                                                                href: '#single-charge',
+                                                            },
+                                                            { label: 'Bulk charges', href: '#bulk-charges' },
+                                                        ],
+                                                    },
                                                 ],
                                             },
                                         ]}

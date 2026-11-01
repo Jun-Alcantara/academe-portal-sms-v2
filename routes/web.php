@@ -28,7 +28,9 @@ use App\Http\Controllers\School\GettingStartedController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
 use App\Http\Controllers\School\InvitationController;
+use App\Http\Controllers\School\Payments\BulkChargeController;
 use App\Http\Controllers\School\Payments\CollectPaymentController;
+use App\Http\Controllers\School\Payments\ExtraChargeController;
 use App\Http\Controllers\School\Payments\PaymentCategoryController;
 use App\Http\Controllers\School\Payments\PaymentController;
 use App\Http\Controllers\School\PaymentSettingsController;
@@ -499,6 +501,33 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::get('{student}', [CollectPaymentController::class, 'show'])->name('.show');
                     Route::post('{student}', [CollectPaymentController::class, 'store'])->name('.store');
                 });
+
+            /*
+             * Extra charges (SV-045): a charge added to one student, such as
+             * a second uniform, or to many at once, such as a field trip.
+             * Their own permission, as a cashier charges without enrolling
+             * anyone. Removing one is for whoever may add them.
+             */
+            Route::middleware('can:'.Permission::AddCharges->value)->group(function () {
+                Route::prefix('payments/charges')
+                    ->name('payments.charges')
+                    ->group(function () {
+                        Route::get('/', [ExtraChargeController::class, 'index']);
+                        Route::get('{student}', [ExtraChargeController::class, 'show'])->name('.show');
+                        Route::post('{student}', [ExtraChargeController::class, 'store'])->name('.store');
+                        Route::post('{student}/{charge}/remove', [ExtraChargeController::class, 'remove'])->name('.remove');
+                    });
+
+                Route::prefix('payments/bulk-charges')
+                    ->name('payments.bulk_charges')
+                    ->group(function () {
+                        Route::get('/', [BulkChargeController::class, 'index']);
+                        Route::get('create', [BulkChargeController::class, 'create'])->name('.create');
+                        Route::post('/', [BulkChargeController::class, 'store'])->name('.store');
+                        Route::get('{bulkCharge}', [BulkChargeController::class, 'show'])->name('.show');
+                        Route::post('{bulkCharge}/students', [BulkChargeController::class, 'addStudents'])->name('.students');
+                    });
+            });
 
             // Every payment in a date range, with totals to count the drawer by.
             Route::get('payments', [PaymentController::class, 'index'])

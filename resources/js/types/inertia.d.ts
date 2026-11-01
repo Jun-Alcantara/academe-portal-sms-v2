@@ -38,6 +38,8 @@ export interface SchoolMenuItem {
         | 'settings.payment'
         | 'settings.payment_categories'
         | 'payments.collect'
+        | 'payments.charges'
+        | 'payments.bulk_charges'
         | 'payments'
         | 'applicants'
         | 'admission.settings'

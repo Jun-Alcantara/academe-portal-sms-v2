@@ -35,7 +35,8 @@ export function termGroups(plan: PlanYear): OwedGroup[] {
         amount: term.amount,
         paid: term.paid,
         overdue: term.overdue,
-        parts: term.items.map((item) => ({ ...item, label: item.feeItem, dueOn: null })),
+        // Only an extra charge brings a date of its own; anything else is due with the term.
+        parts: term.items.map((item) => ({ ...item, label: item.feeItem, dueOn: item.dueOn })),
     }));
 }
 
@@ -61,8 +62,9 @@ export function feeItemGroups(plans: PlanYear[]): OwedGroup[] {
 
             group.amount += item.amount;
             group.paid += item.paid;
-            group.overdue ||= term.overdue && item.paid < item.amount;
-            group.parts.push({ ...item, label: term.name, dueOn: term.dueOn });
+            // Each item is late by its own date: one extra charge overdue says nothing of the next.
+            group.overdue ||= item.overdue;
+            group.parts.push({ ...item, label: term.name, dueOn: item.dueOn ?? term.dueOn });
             groups.set(item.feeItemId, group);
         }
     }

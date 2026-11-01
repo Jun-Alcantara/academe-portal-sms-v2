@@ -110,7 +110,7 @@ class StudentController extends Controller
             'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : self::TABS[0],
             'details' => $this->withoutFiles($answers),
             'documents' => $this->files($answers, $canReviewApplicants),
-            'years' => $page->years($school, $student, $canGiveDiscounts),
+            'years' => $page->years($school, $student, $canGiveDiscounts, $request->user()->can(Permission::AddCharges->value)),
             'plans' => $terms->of($student, withSettled: true),
             'payments' => $student->payments()->with(PaymentRows::WITH)->latest('paid_on')->latest('id')->get()
                 ->map(fn (Payment $payment) => $rows->row($payment, $request->user()->can(Permission::VoidPayments->value)))

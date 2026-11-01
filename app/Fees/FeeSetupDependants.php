@@ -2,6 +2,7 @@
 
 namespace App\Fees;
 
+use App\Models\BulkCharge;
 use App\Models\FeeItem;
 use App\Models\FeeScheduleItem;
 use App\Models\FeeSchedulePrice;
@@ -47,6 +48,8 @@ class FeeSetupDependants
                 ->where('fee_item_id', $item->id)
                 ->distinct()
                 ->count('student_year_id'),
+            // A bulk charge keeps pointing at its fee item after every student's share is gone.
+            BulkCharge::query()->where('fee_item_id', $item->id)->count(),
         );
     }
 
@@ -94,7 +97,7 @@ class FeeSetupDependants
      *
      * @return array<string, int>
      */
-    private function labelled(int $schedules, int $students): array
+    private function labelled(int $schedules, int $students, int $bulkCharges = 0): array
     {
         $said = [];
 
@@ -104,6 +107,10 @@ class FeeSetupDependants
 
         if ($students > 0) {
             $said['student'.($students === 1 ? '' : 's')] = $students;
+        }
+
+        if ($bulkCharges > 0) {
+            $said['bulk charge'.($bulkCharges === 1 ? '' : 's')] = $bulkCharges;
         }
 
         return $said;

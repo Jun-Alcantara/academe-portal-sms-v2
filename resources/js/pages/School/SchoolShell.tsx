@@ -1,27 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { FlashToasts } from '@/components/FlashToasts';
-import { AppShell, Dropdown, usePrelineInit, type SideMenuGroup } from '@/components/ui';
-import type { SchoolMenuItem } from '@/types/inertia';
-import {
-    AdmissionIcon,
-    ApplicantsIcon,
-    CalendarIcon,
-    CashIcon,
-    GradeLevelsIcon,
-    HomeIcon,
-    KeyIcon,
-    PercentIcon,
-    PriceListIcon,
-    ReceiptIcon,
-    SchoolYearIcon,
-    SectionsIcon,
-    ShapesIcon,
-    StaffIcon,
-    StudentsIcon,
-    TagIcon,
-    WalletIcon,
-} from './menuIcons';
+import { AppShell, Dropdown, sideMenuPages, usePrelineInit } from '@/components/ui';
+import { menuGroups } from './schoolMenu';
 
 /**
  * The frame every signed-in school screen sits in: the school's name and
@@ -41,7 +22,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
     const currentPath = usePage().url.split('?')[0];
     const groups = school?.menu ? menuGroups(school.menu) : [];
     const current = groups
-        .flatMap((group) => group.items)
+        .flatMap(sideMenuPages)
         .find((item) => isUnder(currentPath, new URL(item.href).pathname))?.href;
 
     return (
@@ -92,43 +73,4 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
  */
 function isUnder(path: string, entry: string): boolean {
     return entry === '/' ? path === '/' : path === entry || path.startsWith(`${entry}/`);
-}
-
-/** How each menu entry the server sends is labelled, and which group it sits in. */
-const MENU: Record<SchoolMenuItem['key'], { group: string; label: string; icon: ReactNode }> = {
-    dashboard: { group: 'Overview', label: 'Dashboard', icon: <HomeIcon /> },
-    school_years: { group: 'School setup', label: 'School years', icon: <SchoolYearIcon /> },
-    grade_levels: { group: 'School setup', label: 'Grade levels', icon: <GradeLevelsIcon /> },
-    sections: { group: 'School setup', label: 'Sections', icon: <SectionsIcon /> },
-    'fees.items': { group: 'Fees', label: 'Fee items', icon: <TagIcon /> },
-    'fees.plans': { group: 'Fees', label: 'Payment plans', icon: <CalendarIcon /> },
-    'fees.schedule': { group: 'Fees', label: 'Schedule of fees', icon: <PriceListIcon /> },
-    'fees.discounts': { group: 'Fees', label: 'Discounts', icon: <PercentIcon /> },
-    applicants: { group: 'Admission', label: 'Applicants', icon: <ApplicantsIcon /> },
-    'admission.settings': { group: 'Admission', label: 'Admission settings', icon: <AdmissionIcon /> },
-    students: { group: 'Enrollment', label: 'Students', icon: <StudentsIcon /> },
-    'payments.collect': { group: 'Payments', label: 'Collect payment', icon: <CashIcon /> },
-    payments: { group: 'Payments', label: 'Payments', icon: <ReceiptIcon /> },
-    staff: { group: 'People', label: 'Staff', icon: <StaffIcon /> },
-    roles: { group: 'People', label: 'Roles', icon: <KeyIcon /> },
-    'settings.payment': { group: 'Settings', label: 'Payment settings', icon: <WalletIcon /> },
-    'settings.payment_categories': { group: 'Settings', label: 'Payment categories', icon: <ShapesIcon /> },
-};
-
-function menuGroups(menu: SchoolMenuItem[]): SideMenuGroup[] {
-    const groups: SideMenuGroup[] = [];
-
-    for (const item of menu) {
-        const { group, label, icon } = MENU[item.key];
-        const existing = groups.find((candidate) => candidate.label === group);
-        const entry = { label, href: item.href, icon };
-
-        if (existing) {
-            existing.items.push(entry);
-        } else {
-            groups.push({ label: group, items: [entry] });
-        }
-    }
-
-    return groups;
 }

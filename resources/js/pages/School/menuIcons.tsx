@@ -104,3 +104,18 @@ export function ShapesIcon() {
         <MenuIcon path="M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM17 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
     );
 }
+
+/** A bill with a plus: something added to what is owed. */
+export function ExtraChargeIcon() {
+    return <MenuIcon path="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM12 8v6M9 11h6" />;
+}
+
+/** One person with a plus beside them. */
+export function SingleChargeIcon() {
+    return <MenuIcon path="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6" />;
+}
+
+/** A stack of bills: one charge to many students. */
+export function BulkChargeIcon() {
+    return <MenuIcon path="M4 7h13v13H4zM7 4h13v13M8 12h5M10.5 9.5v5" />;
+}

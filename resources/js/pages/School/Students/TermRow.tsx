@@ -48,7 +48,10 @@ export function TermRow({ term }: { term: PlanTerm }) {
     );
 }
 
-/** One fee item's share of the payment: struck through once paid in full. */
+/**
+ * One fee item's share of the payment: struck through once paid in full. An
+ * extra charge says its own due date, since each falls due on its own.
+ */
 function TermPart({ item }: { item: PlanTerm['items'][number] }) {
     const settled = item.paid >= item.amount;
     const note = settled ? 'Paid' : item.paid > 0 ? `${formatPeso(item.paid)} paid` : null;
@@ -57,6 +60,7 @@ function TermPart({ item }: { item: PlanTerm['items'][number] }) {
         <li className="flex items-start justify-between gap-3 py-3 text-sm">
             <span className={settled ? 'text-muted-foreground' : 'text-foreground'}>
                 <span className={`block ${settled ? 'line-through' : ''}`}>{item.feeItem}</span>
+                {item.dueOn && <span className="text-muted-foreground block text-xs">Due {item.dueOn}</span>}
                 {note && <span className="text-muted-foreground block text-xs">{note}</span>}
             </span>
             <span className={`tabular-nums ${settled ? 'text-muted-foreground line-through' : 'text-foreground'}`}>

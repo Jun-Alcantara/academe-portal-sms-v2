@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PaymentInstructionMethod;
 use App\Models\School;
 use App\Models\Student;
+use App\Payments\FindStudents;
 use App\Payments\NotifyFamily;
 use App\Payments\OpenItems;
 use App\Payments\PaymentRows;
@@ -18,7 +19,6 @@ use App\Payments\RecordPayment;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,6 +39,7 @@ class CollectPaymentController extends Controller
         private readonly OpenItems $items,
         private readonly PaymentTerms $terms,
         private readonly PaymentRows $rows,
+        private readonly FindStudents $students,
     ) {}
 
     public function index(Request $request): Response
@@ -47,7 +48,7 @@ class CollectPaymentController extends Controller
 
         return Inertia::render('School/Payments/Collect', [
             'search' => $search,
-            'students' => $search === '' ? [] : $this->matching($search),
+            'students' => $search === '' ? [] : $this->students->matching($search, 'school.payments.collect.show'),
             'recentPayments' => $this->recentBy($request),
             'logoutUrl' => route('school.logout'),
         ]);
@@ -142,37 +143,5 @@ class CollectPaymentController extends Controller
             ['value' => RecordPaymentRequest::CASH, 'label' => 'Cash', 'name' => 'Cash', 'isCash' => true],
             ...$methods->values()->all(),
         ];
-    }
-
-    /**
-     * Students matching what the cashier typed, with what each still owes,
-     * so the right one is easy to pick out.
-     *
-     * @return list<array{id: int, name: string, number: string|null, owed: int, url: string}>
-     */
-    private function matching(string $search): array
-    {
-        $owed = DB::table('student_installments')
-            ->join('student_charges', 'student_charges.id', '=', 'student_installments.student_charge_id')
-            ->join('student_years', 'student_years.id', '=', 'student_charges.student_year_id')
-            ->whereColumn('student_years.student_id', 'students.id')
-            ->selectRaw('COALESCE(SUM(student_installments.amount_centavos), 0) - COALESCE(SUM(student_installments.paid_centavos), 0)');
-
-        return Student::query()
-            ->matching($search)
-            ->select('students.*')
-            ->selectSub($owed, 'owed_centavos')
-            ->orderBy('last_name')
-            ->orderBy('first_name')
-            ->limit(20)
-            ->get()
-            ->map(fn (Student $student) => [
-                'id' => $student->id,
-                'name' => $student->sortName(),
-                'number' => $student->student_number,
-                'owed' => (int) $student->owed_centavos,
-                'url' => route('school.payments.collect.show', $student),
-            ])
-            ->all();
     }
 }

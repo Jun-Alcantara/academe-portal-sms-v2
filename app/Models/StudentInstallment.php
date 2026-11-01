@@ -23,6 +23,17 @@ class StudentInstallment extends Model
     use BelongsToSchool;
 
     /**
+     * Where an extra charge sits in a year's order: after every payment of
+     * the plan, so the counter lists and fills them last, as a group of
+     * their own. Position 0 is due at enrollment; the plan's payments run
+     * from 1.
+     */
+    public const EXTRA_POSITION = 1000;
+
+    /** What an extra charge's one installment is called. */
+    public const EXTRA_NAME = 'Extra charge';
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
