@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { FeesActions } from '../Fees/FeesActions';
+import { FeesSaveBar } from '../Fees/FeesSaveBar';
 import { GradeOrderNote } from '../GradeOrderNote';
+import { PlusIcon } from '../icons';
 import { SchoolShell } from '../SchoolShell';
 import { GradeLevelGroupList } from '../Setup/GradeLevelGroupList';
-import { StepActions } from '../Setup/StepActions';
 import { ArchivedGradeLevels } from './ArchivedGradeLevels';
 import { newGroupRow } from './levelRows';
 import { OpenGroup } from './OpenGroup';
@@ -26,10 +28,11 @@ interface Props {
 /**
  * A school's grade level groups and grade levels, after setup.
  *
- * Laid out like the setup step: the groups down the left, the open one
- * beside it. A group can be added, renamed, reordered and put on other terms,
- * and its levels can be added, renamed and reordered. A level changes group
- * only through Move to. Nothing here deletes anything that was saved: a
+ * Laid out like the fee items screen: the groups down the left, the open
+ * one beside it, Add above the card on the left and Save and Discard above
+ * it on the right. A group can be added, renamed, reordered and put on
+ * other terms, and its levels can be added, renamed and reordered. A level
+ * changes group only through Move to. Nothing here deletes anything that was saved: a
  * saved row is archived instead, and what is archived is listed below,
  * apart, with a way back.
  */
@@ -52,86 +55,91 @@ export default function GradeLevels({
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title="Grade levels" />
 
-            <div className="mx-auto max-w-5xl">
+            <div>
                 <h1 className="text-foreground text-xl font-semibold">Grade levels</h1>
-                <p className="text-muted-foreground mt-1 text-sm">
+                <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
                     {runningYearName
                         ? `The grade levels your school teaches, in ${runningYearName} and after.`
                         : 'The grade levels your school teaches.'}
                 </p>
-
-                <form
-                    className="mt-6"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        editor.submit();
-                    }}
-                >
-                    <GradeOrderNote graduatingGrade={graduatingGrade} />
-
-                    {errors.archive && (
-                        <div className="mt-4">
-                            <Alert tone="error" title={errors.archive} />
-                        </div>
-                    )}
-
-                    <div className="mt-4">
-                        <MasterDetail
-                            list={
-                                <GradeLevelGroupList
-                                    rows={rows}
-                                    selectedKey={selection.selectedKey}
-                                    errors={errors}
-                                    onReorder={setRows}
-                                    onSelect={selection.select}
-                                    onAdd={() => selection.add(newGroupRow())}
-                                />
-                            }
-                            detail={
-                                selected === null ? (
-                                    <MasterDetailEmpty>
-                                        Add a group to begin. The grade levels go inside it.
-                                    </MasterDetailEmpty>
-                                ) : (
-                                    <OpenGroup
-                                        /* Keyed, so the name field focuses itself on
-                                           a group that was just added, and only on
-                                           that one. */
-                                        key={selected.key}
-                                        editor={editor}
-                                        group={selected}
-                                        termSets={termSets}
-                                        years={{
-                                            running: runningYearName,
-                                            upcoming: upcomingYearName,
-                                        }}
-                                    />
-                                )
-                            }
-                        />
-                    </div>
-
-                    {dirty && (
-                        <p className="text-muted-foreground mt-3 text-xs">
-                            Archive and Restore are switched off until you save or undo your
-                            changes.
-                        </p>
-                    )}
-
-                    <StepActions
-                        processing={processing}
-                        error={errors.categories}
-                        label="Save grade levels"
-                    />
-                </form>
-
-                <ArchivedGradeLevels
-                    groups={archivedGroups}
-                    levels={archivedLevels}
-                    locked={dirty || processing}
-                    onRestore={editor.act}
-                />
             </div>
+
+            <div className="mt-6 space-y-4">
+                <GradeOrderNote graduatingGrade={graduatingGrade} />
+
+                {errors.archive && <Alert tone="error" title={errors.archive} />}
+                {errors.categories && <Alert tone="error" title={errors.categories} />}
+            </div>
+
+            <FeesActions
+                left={
+                    <Button
+                        type="button"
+                        variant="ghost-primary"
+                        onClick={() => selection.add(newGroupRow())}
+                    >
+                        <PlusIcon />
+                        Add a group
+                    </Button>
+                }
+            >
+                <FeesSaveBar
+                    // Only whether anything changed matters here. The list is
+                    // short and never searched, so nothing a Save writes is
+                    // out of sight, and a count would add nothing.
+                    added={0}
+                    updated={dirty ? 1 : 0}
+                    label="Save changes"
+                    processing={processing}
+                    onSave={editor.submit}
+                    onDiscard={editor.discard}
+                />
+            </FeesActions>
+
+            <MasterDetail
+                list={
+                    <GradeLevelGroupList
+                        rows={rows}
+                        selectedKey={selection.selectedKey}
+                        errors={errors}
+                        onReorder={setRows}
+                        onSelect={selection.select}
+                    />
+                }
+                detail={
+                    selected === null ? (
+                        <MasterDetailEmpty>
+                            Add a group to begin. The grade levels go inside it.
+                        </MasterDetailEmpty>
+                    ) : (
+                        <OpenGroup
+                            /* Keyed, so the name field focuses itself on a group
+                               that was just added, and only on that one. */
+                            key={selected.key}
+                            editor={editor}
+                            group={selected}
+                            termSets={termSets}
+                            years={{
+                                running: runningYearName,
+                                upcoming: upcomingYearName,
+                            }}
+                        />
+                    )
+                }
+            />
+
+            {dirty && (
+                <p className="text-muted-foreground mt-3 text-xs">
+                    Archive and Restore are switched off until you save or discard your changes.
+                </p>
+            )}
+
+            <ArchivedGradeLevels
+                groups={archivedGroups}
+                levels={archivedLevels}
+                locked={dirty || processing}
+                onRestore={editor.act}
+            />
         </SchoolShell>
     );
 }

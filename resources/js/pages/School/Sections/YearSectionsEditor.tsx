@@ -1,29 +1,22 @@
-import { router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
-import { Alert, Button } from '@/components/ui';
-import { useUnsavedChangesGuard } from '../Fees/useUnsavedChangesGuard';
+import { useState } from 'react';
+import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { FeesActions } from '../Fees/FeesActions';
+import { FeesSaveBar } from '../Fees/FeesSaveBar';
+import { PlusIcon } from '../icons';
 import { CopyOfferNote } from './CopyOfferNote';
 import { GradeLevelSections } from './GradeLevelSections';
-import { errorsByRow, toPicture } from './picture';
-import { groupRows, redrawLevels, type RowsByLevel } from './rows';
+import { newSectionRow, type SectionRowState } from './rows';
+import { SectionLevelList } from './SectionLevelList';
 import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types';
+import { useYearSections } from './useYearSections';
 
 /**
  * The sections of one school year that may still change, under each grade
  * level in use.
  *
- * Holds only those sections. Sections under an archived level are drawn
- * apart and never enter this state, so they are never posted back, and the
- * save leaves them exactly as they were. The save also names the levels the
- * page was drawn with, so if one was restored since, the server refuses the
- * picture rather than removing that level's sections for being missing.
- * The refusal brings back the levels in use now, and the rows are redrawn
- * for them, keeping the edits, so saving again includes those sections.
- *
- * It also names the version of the sections it was drawn from, so a save
- * made from a page left open while they changed elsewhere, such as in a
- * second tab, is refused instead of undoing that change. That refusal does
- * not redraw anything: the page has to be reloaded, or the edits discarded.
+ * Laid out like Grade levels: the levels down the left, the open one's
+ * sections beside it, Add above the card on the left and Save and Discard
+ * above it on the right. See useYearSections for how the save works.
  */
 export function YearSectionsEditor({
     yearName,
@@ -44,126 +37,89 @@ export function YearSectionsEditor({
     /** The version of the year's sections this page was drawn from. */
     sectionsVersion: string;
 }) {
-    const saved = useMemo(() => groupRows(gradeLevels, sections), [gradeLevels, sections]);
-    // Copies start ticked and unsaved, so the year counts as changed until saved or discarded.
-    const [rows, setRows] = useState<RowsByLevel>(() =>
-        groupRows(gradeLevels, sections, copyOffer?.sections),
-    );
-    const [drawnWith, setDrawnWith] = useState(() => gradeLevels.map((level) => level.id));
-    /*
-     * Held, not read from the props each time: a refused save brings back
-     * the version as it is now, and saving these rows against that would
-     * undo whatever changed. It moves on only when the rows are redrawn
-     * from the server, after a save or a discard.
-     */
-    const [drawnFrom, setDrawnFrom] = useState(sectionsVersion);
-    const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
-    const [listError, setListError] = useState<string | undefined>();
-    const [processing, setProcessing] = useState(false);
+    const editor = useYearSections({ gradeLevels, sections, saveUrl, copyOffer, sectionsVersion });
+    const { rows, rowErrors } = editor;
+    const [selectedId, setSelectedId] = useState(() => gradeLevels[0]?.id ?? null);
+    // Falls back to the first level if the open one stopped being in use.
+    const selected =
+        gradeLevels.find((level) => level.id === selectedId) ?? gradeLevels[0] ?? null;
 
-    // A refused save brings back the levels in use now. The rows follow them
-    // here, so the next save is a picture of every level actually in use.
-    const levelIds = gradeLevels.map((level) => level.id);
-
-    if (levelIds.join() !== drawnWith.join()) {
-        setRows(redrawLevels(gradeLevels, drawnWith, rows, saved));
-        setDrawnWith(levelIds);
-    }
-
-    const changed = JSON.stringify(rows) !== JSON.stringify(saved);
-    useUnsavedChangesGuard(changed ? 1 : 0, 'change to these sections');
-    // The note only fits while offered rows are on screen, not after they were saved or removed.
-    const holdingOfferedRows = Object.values(rows).some((list) => list.some((row) => row.offered));
-
-    const save = () => {
-        const { rowKeys, sections: picture } = toPicture(gradeLevels, rows);
-
-        setProcessing(true);
-        router.post(
-            saveUrl,
-            {
-                grade_level_ids: drawnWith,
-                sections_version: drawnFrom,
-                sections: picture,
-            },
-            {
-                preserveScroll: true,
-                onError: (errors) => {
-                    setRowErrors(errorsByRow(errors, rowKeys));
-                    setListError(errors.sections);
-                },
-                // New sections come back with ids, so the rows are rebuilt from what was saved.
-                onSuccess: (page) => {
-                    setRows(
-                        groupRows(
-                            page.props.gradeLevels as GradeLevel[],
-                            page.props.sections as SectionInput[],
-                        ),
-                    );
-                    setDrawnFrom(page.props.sectionsVersion as string);
-                    setRowErrors({});
-                    setListError(undefined);
-                },
-                onFinish: () => setProcessing(false),
-            },
-        );
-    };
+    const setLevelRows = (levelId: number, next: SectionRowState[]) =>
+        editor.setRows({ ...rows, [levelId]: next });
 
     return (
-        <form
-            onSubmit={(event) => {
-                event.preventDefault();
-                save();
-            }}
-        >
-            {holdingOfferedRows && copyOffer !== null && (
+        <div>
+            {editor.holdingOfferedRows && copyOffer !== null && (
                 <div className="mb-4">
                     <CopyOfferNote offer={copyOffer} yearName={yearName} />
                 </div>
             )}
 
-            {listError && (
+            {editor.listError && (
                 <div className="mb-4">
                     <Alert tone="error" title="These sections were not saved">
-                        {listError}
+                        {editor.listError}
                     </Alert>
                 </div>
             )}
 
-            <div className="space-y-3">
-                {gradeLevels.map((level) => (
-                    <GradeLevelSections
-                        key={level.id}
-                        level={level}
-                        rows={rows[level.id] ?? []}
-                        advisers={advisers}
-                        onChange={(next) => setRows({ ...rows, [level.id]: next })}
-                        errorFor={(key) => rowErrors[key]}
-                    />
-                ))}
-            </div>
-
-            <div className="mt-6 flex items-center gap-2">
-                <Button type="submit" disabled={processing || !changed}>
-                    {processing ? 'Saving…' : `Save sections for ${yearName}`}
-                </Button>
-
-                {changed && (
+            <FeesActions
+                left={
                     <Button
                         type="button"
-                        variant="ghost-destructive"
-                        disabled={processing}
-                        onClick={() => {
-                            setRows(saved);
-                            setDrawnFrom(sectionsVersion);
-                            setRowErrors({});
-                            setListError(undefined);
-                        }}
+                        variant="ghost-primary"
+                        disabled={selected === null}
+                        onClick={() =>
+                            selected &&
+                            setLevelRows(selected.id, [...(rows[selected.id] ?? []), newSectionRow()])
+                        }
                     >
-                        Discard
+                        <PlusIcon />
+                        Add a section
                     </Button>
-                )}
-            </div>
-        </form>
+                }
+            >
+                <FeesSaveBar
+                    // Only whether anything changed matters here, as on Grade
+                    // levels. The year in the label is the one thing worth
+                    // saying, since the picker above can show any year.
+                    added={0}
+                    updated={editor.changed ? 1 : 0}
+                    label={`Save sections for ${yearName}`}
+                    processing={editor.processing}
+                    onSave={editor.save}
+                    onDiscard={editor.discard}
+                />
+            </FeesActions>
+
+            <MasterDetail
+                list={
+                    <SectionLevelList
+                        levels={gradeLevels}
+                        rows={rows}
+                        selectedId={selected?.id ?? null}
+                        hasError={(levelId) =>
+                            (rows[levelId] ?? []).some((row) => rowErrors[row.key] !== undefined)
+                        }
+                        onSelect={setSelectedId}
+                    />
+                }
+                detail={
+                    selected === null ? (
+                        <MasterDetailEmpty>
+                            Add grade levels first. Sections go inside them.
+                        </MasterDetailEmpty>
+                    ) : (
+                        <GradeLevelSections
+                            level={selected}
+                            rows={rows[selected.id] ?? []}
+                            advisers={advisers}
+                            onChange={(next) => setLevelRows(selected.id, next)}
+                            errorFor={(key) => rowErrors[key]}
+                        />
+                    )
+                }
+            />
+        </div>
     );
 }

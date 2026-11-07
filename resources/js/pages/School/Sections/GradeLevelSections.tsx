@@ -1,11 +1,13 @@
-import { Button, Card } from '@/components/ui';
-import { PlusIcon } from '../icons';
+import { MasterDetailPane } from '@/components/ui';
 import { removeRow, replaceRow } from '../rows';
-import { newSectionRow, type SectionRowState } from './rows';
+import type { SectionRowState } from './rows';
 import { SectionRow } from './SectionRow';
 import type { AdviserOption, GradeLevel } from './types';
 
-/** One grade level's sections in the year on screen, editable. */
+/**
+ * One grade level's sections in the year on screen, editable: the right-hand
+ * half of the Sections screen. Sections are added from above the card.
+ */
 export function GradeLevelSections({
     level,
     rows,
@@ -20,7 +22,7 @@ export function GradeLevelSections({
     errorFor: (rowKey: string) => string | undefined;
 }) {
     return (
-        <Card title={level.name}>
+        <MasterDetailPane title={level.name}>
             {rows.length === 0 ? (
                 <p className="text-muted-foreground">No sections yet.</p>
             ) : (
@@ -39,18 +41,6 @@ export function GradeLevelSections({
                     ))}
                 </ul>
             )}
-
-            <div className="mt-1.5">
-                <Button
-                    type="button"
-                    variant="ghost-primary"
-                    size="sm"
-                    onClick={() => onChange([...rows, newSectionRow()])}
-                >
-                    <PlusIcon />
-                    Add a section
-                </Button>
-            </div>
-        </Card>
+        </MasterDetailPane>
     );
 }

@@ -19,7 +19,11 @@ export function GradeLevelGroupList<T extends CategoryRow>({
     errors: Record<string, string>;
     onReorder: (rows: T[]) => void;
     onSelect: (key: string) => void;
-    onAdd: () => void;
+    /**
+     * Left off on the Grade levels screen after setup, which keeps its Add
+     * button above the card with the other screens' Add buttons.
+     */
+    onAdd?: () => void;
 }) {
     return (
         <MasterDetailPane title="Groups">
@@ -43,12 +47,14 @@ export function GradeLevelGroupList<T extends CategoryRow>({
                 )}
             </ReorderableList>
 
-            <div className="mt-1.5">
-                <Button type="button" variant="ghost-primary" size="sm" onClick={onAdd}>
-                    <PlusIcon />
-                    Add a group
-                </Button>
-            </div>
+            {onAdd && (
+                <div className="mt-1.5">
+                    <Button type="button" variant="ghost-primary" size="sm" onClick={onAdd}>
+                        <PlusIcon />
+                        Add a group
+                    </Button>
+                </div>
+            )}
         </MasterDetailPane>
     );
 }

@@ -8,6 +8,7 @@ import type { GroupRow } from './levelRows';
  */
 export function GroupDetail({
     row,
+    notice,
     terms,
     errors,
     autoFocusName,
@@ -16,6 +17,8 @@ export function GroupDetail({
     children,
 }: {
     row: GroupRow;
+    /** Shown above the name and terms. See TermsChangeAlert. */
+    notice: ReactNode;
     /** The terms column, beside the name. See GroupTerms. */
     terms: ReactNode;
     /** Only this group's own errors: `name` and `term_set_id`. */
@@ -33,6 +36,8 @@ export function GroupDetail({
     return (
         <MasterDetailPane title={row.name.trim() === '' ? 'New group' : row.name} actions={action}>
             <div className="space-y-6">
+                {notice}
+
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Field
                         label="Group name"
