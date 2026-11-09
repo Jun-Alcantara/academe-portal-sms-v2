@@ -14,6 +14,8 @@ export interface SchoolRow {
     status: string;
     statusLabel: string;
     createdAt: string | null;
+    /** The school's own page, with its users. */
+    showUrl: string;
     /** Who is running the school, or null while nobody has accepted. */
     admin: { name: string; email: string } | null;
     invite: { email: string; state: InviteState } | null;

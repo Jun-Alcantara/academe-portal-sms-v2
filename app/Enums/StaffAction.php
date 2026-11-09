@@ -15,6 +15,8 @@ enum StaffAction: string
     case RolesChanged = 'roles_changed';
     case Deactivated = 'deactivated';
     case Reactivated = 'reactivated';
+    case PasswordSet = 'password_set';
+    case SignedInAs = 'signed_in_as';
 
     /**
      * How the event reads in the history, after the actor's name.
@@ -30,6 +32,8 @@ enum StaffAction: string
             self::RolesChanged => 'Changed roles',
             self::Deactivated => 'Deactivated',
             self::Reactivated => 'Reactivated',
+            self::PasswordSet => 'Set a new password',
+            self::SignedInAs => 'Signed in as them',
         };
     }
 }

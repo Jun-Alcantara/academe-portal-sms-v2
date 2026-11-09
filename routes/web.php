@@ -2,8 +2,10 @@
 
 use App\Enums\Permission;
 use App\Http\Controllers\Admin\AuthenticatedSessionController as AdminAuthenticatedSessionController;
+use App\Http\Controllers\Admin\ImpersonationController as AdminImpersonationController;
 use App\Http\Controllers\Admin\SchoolController;
 use App\Http\Controllers\Admin\SchoolInviteController;
+use App\Http\Controllers\Admin\SchoolUserController;
 use App\Http\Controllers\Admission\ApplicationStatusController;
 use App\Http\Controllers\Admission\ApplicationUpdateController;
 use App\Http\Controllers\Admission\DocumentController;
@@ -27,6 +29,7 @@ use App\Http\Controllers\School\Fees\ScheduleOfFeesController;
 use App\Http\Controllers\School\GettingStartedController;
 use App\Http\Controllers\School\GradeLevelArchiveController;
 use App\Http\Controllers\School\GradeLevelController;
+use App\Http\Controllers\School\ImpersonationController as SchoolImpersonationController;
 use App\Http\Controllers\School\InvitationController;
 use App\Http\Controllers\School\Payments\BulkChargeController;
 use App\Http\Controllers\School\Payments\CollectPaymentController;
@@ -108,8 +111,19 @@ Route::domain($adminDomain)->name('admin.')->group(function () {
         Route::get('/', [SchoolController::class, 'index'])->name('dashboard');
         Route::get('schools/create', [SchoolController::class, 'create'])->name('schools.create');
         Route::post('schools', [SchoolController::class, 'store'])->name('schools.store');
+        Route::get('schools/{school}', [SchoolController::class, 'show'])->name('schools.show');
         Route::post('schools/{school}/invite', [SchoolInviteController::class, 'store'])
             ->name('schools.invite');
+        // Scoped, so a user id from another school is a 404 rather than a
+        // way to reach someone the page never listed.
+        Route::scopeBindings()->group(function () {
+            Route::post('schools/{school}/users', [SchoolUserController::class, 'store'])
+                ->name('schools.users.store');
+            Route::put('schools/{school}/users/{user}/password', [SchoolUserController::class, 'password'])
+                ->name('schools.users.password');
+            Route::post('schools/{school}/users/{user}/impersonate', [AdminImpersonationController::class, 'store'])
+                ->name('schools.users.impersonate');
+        });
         Route::post('logout', [AdminAuthenticatedSessionController::class, 'destroy'])->name('logout');
     });
 });
@@ -158,6 +172,15 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         // Where a guardian lands once their password is set. Nothing personal on it, so nothing to guard.
         Route::get('invite-accepted', [InvitationController::class, 'ready'])->name('invitation.ready');
     });
+
+    /*
+     * The one-time link from the Super Admin's "Log in as". Not behind
+     * "guest": whoever this browser was signed in as here is replaced. The
+     * token is one-time and lasts a minute; the limit stops guessing.
+     */
+    Route::get('impersonate/{token}', [SchoolImpersonationController::class, 'start'])
+        ->middleware('throttle:30,1')
+        ->name('impersonate');
 
     /*
      * The public admission form. No sign-in, and not "guest" either: a
@@ -250,6 +273,9 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
         });
 
         Route::post('logout', [SchoolAuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+        // The Super Admin, signed in as someone here, going back to their own area.
+        Route::post('impersonate/stop', [SchoolImpersonationController::class, 'stop'])->name('impersonate.stop');
 
         Route::middleware(EnsureSchoolSetupIsComplete::class)->group(function () {
             Route::get('/', SchoolDashboardController::class)->name('dashboard');
