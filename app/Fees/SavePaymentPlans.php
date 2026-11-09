@@ -4,18 +4,20 @@ namespace App\Fees;
 
 use App\Models\PaymentPlan;
 use App\Models\School;
+use App\Models\SchoolYear;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Writes the payment plans the screen has changed, in one go.
+ * Writes the payment plans the screen has changed, in one go, with the due
+ * dates of their payments for the school year on screen.
  *
  * Only the changed ones, and all of them or none. It is the same bargain the
  * fee items screen makes, so the two screens behave alike and the Save
  * button on each can say what it is about to write.
  *
- * Names only. A payment's due date changes every year while its name does
- * not, so dates are filled in per school year and saved on their own
- * screen (see SaveDueDates).
+ * A payment's name lasts every year; its date belongs to one school year.
+ * The dates are written after the payments, so a payment added in this same
+ * save already has an id to hang its date on.
  *
  * Nothing here deletes a payment plan: a plan a student is on must never
  * disappear because a screen stopped mentioning it. Removing one is its
@@ -24,15 +26,19 @@ use Illuminate\Support\Facades\DB;
  */
 class SavePaymentPlans
 {
+    public function __construct(private readonly SaveDueDates $dueDates) {}
+
     /**
-     * @param  list<array{id: int|null, name: string, payments: list<array{id: int|null, name: string}>}>  $plans
+     * @param  list<array{id: int|null, name: string, payments: list<array{id: int|null, name: string, due_on?: string|null}>}>  $plans
+     * @param  SchoolYear|null  $schoolYear  the year the dates are for; null at a school with no school year, where no date is written
      * @return array{added: int, updated: int} what the school can be told it did
      */
-    public function save(School $school, array $plans): array
+    public function save(School $school, array $plans, ?SchoolYear $schoolYear = null): array
     {
-        return DB::transaction(function () use ($school, $plans) {
+        return DB::transaction(function () use ($school, $plans, $schoolYear) {
             $added = 0;
             $updated = 0;
+            $dates = [];
 
             foreach ($plans as $input) {
                 /*
@@ -53,7 +59,11 @@ class SavePaymentPlans
                     $updated++;
                 }
 
-                $this->syncPayments($school, $plan, $input['payments']);
+                $dates += $this->syncPayments($school, $plan, $input['payments']);
+            }
+
+            if ($schoolYear !== null) {
+                $this->dueDates->save($school, $schoolYear, $dates);
             }
 
             return ['added' => $added, 'updated' => $updated];
@@ -67,11 +77,12 @@ class SavePaymentPlans
      * payment's identity, and so the due dates recorded against it,
      * alive through a rename or a move up the list.
      *
-     * @param  list<array{id: int|null, name: string}>  $payments
+     * @param  list<array{id: int|null, name: string, due_on?: string|null}>  $payments
+     * @return array<int, string|null> each kept payment's id against the date it was sent with
      */
-    private function syncPayments(School $school, PaymentPlan $plan, array $payments): void
+    private function syncPayments(School $school, PaymentPlan $plan, array $payments): array
     {
-        $kept = [];
+        $dates = [];
 
         foreach ($payments as $position => $input) {
             // Found across the school, not within this plan, so a payment
@@ -92,10 +103,12 @@ class SavePaymentPlans
                 ]);
             }
 
-            $kept[] = $payment->id;
+            $dates[$payment->id] = $input['due_on'] ?? null;
         }
 
         // Scoped to this plan, so a plan nobody is editing keeps its own.
-        $plan->payments()->whereNotIn('id', $kept)->delete();
+        $plan->payments()->whereNotIn('id', array_keys($dates))->delete();
+
+        return $dates;
     }
 }

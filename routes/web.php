@@ -19,7 +19,6 @@ use App\Http\Controllers\School\AuthenticatedSessionController as SchoolAuthenti
 use App\Http\Controllers\School\DashboardController as SchoolDashboardController;
 use App\Http\Controllers\School\EnrollmentController;
 use App\Http\Controllers\School\Fees\DiscountTypeController;
-use App\Http\Controllers\School\Fees\DueDateController;
 use App\Http\Controllers\School\Fees\FeeCategoryController;
 use App\Http\Controllers\School\Fees\FeeItemController;
 use App\Http\Controllers\School\Fees\PaymentPlanController;
@@ -58,6 +57,7 @@ use App\Http\Middleware\EnsureUserBelongsToSchool;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\ResolveSchool;
 use Illuminate\Http\Middleware\SetCacheHeaders;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -361,20 +361,18 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
                     Route::post('plans', [PaymentPlanController::class, 'save'])->name('plans.save');
                     Route::post('plans/{plan}/remove', [PaymentPlanController::class, 'destroy'])->name('plans.destroy');
 
+                    // Every plan's dates for one year, from the year before (SV-048).
+                    Route::post('plans/copy-due-dates', [PaymentPlanController::class, 'copyDueDates'])->name('plans.copy_due_dates');
+
                     /*
-                     * Due dates get a screen of their own. They belong to a
-                     * school year rather than to the plan, and are the only
-                     * part of a plan rewritten every June. Asking for them
-                     * beside the names meant one screen doing two jobs.
-                     *
-                     * Kept under plans/ so the side menu still lights up
-                     * Payment plans while you are on it: the menu matches
-                     * on a page being beneath an entry, and a screen that
-                     * highlights nothing reads as a screen you got lost on.
+                     * Due dates used to have a screen of their own. They now
+                     * sit beside each payment on the plans screen, so the old
+                     * address, kept in bookmarks, leads there for the same year.
                      */
-                    Route::get('plans/due-dates', [DueDateController::class, 'index'])->name('due_dates');
-                    Route::post('plans/due-dates', [DueDateController::class, 'update'])->name('due_dates.save');
-                    Route::post('plans/due-dates/copy', [DueDateController::class, 'copy'])->name('due_dates.copy');
+                    Route::get('plans/due-dates', fn (Request $request) => redirect()->route(
+                        'school.fees.plans',
+                        array_filter(['year' => $request->integer('year') ?: null]),
+                    ))->name('due_dates');
 
                     /*
                      * The discounts a school offers. Saved whole, order

@@ -13,7 +13,8 @@ interface EnrollProps {
     student: { name: string; number: string };
     /** Fixed by the application: not chosen here. */
     record: { schoolYear: string; gradeLevel: string };
-    sections: { id: number; name: string; adviser: string | null }[];
+    /** Seats is null for no limit. Taken is how many students are in it already. */
+    sections: { id: number; name: string; adviser: string | null; seats: number | null; taken: number }[];
     /** The plans complete for this grade level this year. */
     plans: { id: number; name: string }[];
     /** The parent's pick, when it is still one of the plans above. */

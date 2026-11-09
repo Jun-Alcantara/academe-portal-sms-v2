@@ -33,7 +33,7 @@ class FinishController extends SetupStepController
     public function show(): Response
     {
         $school = $this->school();
-        $schoolYear = $school->schoolYears()->with('terms.term')->firstOrFail();
+        $schoolYear = $school->schoolYears()->with('terms.term.termSet')->firstOrFail();
 
         return $this->render('Finish', [
             'summary' => [
@@ -54,10 +54,16 @@ class FinishController extends SetupStepController
                     'name' => $schoolYear->name,
                     'starts_on' => $schoolYear->starts_on->toFormattedDateString(),
                     'ends_on' => $schoolYear->ends_on->toFormattedDateString(),
+                    // The same dates as YYYY-MM-DD, for the timeline drawn from them.
+                    'startsOnDate' => $schoolYear->starts_on->toDateString(),
+                    'endsOnDate' => $schoolYear->ends_on->toDateString(),
                     'terms' => $schoolYear->terms->map(fn ($term) => [
                         'name' => $term->term->name,
+                        'termSet' => $term->term->termSet->name,
                         'starts_on' => $term->starts_on->toFormattedDateString(),
                         'ends_on' => $term->ends_on->toFormattedDateString(),
+                        'startsOnDate' => $term->starts_on->toDateString(),
+                        'endsOnDate' => $term->ends_on->toDateString(),
                     ]),
                 ],
 
@@ -72,6 +78,15 @@ class FinishController extends SetupStepController
                         'gradeLevel' => $level->name,
                         'names' => $level->sections->map(fn (Section $section) => $section->name)->all(),
                     ])->values(),
+            ],
+
+            // Where each part of the summary is changed, so a mistake spotted
+            // here is one click from being put right.
+            'editUrls' => [
+                'termSets' => route('school.setup.term_sets'),
+                'gradeLevels' => route('school.setup.grade_levels'),
+                'schoolYear' => route('school.setup.school_year'),
+                'sections' => route('school.setup.sections'),
             ],
         ]);
     }

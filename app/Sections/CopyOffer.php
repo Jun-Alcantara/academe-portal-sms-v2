@@ -25,9 +25,10 @@ class CopyOffer
      * all, and the running year has some under grade levels in use. A section
      * under an archived level is left out, because nothing new may be made
      * there. An adviser who has been deactivated since is left off the row,
-     * so the copied section saves with nobody advising it.
+     * so the copied section saves with nobody advising it. Seats carry over
+     * as they are.
      *
-     * @return array{fromYearName: string, sections: list<array{grade_level_id: int, name: string, adviser: array{id: int, name: string, deactivated: bool}|null}>}|null
+     * @return array{fromYearName: string, sections: list<array{grade_level_id: int, name: string, adviser: array{id: int, name: string, deactivated: bool}|null, seats: int|null}>}|null
      */
     public static function for(School $school, ?SchoolYear $shown): ?array
     {
@@ -54,6 +55,7 @@ class CopyOffer
                 'adviser' => in_array($section->adviser_id, $offered, true)
                     ? AdviserOptions::describe($section->adviser)
                     : null,
+                'seats' => $section->seats,
             ])
             ->values()
             ->all();

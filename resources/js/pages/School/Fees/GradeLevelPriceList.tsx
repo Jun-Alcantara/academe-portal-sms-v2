@@ -42,7 +42,7 @@ export function GradeLevelPriceList({
                    Grade 12 is a long list, and the buttons above the card
                    have to stay reachable at any length. */
                 <ul
-                    className="-me-2 max-h-[min(60vh,34rem)] space-y-0.5 overflow-y-auto pe-2"
+                    className="scrollbar-slim -me-2 max-h-[min(60vh,34rem)] space-y-0.5 overflow-y-auto pe-2"
                     aria-label="Grade levels"
                 >
                     {levels.map((level) => (

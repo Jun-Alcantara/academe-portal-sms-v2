@@ -15,6 +15,24 @@ export const STEP_WORDS: Record<StepKey, { action: string; done: string; badge: 
     sections: { action: 'Add sections', done: 'Sections and advisers set', badge: 'Sections and advisers' },
 };
 
+/**
+ * The file each step's picture is in. Most are vector; staff and fees only
+ * came as raster pictures, with their white backdrop taken out.
+ */
+const STEP_PICTURES: Record<StepKey, string> = {
+    staff: 'staff.webp',
+    fees: 'fees.webp',
+    discounts: 'discounts.svg',
+    payment: 'payment.svg',
+    admission: 'admission.svg',
+    sections: 'sections.svg',
+};
+
+/** The step's picture, shown in the Up next panel while it is the one to do. */
+export function stepPicture(key: StepKey): string {
+    return `/images/getting-started/${STEP_PICTURES[key]}`;
+}
+
 /** What the button says on a step that is partly done. */
 export const CONTINUE = 'Continue';
 

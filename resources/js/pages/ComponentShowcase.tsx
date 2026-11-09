@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessSection } from '@/components/showcase/AccessSection';
 import { AccordionSpecimen } from '@/components/showcase/AccordionSpecimen';
 import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
+import { SetupWizardSection } from '@/components/showcase/SetupWizardSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import { TimelineSpecimen } from '@/components/showcase/TimelineSpecimen';
@@ -79,6 +80,7 @@ const GROUPS = [
     { id: 'layout', label: 'Page layout' },
     { id: 'step-by-step', label: 'Step by step' },
     { id: 'access', label: 'People and access' },
+    { id: 'setup-wizard', label: 'Setting up a school' },
     { id: 'getting-started', label: 'Getting started' },
 ];
 
@@ -1478,6 +1480,21 @@ export default function ComponentShowcase() {
                                     <Button variant="ghost">Void payment</Button>
                                 </Tooltip>
                             </Specimen>
+
+                            <Specimen
+                                name="Tooltip, block"
+                                note="on a read-only box; hover it or tab into it"
+                            >
+                                <Field label="Terms" htmlFor="demo-tooltip-block">
+                                    <Tooltip block content="The active school year's terms can't be changed.">
+                                        <Input
+                                            id="demo-tooltip-block"
+                                            value="2026-2027 (Active): Quarters"
+                                            readOnly
+                                        />
+                                    </Tooltip>
+                                </Field>
+                            </Specimen>
                         </Section>
 
                         <Section
@@ -2038,6 +2055,8 @@ export default function ComponentShowcase() {
                         </Section>
 
                         <AccessSection />
+
+                        <SetupWizardSection />
 
                         <GettingStartedSection />
                     </main>

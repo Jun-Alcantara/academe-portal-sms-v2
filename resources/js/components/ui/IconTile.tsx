@@ -53,7 +53,7 @@ function TickBadge({ popAt }: { popAt?: number }) {
 
     return (
         <span
-            className={`bg-primary text-primary-foreground ring-card absolute -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-full ring-2 ${pops ? 'motion-safe:animate-tick-pop' : ''}`}
+            className={`bg-emerald-500 text-white ring-card absolute dark:bg-emerald-400 dark:text-emerald-950 -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-full ring-2 ${pops ? 'motion-safe:animate-tick-pop' : ''}`}
             style={pops ? { animationDelay: `${popAt}s` } : undefined}
         >
             <svg

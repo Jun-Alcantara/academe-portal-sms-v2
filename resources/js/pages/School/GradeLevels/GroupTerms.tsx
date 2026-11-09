@@ -1,4 +1,4 @@
-import { Field, Select } from '@/components/ui';
+import { Field, Input, Select, Tooltip } from '@/components/ui';
 import type { GroupRow } from './levelRows';
 import type { TermSetOption } from './types';
 
@@ -59,19 +59,24 @@ export function GroupTerms({
 
     return (
         <div className="space-y-4">
-            <div>
-                <p className="text-foreground mb-1.5 text-sm font-medium">Terms</p>
-                <p className="text-foreground text-sm">
-                    {years.running} (Active): <span className="font-medium">{kept.name}</span>
-                </p>
-            </div>
+            {/* A box like the ones beside it, so the labels line up, but
+                read-only: the running year keeps the terms it started on. */}
+            <Field label="Terms" htmlFor={`${id}-running`}>
+                <Tooltip block content="The active school year's terms can't be changed.">
+                    <Input
+                        id={`${id}-running`}
+                        value={`${years.running} (Active): ${kept.name}`}
+                        readOnly
+                    />
+                </Tooltip>
+            </Field>
 
             <Field
-                label={`From ${years.upcoming ?? 'the next school year'}`}
+                label="Term setup for next school years"
                 htmlFor={id}
                 required
                 error={error}
-                help={`Changing this never reaches ${years.running}.`}
+                help={years.upcoming === null ? undefined : `Starts with ${years.upcoming}.`}
             >
                 {select}
             </Field>

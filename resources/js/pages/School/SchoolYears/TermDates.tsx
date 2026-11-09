@@ -26,6 +26,7 @@ export function TermDates({
     yearEndsOn,
     errors,
     onChange,
+    compact = false,
 }: {
     term: TermInput;
     index: number;
@@ -33,6 +34,12 @@ export function TermDates({
     yearEndsOn: string;
     errors: Record<string, string>;
     onChange: (termId: number, startsOn: string, endsOn: string) => void;
+    /**
+     * For a card that labels its columns once at the top: the "Starts on"
+     * and "Ends on" labels are kept for screen readers only, and the term's
+     * length in weeks shows under its name.
+     */
+    compact?: boolean;
 }) {
     const startsOn = term.starts_on ?? '';
     const endsOn = term.ends_on ?? '';
@@ -41,8 +48,17 @@ export function TermDates({
     const orNothing = (date: string) => (date === '' ? undefined : date);
 
     return (
-        <div className="grid items-end gap-3 sm:grid-cols-[8rem_1fr_1fr]">
-            <p className="text-foreground text-sm font-medium sm:pb-2">{term.name}</p>
+        <div
+            className={`grid items-end gap-3 sm:grid-cols-[8rem_1fr_1fr] ${compact ? 'sm:[&_label]:sr-only' : ''}`}
+        >
+            <p className="text-foreground text-sm font-medium sm:pb-2">
+                {term.name}
+                {compact && weeksBetween(startsOn, endsOn) !== null && (
+                    <span className="text-muted-foreground block text-xs font-normal">
+                        About {weeksBetween(startsOn, endsOn)} weeks
+                    </span>
+                )}
+            </p>
 
             <Field label="Starts on" htmlFor={`term-${term.term_id}-starts-on`} error={startError}>
                 <DatePicker
@@ -69,4 +85,11 @@ export function TermDates({
             </Field>
         </div>
     );
+}
+
+/** Roughly how many weeks a term runs, or null until both dates are in. */
+function weeksBetween(startsOn: string, endsOn: string): number | null {
+    const days = (Date.parse(endsOn) - Date.parse(startsOn)) / (24 * 60 * 60 * 1000) + 1;
+
+    return Number.isNaN(days) || days <= 0 ? null : Math.max(1, Math.round(days / 7));
 }

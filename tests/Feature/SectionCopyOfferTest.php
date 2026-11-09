@@ -105,11 +105,13 @@ class SectionCopyOfferTest extends TestCase
                     'grade_level_id' => $this->level($school, 'Grade 7')->id,
                     'name' => 'Rizal',
                     'adviser' => ['id' => $teacher->id, 'name' => $teacher->name, 'deactivated' => false],
+                    'seats' => null,
                 ])
                 ->where('copyOffer.sections.1', [
                     'grade_level_id' => $this->level($school, 'Grade 8')->id,
                     'name' => 'Luna',
                     'adviser' => null,
+                    'seats' => null,
                 ]));
     }
 

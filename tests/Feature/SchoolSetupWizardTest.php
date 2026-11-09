@@ -132,4 +132,36 @@ class SchoolSetupWizardTest extends TestCase
         $this->get($school->url('setup/school'))->assertRedirect($school->url('login'));
         $this->post($school->url('setup/terms'), [])->assertRedirect($school->url('login'));
     }
+
+    public function test_each_step_says_roughly_how_long_it_takes_and_shows_its_picture(): void
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::TermSets);
+
+        $this->actingAs($admin)
+            ->get($school->url('setup/terms'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('step.minutes', SetupStep::TermSets->minutes())
+                ->where('step.illustration', '/images/setup/terms.svg'));
+    }
+
+    public function test_every_step_has_a_picture_that_is_actually_there(): void
+    {
+        foreach (SetupStep::cases() as $step) {
+            $this->assertFileExists(public_path(ltrim($step->illustration(), '/')), $step->label());
+        }
+    }
+
+    public function test_saving_a_step_leaves_a_short_friendly_note(): void
+    {
+        $school = $this->school();
+
+        $this->actingAs($this->admin($school))
+            ->post($school->url('setup/school'), [
+                'name' => $school->name,
+                'prefix' => $school->prefix,
+            ])
+            ->assertRedirect($school->url('setup/starting-point'))
+            ->assertSessionHas('status', SetupStep::SchoolDetails->savedMessage());
+    }
 }

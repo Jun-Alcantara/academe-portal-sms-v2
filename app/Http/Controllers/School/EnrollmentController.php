@@ -57,6 +57,8 @@ class EnrollmentController extends Controller
                     'id' => $section->id,
                     'name' => $section->name,
                     'adviser' => $section->adviser?->name,
+                    'seats' => $section->seats,
+                    'taken' => $section->student_years_count,
                 ])
                 ->values(),
             'plans' => $plans->map(fn (PaymentPlan $plan) => ['id' => $plan->id, 'name' => $plan->name])->values(),

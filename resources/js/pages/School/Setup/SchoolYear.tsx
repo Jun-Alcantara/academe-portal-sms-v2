@@ -1,10 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Card, DateRangePicker, Field, Input } from '@/components/ui';
+import { Card, DateRangePicker, Field, Input, YearTimeline } from '@/components/ui';
 import { splitTerms } from '../SchoolYears/splitYear';
-import { TermDates, type TermInput } from '../SchoolYears/TermDates';
+import type { TermInput } from '../SchoolYears/TermDates';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
+import { TermDateCards } from './TermDateCards';
 
 interface Props extends WizardProps {
     schoolYear: { name: string; starts_on: string; ends_on: string } | null;
@@ -15,6 +16,9 @@ interface Props extends WizardProps {
  * Step five. The school year's own dates, then the dates each of its terms
  * runs on, asked once per set of terms the grade levels actually use, so a
  * school is never made to date terms nobody teaches in.
+ *
+ * The year is drawn as a timeline that moves as dates change, and its name
+ * fills itself in from the dates picked.
  */
 export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     const [name, setName] = useState(schoolYear?.name ?? '');
@@ -23,8 +27,6 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     const [terms, setTerms] = useState<TermInput[]>(() => termSets.flatMap((set) => set.terms));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
-
-    const termAt = (termId: number) => terms.findIndex((term) => term.term_id === termId);
 
     const setTermDates = (termId: number, startsOn: string, endsOn: string) =>
         setTerms(
@@ -89,6 +91,10 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                 placeholder="Pick the first and last day"
                                 hasError={Boolean(errors.starts_on ?? errors.ends_on)}
                                 onChange={(start, end) => {
+                                    // The name follows the dates until someone types their own.
+                                    if (name.trim() === '' || name === yearName(startsOn, endsOn)) {
+                                        setName(yearName(start, end));
+                                    }
                                     setStartsOn(start);
                                     setEndsOn(end);
                                     // A first draft of every term, which the
@@ -100,28 +106,37 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                     </div>
                 </Card>
 
-                <div className="mt-3 space-y-3">
-                    {termSets.map((termSet) => (
-                        <Card key={termSet.id} title={termSet.name}>
-                            <div className="space-y-3">
-                                {termSet.terms.map((term) => (
-                                    <TermDates
-                                        key={term.term_id}
-                                        term={terms[termAt(term.term_id)] ?? term}
-                                        index={termAt(term.term_id)}
-                                        yearStartsOn={startsOn}
-                                        yearEndsOn={endsOn}
-                                        errors={errors}
-                                        onChange={setTermDates}
-                                    />
-                                ))}
-                            </div>
-                        </Card>
-                    ))}
+                <div className="mt-3">
+                    <Card title="Your year at a glance">
+                        <YearTimeline
+                            startsOn={startsOn}
+                            endsOn={endsOn}
+                            rows={termSets.map((termSet) => ({
+                                name: termSet.name,
+                                terms: termSet.terms.map(
+                                    (term) => terms.find((each) => each.term_id === term.term_id) ?? term,
+                                ),
+                            }))}
+                        />
+                    </Card>
                 </div>
+
+                <TermDateCards
+                    termSets={termSets}
+                    terms={terms}
+                    yearStartsOn={startsOn}
+                    yearEndsOn={endsOn}
+                    errors={errors}
+                    onChange={setTermDates}
+                />
 
                 <StepActions processing={processing} error={errors.terms} />
             </form>
         </SetupShell>
     );
+}
+
+/** "2026-2027" from a year's first and last day, or empty until both are picked. */
+function yearName(startsOn: string, endsOn: string): string {
+    return startsOn === '' || endsOn === '' ? '' : `${startsOn.slice(0, 4)}-${endsOn.slice(0, 4)}`;
 }

@@ -1,5 +1,5 @@
 import { Badge, MasterDetailPane } from '@/components/ui';
-import type { PaymentPlanRow } from './types';
+import { missingDueDates, type PaymentPlanRow } from './types';
 
 /**
  * The left-hand half of the payment plans screen: every way a family can
@@ -15,12 +15,15 @@ import type { PaymentPlanRow } from './types';
  */
 export function PaymentPlanList({
     rows,
+    dated,
     selectedKey,
     isDirty,
     hasError,
     onSelect,
 }: {
     rows: PaymentPlanRow[];
+    /** Whether there is a school year on screen to count missing dates in. */
+    dated: boolean;
     selectedKey: string | null;
     isDirty: (row: PaymentPlanRow) => boolean;
     hasError: (row: PaymentPlanRow) => boolean;
@@ -38,6 +41,7 @@ export function PaymentPlanList({
                             <li key={row.key}>
                                 <PaymentPlanSummary
                                     row={row}
+                                    undated={dated ? missingDueDates(row) : 0}
                                     dirty={isDirty(row)}
                                     refused={hasError(row)}
                                     selected={row.key === selectedKey}
@@ -53,19 +57,23 @@ export function PaymentPlanList({
 
 function PaymentPlanSummary({
     row,
+    undated,
     dirty,
     refused,
     selected,
     onSelect,
 }: {
     row: PaymentPlanRow;
+    /** Payments with no date in the year on screen. */
+    undated: number;
     dirty: boolean;
     /** The last save complained about this one. */
     refused: boolean;
     selected: boolean;
     onSelect: () => void;
 }) {
-    const count = `${row.payments.length} ${row.payments.length === 1 ? 'payment' : 'payments'}`;
+    const payments = `${row.payments.length} ${row.payments.length === 1 ? 'payment' : 'payments'}`;
+    const count = undated === 0 ? payments : `${payments}, ${undated} without a date`;
 
     return (
         <button

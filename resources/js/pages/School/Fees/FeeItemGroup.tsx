@@ -25,13 +25,21 @@ export function FeeItemGroup({
     hasError: (row: FeeItemRow) => boolean;
     onSelect: (key: string) => void;
 }) {
+    /* The heading is written like a heading (dark, bold, with how many sit
+       under it) and the items hang off a line beneath it, so the eye reads
+       a group and its contents, not a column of text in two greys. */
     return (
-        <div>
-            <p className="text-muted-foreground mb-1 text-xs font-medium tracking-wide uppercase">
-                {title}
+        <div className="py-3 first:pt-0 last:pb-0">
+            <p className="flex items-center justify-between gap-2 px-2">
+                <span className="text-special-label truncate text-[0.8125rem] font-semibold">
+                    {title}
+                </span>
+                <span className="bg-special-label/15 text-special-label shrink-0 rounded-full px-2 text-xs font-medium tabular-nums">
+                    {rows.length}
+                </span>
             </p>
 
-            <ul className="space-y-0.5" aria-label={title}>
+            <ul className="border-special-label/30 ms-2 mt-1.5 space-y-0.5 border-s-2 ps-2" aria-label={title}>
                 {rows.map((row) => (
                     <li key={row.key}>
                         <FeeItemSummary

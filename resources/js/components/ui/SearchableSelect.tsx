@@ -181,7 +181,7 @@ export function SearchableSelect({
                     <ul
                         id={listId}
                         role="listbox"
-                        className="max-h-56 overflow-y-auto p-1"
+                        className="scrollbar-slim max-h-56 overflow-y-auto p-1"
                         aria-activedescendant={
                             matches[highlighted] ? `${fieldId}-opt-${matches[highlighted].value}` : undefined
                         }

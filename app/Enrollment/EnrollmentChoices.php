@@ -23,7 +23,11 @@ class EnrollmentChoices
 
     /**
      * The sections of the record's grade level in its school year, with
-     * their advisers, A to Z.
+     * their advisers and how many students are already in each (as
+     * student_years_count), A to Z.
+     *
+     * A full section is still offered. The screen warns, and the school
+     * decides: schools do squeeze one more in.
      *
      * @return Collection<int, Section>
      */
@@ -33,6 +37,7 @@ class EnrollmentChoices
             ->where('school_year_id', $record->school_year_id)
             ->where('grade_level_id', $record->grade_level_id)
             ->with('adviser')
+            ->withCount('studentYears')
             ->orderBy('name')
             ->get();
     }

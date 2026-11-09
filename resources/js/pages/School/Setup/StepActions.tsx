@@ -10,7 +10,7 @@ import { Alert, Button } from '@/components/ui';
 export function StepActions({
     processing,
     error,
-    label = 'Save and continue',
+    label = 'Looks right, next',
     children,
 }: {
     processing: boolean;

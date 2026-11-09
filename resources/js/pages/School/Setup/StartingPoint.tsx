@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Card, Radio } from '@/components/ui';
+import { Alert, GradeLadder, PictureChoice } from '@/components/ui';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
@@ -23,6 +23,9 @@ const SCRATCH = 'scratch';
  * Step two. Starting from a ready-made setup turns the next two steps from
  * typing into checking, which for a K-12 school is the difference between
  * twenty rows entered by hand and a list that is already right.
+ *
+ * Big cards rather than small round buttons: this choice sets the course
+ * of the next two steps, and the ready-made one draws what it brings.
  */
 export default function StartingPoint({ templates, chosen, wouldReplace, ...wizard }: Props) {
     const form = useForm({ starting_point: chosen });
@@ -45,25 +48,24 @@ export default function StartingPoint({ templates, chosen, wouldReplace, ...wiza
                 {changed && hasWork && <ReplacementWarning counts={wouldReplace} />}
 
                 <div className="space-y-3">
-                    {templates.map((template) => (
+                    {templates.map((template, index) => (
                         <TemplateChoice
                             key={template.id}
                             template={template}
+                            recommended={index === 0}
                             checked={choice === String(template.id)}
                             onChoose={() => setChoice(String(template.id))}
                         />
                     ))}
 
-                    <Card>
-                        <Radio
-                            id="starting-point-scratch"
-                            name="starting-point"
-                            label="Start from scratch"
-                            help="Type your own terms and grade levels on the next two steps."
-                            checked={choice === SCRATCH}
-                            onChange={() => setChoice(SCRATCH)}
-                        />
-                    </Card>
+                    <PictureChoice
+                        id="starting-point-scratch"
+                        name="starting-point"
+                        title="Build my own"
+                        description="Type your own terms and grade levels on the next two steps."
+                        checked={choice === SCRATCH}
+                        onChange={() => setChoice(SCRATCH)}
+                    />
                 </div>
 
                 <StepActions processing={form.processing} error={form.errors.starting_point} />
@@ -74,33 +76,34 @@ export default function StartingPoint({ templates, chosen, wouldReplace, ...wiza
 
 function TemplateChoice({
     template,
+    recommended,
     checked,
     onChoose,
 }: {
     template: Template;
+    recommended: boolean;
     checked: boolean;
     onChoose: () => void;
 }) {
-    return (
-        <Card>
-            <Radio
-                id={`starting-point-${template.id}`}
-                name="starting-point"
-                label={template.name}
-                help={`Terms: ${template.termSets.join(', ')}`}
-                checked={checked}
-                onChange={onChoose}
-            />
+    const levels = template.categories.reduce((sum, category) => sum + category.gradeLevels.length, 0);
 
-            <ul className="mt-3 space-y-1 ps-7">
-                {template.categories.map((category) => (
-                    <li key={category.name} className="text-muted-foreground text-xs">
-                        <span className="text-foreground font-medium">{category.name}</span>{' '}
-                        {category.gradeLevels.join(', ')}
-                    </li>
-                ))}
-            </ul>
-        </Card>
+    return (
+        <PictureChoice
+            id={`starting-point-${template.id}`}
+            name="starting-point"
+            title={`Use the ${template.name} setup`}
+            badge={recommended ? 'Recommended' : undefined}
+            description={`${template.termSets.join(' and ')}, plus all ${levels} grade levels in order. Saves you typing them.`}
+            checked={checked}
+            onChange={onChoose}
+        >
+            <GradeLadder
+                groups={template.categories.map((category) => ({
+                    name: category.name,
+                    levels: category.gradeLevels,
+                }))}
+            />
+        </PictureChoice>
     );
 }
 

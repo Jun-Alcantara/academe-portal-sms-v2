@@ -71,7 +71,7 @@ export default function Sections({
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title="Sections" />
 
-            <div className="mx-auto max-w-3xl">
+            <div className="mx-auto max-w-5xl">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-foreground text-xl font-semibold">Sections</h1>
@@ -83,7 +83,9 @@ export default function Sections({
                     </div>
 
                     {schoolYear !== null && (
-                        <SchoolYearPicker current={schoolYear} years={schoolYears} />
+                        <div className="w-full sm:w-64">
+                            <SchoolYearPicker current={schoolYear} years={schoolYears} />
+                        </div>
                     )}
                 </div>
 
