@@ -5,6 +5,7 @@ import { newRow, replaceRow, toPayload, toRows } from '../rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 import { TermSetDetail, type TermSetRow } from './TermSetDetail';
+import { TermPresets } from './TermPresets';
 import { TermSetList } from './TermSetList';
 import { useRowSelection } from '../useRowSelection';
 
@@ -55,6 +56,15 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     submit();
                 }}
             >
+                <TermPresets
+                    onPick={(preset) =>
+                        selection.add({
+                            ...newRow(preset.name),
+                            terms: preset.terms.map((term) => newRow(term)),
+                        })
+                    }
+                />
+
                 <MasterDetail
                     list={
                         <TermSetList

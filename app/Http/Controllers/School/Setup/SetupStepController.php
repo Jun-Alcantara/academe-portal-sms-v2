@@ -40,7 +40,7 @@ abstract class SetupStepController extends Controller
     }
 
     /**
-     * Mark this step done and move on.
+     * Mark this step done and move on, with a short note that it saved.
      *
      * Recorded before redirecting, so a browser closed on the way to the next
      * screen still comes back to the right place.
@@ -52,8 +52,8 @@ abstract class SetupStepController extends Controller
 
         $next = $this->step()->next();
 
-        return redirect()->route(
-            $next === null ? 'school.dashboard' : 'school.setup.'.$next->value,
-        );
+        return redirect()
+            ->route($next === null ? 'school.dashboard' : 'school.setup.'.$next->value)
+            ->with('status', $this->step()->savedMessage());
     }
 }

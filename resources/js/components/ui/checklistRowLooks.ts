@@ -11,11 +11,11 @@ export type ChecklistStatus = 'next' | 'todo' | 'done' | 'just-done';
  * any width, which keeps finished rows to a single line on a phone too.
  */
 const stacking = {
-    grid: 'grid-cols-[2.5rem_minmax(0,1fr)] @md:grid-cols-[2.5rem_minmax(0,1fr)_auto]',
+    grid: 'grid-cols-[1.75rem_minmax(0,1fr)] @md:grid-cols-[1.75rem_minmax(0,1fr)_auto]',
     end: 'col-start-2 @md:col-start-3 @md:row-start-1 @md:justify-self-end',
 };
 const inline = {
-    grid: 'grid-cols-[2.5rem_minmax(0,1fr)_auto]',
+    grid: 'grid-cols-[1.75rem_minmax(0,1fr)_auto]',
     end: 'col-start-3 row-start-1 justify-self-end',
 };
 
@@ -27,37 +27,35 @@ const inline = {
  */
 export const looks: Record<
     ChecklistStatus,
-    { box: string; tile: 'quiet' | 'next' | 'done'; pad: string; layout: typeof stacking }
+    { box: string; pad: string; layout: typeof stacking }
 > = {
     next: {
         box: 'bg-primary-50 ring-1 ring-primary-200 ring-inset dark:bg-primary-950/60 dark:ring-primary-800',
-        tile: 'next',
         pad: 'py-3',
         layout: stacking,
     },
-    todo: { box: '', tile: 'quiet', pad: 'py-3', layout: stacking },
-    done: { box: '', tile: 'done', pad: 'py-2', layout: inline },
+    todo: { box: '', pad: 'py-3', layout: stacking },
+    done: { box: '', pad: 'py-2', layout: inline },
     'just-done': {
-        box: '[--flash:var(--color-primary-100)] motion-safe:animate-row-lift dark:[--flash:var(--color-primary-900)]',
-        tile: 'done',
+        box: '[--flash:var(--color-emerald-100)] motion-safe:animate-row-lift dark:[--flash:var(--color-emerald-900)]',
         pad: 'py-2',
         layout: inline,
     },
 };
 
 /*
- * A word beside the title for the two statuses worth pointing at. The dark
- * shade of primary keeps the small white words readable; plain primary is
- * too light behind text this size.
+ * A word beside the title for the two statuses worth pointing at, in the
+ * same colours as StepNumber and StepBar: warm yellow for now, green for
+ * done.
  */
 export const tags: Partial<Record<ChecklistStatus, { label: string; className: string }>> = {
     next: {
-        label: 'Next step',
-        className: 'bg-primary-700 text-primary-foreground dark:bg-primary-300 dark:text-primary-950',
+        label: 'Up next',
+        className: 'bg-amber-300 text-amber-950 dark:bg-amber-300/90',
     },
     'just-done': {
         label: 'Just now',
         className:
-            'bg-primary-100 text-primary-800 motion-safe:animate-fade-up dark:bg-primary-900 dark:text-primary-200',
+            'bg-emerald-100 text-emerald-800 motion-safe:animate-fade-up dark:bg-emerald-900 dark:text-emerald-200',
     },
 };

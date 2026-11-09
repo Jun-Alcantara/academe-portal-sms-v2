@@ -1,18 +1,29 @@
+import type { ReactNode } from 'react';
 import { Button, Field, Input, MasterDetailPane } from '@/components/ui';
-import { NameRows } from '../NameRows';
+import { PaymentRows } from './PaymentRows';
 import { RemoveWithDependants } from './RemoveWithDependants';
 import type { PageAnswer, PaymentPlanRow } from './types';
 
+/** The school year the plan's dates are for, and what goes with choosing it. */
+export interface PlanYear {
+    name: string;
+    /** Switches the year. The whole screen follows, not just this plan. */
+    picker: (id: string) => ReactNode;
+    /** The offer to copy last year's dates, when there is one. */
+    copyOffer: ReactNode;
+}
+
 /**
  * The right-hand half of the payment plans screen: the plan being worked
- * on, and the payments it splits into.
+ * on, the payments it splits into, and when each falls due.
  *
- * Names only. When each payment falls due belongs to a school year and is
- * filled in on its own screen, which is why a plan written once lasts
- * every year.
+ * The name lasts every year; the dates are for the school year picked
+ * beside it. A school with no school year yet sees names only, with a
+ * line saying where the dates will come from.
  */
 export function PaymentPlanDetail({
     row,
+    year,
     errors,
     autoFocusName,
     onChange,
@@ -20,6 +31,8 @@ export function PaymentPlanDetail({
     onRemovedOnServer,
 }: {
     row: PaymentPlanRow;
+    /** Null at a school with no school year yet. */
+    year: PlanYear | null;
     errors: Record<string, string>;
     /** Set for a plan just added, so the cursor lands in the name. */
     autoFocusName: boolean;
@@ -49,40 +62,51 @@ export function PaymentPlanDetail({
             }
         >
             <div className="space-y-6">
-                <Field
-                    label="Name"
-                    htmlFor={`payment-plan-${row.key}`}
-                    required
-                    error={errors.name}
-                    help="What your school calls this way of paying, such as Cash, Quarterly or Monthly."
-                >
-                    <Input
-                        id={`payment-plan-${row.key}`}
-                        value={row.name}
-                        autoFocus={autoFocusName}
-                        hasError={Boolean(errors.name)}
-                        onChange={(event) => onChange({ ...row, name: event.target.value })}
-                    />
-                </Field>
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+                    <Field
+                        label="Name"
+                        htmlFor={`payment-plan-${row.key}`}
+                        required
+                        error={errors.name}
+                        help="Such as Cash, Quarterly or Monthly."
+                    >
+                        <Input
+                            id={`payment-plan-${row.key}`}
+                            value={row.name}
+                            autoFocus={autoFocusName}
+                            hasError={Boolean(errors.name)}
+                            onChange={(event) => onChange({ ...row, name: event.target.value })}
+                        />
+                    </Field>
+
+                    {year && (
+                        <Field label="School year" htmlFor="payment-plan-year" help="For the due dates.">
+                            {year.picker('payment-plan-year')}
+                        </Field>
+                    )}
+                </div>
+
+                {year?.copyOffer}
 
                 <div>
                     <p className="text-foreground text-sm font-medium">Payments</p>
                     <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they are collected. No dates here: those belong to a school
-                        year, and you set them on Manage due dates.
+                        {year
+                            ? `In the order they are collected, each with its due date in ${year.name}.`
+                            : 'In the order they are collected. Due dates come once a school year is set up.'}
                     </p>
-                    <NameRows
+                    <PaymentRows
+                        planKey={row.key}
                         rows={row.payments}
+                        dated={year !== null}
                         onChange={(payments) => onChange({ ...row, payments })}
-                        label="Payments"
-                        placeholder="Upon enrollment"
-                        addLabel="Add a payment"
                         error={errors.payments}
-                        /* Without this a payment left blank is refused by
-                           the server and the screen says nothing at all,
+                        /* Without this a refused payment says nothing at all,
                            because the complaint arrives against the payment,
                            not against the plan. */
-                        errorFor={(index) => errors[`payments.${index}.name`]}
+                        errorFor={(index) =>
+                            errors[`payments.${index}.name`] ?? errors[`payments.${index}.due_on`]
+                        }
                     />
                 </div>
             </div>

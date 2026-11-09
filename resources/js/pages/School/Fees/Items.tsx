@@ -41,7 +41,11 @@ export default function Items({
     logoutUrl,
 }: Props) {
     const groups = useMemo(() => toCategoryRows(categories), [categories]);
-    const editor = useFeeItemDrafts(items, saveUrl);
+    const editor = useFeeItemDrafts(
+        items,
+        saveUrl,
+        (rows) => groupRows(rows, groups)[0]?.rows[0]?.key ?? null,
+    );
     const [query, setQuery] = useState('');
 
     useUnsavedChangesGuard(editor.unsaved, 'fee item');

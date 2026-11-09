@@ -2,13 +2,13 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import {
-    SectionEditor,
     groupByLevel,
     toSectionsPayload,
     type GradeLevel,
     type SectionInput,
     type SectionsByLevel,
 } from '../SectionEditor';
+import { QuickSections } from './QuickSections';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
@@ -49,13 +49,11 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
                 }}
             >
                 <Alert tone="info" title={`Sections for ${schoolYearName}`}>
-                    Advisers are not picked here because nobody has been invited to your school yet. You
-                    can set them once your teachers have accounts, and you can come back and add
-                    sections at any time.
+                    Advisers come later, once your teachers have accounts.
                 </Alert>
 
                 <div className="mt-4">
-                    <SectionEditor
+                    <QuickSections
                         gradeLevels={gradeLevels}
                         sections={rows}
                         onChange={setRows}
@@ -63,17 +61,18 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
                     />
                 </div>
 
-                <StepActions processing={processing} error={errors.sections}>
+                <StepActions processing={processing} error={errors.sections} label="Save sections, next">
                     {/* Skipping is saving nothing, not saving something empty:
                         anything already typed is left where it is. */}
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="secondary"
                         disabled={processing}
                         onClick={() => save(toSectionsPayload(groupByLevel(gradeLevels, sections)), true)}
                     >
-                        Skip for now
+                        I'll do this later
                     </Button>
+                    <span className="text-muted-foreground text-xs">We'll remind you on your dashboard.</span>
                 </StepActions>
             </form>
         </SetupShell>

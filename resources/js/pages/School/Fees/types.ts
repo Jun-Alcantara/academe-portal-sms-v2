@@ -145,8 +145,21 @@ export function matchesSearch(
 
 // ------------------------------------------------------------- payment plans
 
-/** One payment of a plan. A name and a place in the sequence, nothing else. */
-export type PaymentRow = Row;
+/** One payment of a plan, and the day it falls due in the school year on screen. */
+export interface PaymentRow extends Row {
+    /** Null until somebody fills it in, which is what unfinished means. */
+    dueOn: string | null;
+}
+
+/** A payment the admin has just added, with no name and no date. */
+export function newPaymentRow(): PaymentRow {
+    return { ...newRow(), dueOn: null };
+}
+
+/** How many of a plan's payments are still waiting for a date. */
+export function missingDueDates(plan: { payments: PaymentRow[] }): number {
+    return plan.payments.filter((payment) => payment.dueOn === null).length;
+}
 
 export interface PaymentPlanRow extends Row {
     payments: PaymentRow[];
@@ -159,7 +172,7 @@ export interface PaymentPlanRow extends Row {
 export interface PaymentPlanProp {
     id: number;
     name: string;
-    payments: { id: number; name: string }[];
+    payments: { id: number; name: string; dueOn: string | null }[];
     dependants: Dependant[];
     removeUrl: string;
 }
@@ -167,74 +180,33 @@ export interface PaymentPlanProp {
 export function toPaymentPlanRows(plans: PaymentPlanProp[]): PaymentPlanRow[] {
     return plans.map((plan) => ({
         ...toRows([plan])[0],
-        payments: toRows(plan.payments),
+        payments: plan.payments.map((payment) => ({
+            ...toRows([payment])[0],
+            dueOn: payment.dueOn,
+        })),
         dependants: plan.dependants,
         removeUrl: plan.removeUrl,
     }));
 }
 
 export function newPaymentPlanRow(): PaymentPlanRow {
-    return { ...newRow(), payments: [newRow()], dependants: [], removeUrl: null };
+    return { ...newRow(), payments: [newPaymentRow()], dependants: [], removeUrl: null };
 }
 
 /**
- * The shape the server takes back: the changed plans only. Names and
- * order; due dates belong to a school year and are written elsewhere.
+ * The shape the server takes back: the changed plans only, with names,
+ * order, and each payment's date for the school year on screen.
  */
 export function toPaymentPlansPayload(rows: PaymentPlanRow[]) {
     return rows.map((row) => ({
         id: row.id,
         name: row.name,
-        payments: row.payments.map((payment) => ({ id: payment.id, name: payment.name })),
-    }));
-}
-
-// ----------------------------------------------------------------- due dates
-
-/** One payment with the day it falls due in the year being shown. */
-export interface DueDateRow extends Row {
-    /** Null until somebody fills it in, which is what unfinished means. */
-    dueOn: string | null;
-}
-
-export interface DueDatePlanRow extends Row {
-    payments: DueDateRow[];
-}
-
-export interface DueDatePlanProp {
-    id: number;
-    name: string;
-    payments: { id: number; name: string; dueOn: string | null }[];
-}
-
-export function toDueDatePlanRows(plans: DueDatePlanProp[]): DueDatePlanRow[] {
-    return plans.map((plan) => ({
-        ...toRows([plan])[0],
-        payments: plan.payments.map((payment) => ({
-            ...toRows([payment])[0],
-            dueOn: payment.dueOn,
+        payments: row.payments.map((payment) => ({
+            id: payment.id,
+            name: payment.name,
+            due_on: payment.dueOn,
         })),
     }));
-}
-
-/** How many of a plan's payments are still waiting for a date. */
-export function missingDueDates(plan: DueDatePlanRow): number {
-    return plan.payments.filter((payment) => payment.dueOn === null).length;
-}
-
-/** Every payment on screen, against the date it was given. */
-export function toDueDatesPayload(plans: DueDatePlanRow[]): Record<number, string | null> {
-    const dates: Record<number, string | null> = {};
-
-    for (const plan of plans) {
-        for (const payment of plan.payments) {
-            if (payment.id !== null) {
-                dates[payment.id] = payment.dueOn;
-            }
-        }
-    }
-
-    return dates;
 }
 
 // --------------------------------------------------------- schedule of fees
@@ -250,7 +222,7 @@ export interface GradeLevelProp {
 export interface PlanPaymentProp {
     id: number;
     name: string;
-    /** Null until somebody fills it in on the due dates screen. */
+    /** Null until somebody fills it in on the payment plans screen. */
     dueOn: string | null;
 }
 

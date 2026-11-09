@@ -146,7 +146,7 @@ class StudentFees
         // Offered plans are complete, so this only trips on a date cleared while the screen was open.
         if ($plan->payments->isEmpty() || $plan->payments->contains(fn (PlanPayment $payment) => ! $dueDates->has($payment->id))) {
             throw ValidationException::withMessages([
-                'payment_plan_id' => "{$plan->name} is missing a due date for this school year. Fill it in on the due dates screen, then enroll again.",
+                'payment_plan_id' => "{$plan->name} is missing a due date for this school year. Fill it in on Payment plans, then enroll again.",
             ]);
         }
 

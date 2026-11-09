@@ -1,28 +1,22 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
-    Button,
     MasterDetailPane,
-    Modal,
-    PriceCards,
     PriceGrid,
-    SearchableSelect,
     usePrelineInit,
     type PriceGridColumn,
     type PriceGridRow,
 } from '@/components/ui';
+import { AddToGradeLevel } from './AddToGradeLevel';
 import { ArchivedPriceList } from './ArchivedPriceList';
+import { toGridColumns, toGridRows } from './gridShape';
+import { PreviewButton, PricePreview } from './PricePreview';
 import {
-    describeAddableItem,
-    describeScheduleRow,
     type AddableItem,
     type AddableRow,
     type FeeGroupProp,
     type GradeLevelProp,
     type PlanProp,
 } from './types';
-
-/** The overlay that shows the finished price list the way a family sees it. */
-const PREVIEW_MODAL = 'schedule-of-fees-preview';
 
 /**
  * One grade level's price list: what it pays for, and what each of those
@@ -79,12 +73,6 @@ export function PricesForGradeLevel({
      */
     usePrelineInit();
 
-    /*
-     * Cleared the moment something is picked, so the box reads "Add what
-     * this level pays for" again rather than holding the last answer,
-     * which looks like a filter, not an action.
-     */
-    const [picked, setPicked] = useState('');
     const nameOf = (id: number | null) =>
         categories.find((category) => category.id === id)?.name ?? 'Not grouped';
 
@@ -103,29 +91,8 @@ export function PricesForGradeLevel({
      * Both layouts are handed the same rows and the same prices, so what
      * is previewed is exactly what is being edited, drafts and all.
      */
-    const shown: PriceGridRow[] = rows.map((row) => ({
-        key: row.key,
-        label: row.name,
-        option: row.optionName ?? undefined,
-        /* Rows of one fee item merge their name cell, so a Uniform in
-           three sizes reads as one uniform rather than three. */
-        groupKey: String(row.feeItemId),
-        note: describeScheduleRow(row, nameOf),
-        /* Paid in full at enrollment, so it is part of the total and no
-           part of a monthly payment. Set per grade level; see the note
-           on FeeScheduleItem. */
-        splitAcrossPayments: ! isUpfront(row.key),
-    }));
-
-    const columns: PriceGridColumn[] = plans.map((plan) => ({
-        key: String(plan.id),
-        label: plan.name,
-        payments: plan.payments.map((payment) => ({
-            key: String(payment.id),
-            label: payment.name,
-            dueOn: payment.dueOn,
-        })),
-    }));
+    const shown = toGridRows(rows, nameOf, isUpfront);
+    const columns = toGridColumns(plans);
 
     if (level.archived) {
         return (
@@ -147,46 +114,17 @@ export function PricesForGradeLevel({
                 <>
                     {copyAction}
 
-                    {/* Named for where it goes, not for finishing
-                        anything. Nothing is written until the one Save
-                        above the card is pressed, and a button saying
-                        Done would suggest otherwise. */}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        data-hs-overlay={`#${PREVIEW_MODAL}`}
-                    >
-                        See what it looks like
-                    </Button>
+                    {/* Nothing is written until the one Save above the
+                        card is pressed, and a button saying Done would
+                        suggest otherwise. */}
+                    <PreviewButton />
 
-                    <span className="block w-52">
-                        <SearchableSelect
-                            value={picked}
-                            options={addable.map((item) => ({
-                                value: String(item.feeItemId),
-                                label: item.name,
-                                hint: describeAddableItem(item, nameOf),
-                            }))}
-                            placeholder="Add what this level pays for"
-                            searchPlaceholder="Search fee items…"
-                            emptyMessage={
-                                addable.length === 0 && rows.length > 0
-                                    ? 'Everything you charge for is already on this list.'
-                                    : 'Nothing to add. Write down your fee items first.'
-                            }
-                            onChange={(key) => {
-                                const item = addable.find(
-                                    (candidate) => String(candidate.feeItemId) === key,
-                                );
-
-                                if (item) {
-                                    onAdd(item);
-                                    setPicked('');
-                                }
-                            }}
-                        />
-                    </span>
+                    <AddToGradeLevel
+                        addable={addable}
+                        hasRows={rows.length > 0}
+                        nameOf={nameOf}
+                        onAdd={onAdd}
+                    />
                 </>
             }
         >
@@ -200,24 +138,7 @@ export function PricesForGradeLevel({
                 onRemove={onRemove}
             />
 
-            <Modal
-                id={PREVIEW_MODAL}
-                width="widest"
-                title={`Here are your payment plans for ${level.name}`}
-                description="Unsaved prices are included, so this is what you are about to save."
-                footer={
-                    <Button variant="secondary" data-hs-overlay={`#${PREVIEW_MODAL}`}>
-                        Close
-                    </Button>
-                }
-            >
-                <PriceCards
-                    rows={shown}
-                    columns={columns}
-                    priceAt={(rowKey, planKey) => priceAt(rowKey, Number(planKey))}
-                    empty={`${level.name} pays for nothing yet.`}
-                />
-            </Modal>
+            <PricePreview levelName={level.name} rows={shown} columns={columns} priceAt={priceAt} />
         </MasterDetailPane>
     );
 }

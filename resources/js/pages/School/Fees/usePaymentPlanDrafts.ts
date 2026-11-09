@@ -15,11 +15,17 @@ import {
  * server's answer is the list, edits are kept beside it one plan at a
  * time, and the Save button says how much work it is about to write.
  */
-export function usePaymentPlanDrafts(plans: PaymentPlanProp[], saveUrl: string) {
+export function usePaymentPlanDrafts(
+    plans: PaymentPlanProp[],
+    saveUrl: string,
+    /** The year the dates on screen are for, or null when there is none. */
+    schoolYearId: number | null,
+) {
     const saved = useMemo(() => toPaymentPlanRows(plans), [plans]);
 
     const [drafts, setDrafts] = useState<Record<string, PaymentPlanRow>>({});
-    const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    // The first plan opens on arrival, so the screen never starts on an empty panel.
+    const [selectedKey, setSelectedKey] = useState<string | null>(() => saved[0]?.key ?? null);
     const [focusKey, setFocusKey] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
 
@@ -76,7 +82,7 @@ export function usePaymentPlanDrafts(plans: PaymentPlanProp[], saveUrl: string) 
 
         router.post(
             saveUrl,
-            { plans: toPaymentPlansPayload(dirty) },
+            { school_year_id: schoolYearId, plans: toPaymentPlansPayload(dirty) },
             {
                 preserveScroll: true,
                 // Kept, so a refused save leaves every box as it was typed.

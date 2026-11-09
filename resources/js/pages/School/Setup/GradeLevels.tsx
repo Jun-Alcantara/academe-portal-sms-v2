@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { MasterDetail, MasterDetailEmpty, openOverlay } from '@/components/ui';
-import { GradeOrderNote } from '../GradeOrderNote';
+import { GradeOrderPicture } from './GradeOrderPicture';
 import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
 import { GradeLevelGroupList } from './GradeLevelGroupList';
 import { RemovedLevelsConfirm, type RemovedLevel } from './RemovedLevelsConfirm';
@@ -72,7 +72,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                     }
                 }}
             >
-                <GradeOrderNote />
+                <GradeOrderPicture rows={rows} />
 
                 <div className="mt-4">
                     <MasterDetail

@@ -95,6 +95,29 @@ class EnrollmentTest extends TestCase
                 ->has('years.0.history', 2));
     }
 
+    public function test_each_section_says_how_full_it_is_and_a_full_one_still_enrolls(): void
+    {
+        [$first, $firstRecord] = $this->approvedStudent('Juan');
+        $this->within($this->school, fn () => $this->rizal->update(['seats' => 1]));
+
+        $this->enroll($this->registrar, $first, $firstRecord)->assertSessionHasNoErrors();
+
+        [$second, $secondRecord] = $this->approvedStudent('Pedro', email: 'pedro.cruz@example.com');
+
+        $this->actingAs($this->registrar)
+            ->get($this->school->url("students/{$second->id}/years/{$secondRecord->id}/enroll"))
+            ->assertInertia(fn ($page) => $page
+                ->where('sections.0.name', 'Rizal')
+                ->where('sections.0.seats', 1)
+                ->where('sections.0.taken', 1));
+
+        // Full only warns on the screen. The school decides, so the save goes through.
+        $this->enroll($this->registrar, $second, $secondRecord)->assertSessionHasNoErrors();
+
+        $this->assertSame(StudentStatus::Enrolled, $this->fresh($secondRecord)->status);
+        $this->assertSame($this->rizal->id, $this->fresh($secondRecord)->section_id);
+    }
+
     public function test_staff_can_change_the_plan_the_parent_picked(): void
     {
         [$student, $record] = $this->approvedStudent();

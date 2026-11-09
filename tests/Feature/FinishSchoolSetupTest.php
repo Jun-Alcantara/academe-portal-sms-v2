@@ -146,4 +146,30 @@ class FinishSchoolSetupTest extends TestCase
             'school_id' => $school->id,
         ]));
     }
+
+    public function test_the_summary_links_back_to_each_step_and_carries_dates_to_draw(): void
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::Finish);
+
+        $this->actingAs($admin)
+            ->get($school->url('setup/finish'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('editUrls.termSets', $school->url('setup/terms'))
+                ->where('editUrls.gradeLevels', $school->url('setup/grade-levels'))
+                ->where('editUrls.schoolYear', $school->url('setup/school-year'))
+                ->where('editUrls.sections', $school->url('setup/sections'))
+                ->has('summary.schoolYear.startsOnDate')
+                ->has('summary.schoolYear.terms.0.termSet')
+                ->has('summary.schoolYear.terms.0.startsOnDate'));
+    }
+
+    public function test_opening_the_school_says_so_in_a_short_note(): void
+    {
+        [$school, $admin] = $this->schoolAt(SetupStep::Finish);
+
+        $this->actingAs($admin)
+            ->post($school->url('setup/finish'))
+            ->assertSessionHas('status', "{$school->name} is now open. Welcome.");
+    }
 }

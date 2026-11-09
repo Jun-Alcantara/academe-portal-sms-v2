@@ -13,6 +13,7 @@ use App\Models\School;
 use App\Models\SchoolYear;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SetsUpSchools;
 use Tests\TestCase;
 
@@ -633,52 +634,108 @@ class FeeSetupTest extends TestCase
         return $this->within($school, fn () => $school->paymentPlans()->with('payments')->firstOrFail());
     }
 
+    /**
+     * A plan sent back as the payment plans screen sends it: names kept,
+     * each payment with its date for one school year.
+     *
+     * @param  list<string|null>  $dates  one per payment, in order
+     */
+    private function datePlan(School $school, User $admin, PaymentPlan $plan, SchoolYear $year, array $dates): TestResponse
+    {
+        return $this->actingAs($admin)->post($school->url('fees/plans'), [
+            'school_year_id' => $year->id,
+            'plans' => [[
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'payments' => $plan->payments->values()->map(fn (PlanPayment $payment, int $index) => [
+                    'id' => $payment->id,
+                    'name' => $payment->name,
+                    'due_on' => $dates[$index] ?? null,
+                ])->all(),
+            ]],
+        ]);
+    }
+
+    /**
+     * @return array<int, string> plan payment id to its date in that year
+     */
+    private function datesIn(School $school, SchoolYear $year): array
+    {
+        return $this->within(
+            $school,
+            fn () => $year->planPayments()->pluck('due_on', 'plan_payment_id')
+                ->map(fn ($date) => $date->toDateString())->all(),
+        );
+    }
+
     public function test_a_due_date_is_kept_against_the_school_year_it_was_set_for(): void
     {
         [$school, $admin] = $this->openSchool();
         $plan = $this->planWithPayments($school, $admin);
         $year = $this->within($school, fn () => $school->activeSchoolYear);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $year->id,
-            'due_dates' => [
-                $plan->payments[0]->id => '2026-06-15',
-                $plan->payments[1]->id => '2026-09-15',
-            ],
-        ])->assertRedirect();
-
-        $dates = $this->within(
-            $school,
-            fn () => $year->planPayments()->pluck('due_on', 'plan_payment_id')
-                ->map(fn ($date) => $date->toDateString())->all(),
-        );
+        $this->datePlan($school, $admin, $plan, $year, ['2026-06-15', '2026-09-15'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
 
         $this->assertSame([
             $plan->payments[0]->id => '2026-06-15',
             $plan->payments[1]->id => '2026-09-15',
-        ], $dates);
+        ], $this->datesIn($school, $year));
     }
 
-    public function test_a_payment_with_no_due_date_is_unfinished_rather_than_refused(): void
+    public function test_a_new_plan_and_the_dates_of_its_payments_are_saved_together(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $year = $this->within($school, fn () => $school->activeSchoolYear);
+
+        $this->actingAs($admin)->post($school->url('fees/plans'), [
+            'school_year_id' => $year->id,
+            'plans' => [[
+                'id' => null,
+                'name' => 'Quarterly',
+                'payments' => [
+                    ['id' => null, 'name' => 'Q1', 'due_on' => '2026-06-15'],
+                    ['id' => null, 'name' => 'Q2', 'due_on' => '2026-09-15'],
+                ],
+            ]],
+        ])->assertSessionHasNoErrors();
+
+        $plan = $this->within($school, fn () => $school->paymentPlans()->with('payments')->sole());
+
+        $this->assertSame([
+            $plan->payments[0]->id => '2026-06-15',
+            $plan->payments[1]->id => '2026-09-15',
+        ], $this->datesIn($school, $year));
+    }
+
+    public function test_the_screen_opens_on_the_active_year_with_each_payments_date(): void
     {
         [$school, $admin] = $this->openSchool();
         $plan = $this->planWithPayments($school, $admin);
         $year = $this->within($school, fn () => $school->activeSchoolYear);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $year->id,
-            'due_dates' => [
-                $plan->payments[0]->id => '2026-06-15',
-                $plan->payments[1]->id => null,
-            ],
-        ])->assertSessionHasNoErrors();
+        $this->datePlan($school, $admin, $plan, $year, ['2026-06-15', null])
+            ->assertSessionHasNoErrors();
 
         $this->actingAs($admin)
-            ->get($school->url('fees/plans/due-dates'))
+            ->get($school->url('fees/plans'))
             ->assertInertia(fn ($page) => $page
-                ->component('School/Fees/DueDates')
+                ->component('School/Fees/Plans')
+                ->where('schoolYear.id', $year->id)
                 ->where('plans.0.payments.0.dueOn', '2026-06-15')
+                // Unfinished, not refused.
                 ->where('plans.0.payments.1.dueOn', null));
+    }
+
+    public function test_a_date_that_is_not_a_date_is_refused_against_its_payment(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $plan = $this->planWithPayments($school, $admin);
+        $year = $this->within($school, fn () => $school->activeSchoolYear);
+
+        $this->datePlan($school, $admin, $plan, $year, ['someday'])
+            ->assertSessionHasErrors('plans.0.payments.0.due_on');
     }
 
     public function test_clearing_a_due_date_removes_it(): void
@@ -687,17 +744,32 @@ class FeeSetupTest extends TestCase
         $plan = $this->planWithPayments($school, $admin);
         $year = $this->within($school, fn () => $school->activeSchoolYear);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $year->id,
-            'due_dates' => [$plan->payments[0]->id => '2026-06-15'],
-        ]);
-
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $year->id,
-            'due_dates' => [$plan->payments[0]->id => null],
-        ]);
+        $this->datePlan($school, $admin, $plan, $year, ['2026-06-15']);
+        $this->datePlan($school, $admin, $plan, $year, [null]);
 
         $this->assertSame(0, $this->within($school, fn () => $year->planPayments()->count()));
+    }
+
+    public function test_dates_saved_for_one_year_leave_the_other_years_alone(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $plan = $this->planWithPayments($school, $admin);
+        $thisYear = $this->within($school, fn () => $school->activeSchoolYear);
+        $nextYear = $this->nextYear($school);
+
+        $this->datePlan($school, $admin, $plan, $thisYear, ['2026-06-15', '2026-09-15']);
+        $this->datePlan($school, $admin, $plan, $nextYear, ['2027-06-15', null]);
+
+        $this->assertSame([
+            $plan->payments[0]->id => '2026-06-15',
+            $plan->payments[1]->id => '2026-09-15',
+        ], $this->datesIn($school, $thisYear));
+
+        $this->actingAs($admin)
+            ->get($school->url("fees/plans?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page
+                ->where('schoolYear.id', $nextYear->id)
+                ->where('plans.0.payments.0.dueOn', '2027-06-15'));
     }
 
     public function test_copy_from_previous_year_moves_every_date_on_a_year(): void
@@ -706,35 +778,18 @@ class FeeSetupTest extends TestCase
         $plan = $this->planWithPayments($school, $admin);
         $lastYear = $this->within($school, fn () => $school->activeSchoolYear);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $lastYear->id,
-            'due_dates' => [
-                $plan->payments[0]->id => '2026-06-15',
-                $plan->payments[1]->id => '2026-09-15',
-            ],
-        ]);
+        $this->datePlan($school, $admin, $plan, $lastYear, ['2026-06-15', '2026-09-15']);
 
-        $nextYear = $this->within($school, fn () => SchoolYear::factory()->create([
-            'school_id' => $school->id,
-            'name' => '2027-2028',
-            'starts_on' => '2027-06-01',
-            'ends_on' => '2028-03-31',
-        ]));
+        $nextYear = $this->nextYear($school);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates/copy'), [
+        $this->actingAs($admin)->post($school->url('fees/plans/copy-due-dates'), [
             'school_year_id' => $nextYear->id,
         ])->assertRedirect();
-
-        $copied = $this->within(
-            $school,
-            fn () => $nextYear->planPayments()->pluck('due_on', 'plan_payment_id')
-                ->map(fn ($date) => $date->toDateString())->all(),
-        );
 
         $this->assertSame([
             $plan->payments[0]->id => '2027-06-15',
             $plan->payments[1]->id => '2027-09-15',
-        ], $copied);
+        ], $this->datesIn($school, $nextYear));
 
         // Last year's dates are left exactly as they were.
         $this->assertSame(2, $this->within($school, fn () => $lastYear->planPayments()->count()));
@@ -746,7 +801,7 @@ class FeeSetupTest extends TestCase
         $this->planWithPayments($school, $admin);
 
         $this->actingAs($admin)
-            ->get($school->url('fees/plans/due-dates'))
+            ->get($school->url('fees/plans'))
             ->assertInertia(fn ($page) => $page->where('copyFrom', null));
     }
 
@@ -756,21 +811,37 @@ class FeeSetupTest extends TestCase
         $plan = $this->planWithPayments($school, $admin);
         $lastYear = $this->within($school, fn () => $school->activeSchoolYear);
 
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
-            'school_year_id' => $lastYear->id,
-            'due_dates' => [$plan->payments[0]->id => '2026-06-15'],
-        ]);
+        $this->datePlan($school, $admin, $plan, $lastYear, ['2026-06-15']);
 
-        $nextYear = $this->within($school, fn () => SchoolYear::factory()->create([
+        $nextYear = $this->nextYear($school);
+
+        $this->actingAs($admin)
+            ->get($school->url("fees/plans?year={$nextYear->id}"))
+            ->assertInertia(fn ($page) => $page->where('copyFrom.name', $lastYear->name));
+    }
+
+    public function test_the_old_due_dates_address_leads_to_payment_plans_for_the_same_year(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $nextYear = $this->nextYear($school);
+
+        $this->actingAs($admin)
+            ->get($school->url('fees/plans/due-dates'))
+            ->assertRedirect($school->url('fees/plans'));
+
+        $this->actingAs($admin)
+            ->get($school->url("fees/plans/due-dates?year={$nextYear->id}"))
+            ->assertRedirect($school->url("fees/plans?year={$nextYear->id}"));
+    }
+
+    private function nextYear(School $school): SchoolYear
+    {
+        return $this->within($school, fn () => SchoolYear::factory()->create([
             'school_id' => $school->id,
             'name' => '2027-2028',
             'starts_on' => '2027-06-01',
             'ends_on' => '2028-03-31',
         ]));
-
-        $this->actingAs($admin)
-            ->get($school->url("fees/plans/due-dates?year={$nextYear->id}"))
-            ->assertInertia(fn ($page) => $page->where('copyFrom.name', $lastYear->name));
     }
 
     // ------------------------------------------------------- who may see it
@@ -829,7 +900,7 @@ class FeeSetupTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($teacher)
-            ->post($school->url('fees/plans/due-dates'), ['school_year_id' => 1, 'due_dates' => []])
+            ->post($school->url('fees/plans/copy-due-dates'), ['school_year_id' => 1])
             ->assertForbidden();
 
         $this->assertSame(1, $this->within($school, fn () => $school->feeItems()->count()));
@@ -938,9 +1009,13 @@ class FeeSetupTest extends TestCase
             'payment_plan_id' => $plan->id,
         ]));
 
-        $this->actingAs($secondAdmin)->post($second->url('fees/plans/due-dates'), [
+        $this->actingAs($secondAdmin)->post($second->url('fees/plans'), [
             'school_year_id' => $theirYear->id,
-            'due_dates' => [$payment->id => '2026-06-15'],
+            'plans' => [[
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'payments' => [['id' => $payment->id, 'name' => $payment->name, 'due_on' => '2026-06-15']],
+            ]],
         ])->assertNotFound();
 
         $this->assertSame(0, $this->within($first, fn () => $theirYear->planPayments()->count()));

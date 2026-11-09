@@ -29,6 +29,8 @@ class WizardProps
                 'value' => $step->value,
                 'label' => $step->label(),
                 'description' => $step->description(),
+                'minutes' => $step->minutes(),
+                'illustration' => $step->illustration(),
                 'number' => $step->number(),
                 'total' => SetupStep::count(),
             ],

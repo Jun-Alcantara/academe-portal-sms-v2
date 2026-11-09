@@ -1,9 +1,11 @@
 import { newRow, toRows, type Row } from '../rows';
 import type { Adviser, GradeLevel, OfferedSection, SectionInput } from './types';
 
-/** A section being edited: its name and who advises it. */
+/** A section being edited: its name, who advises it, and how many seats it has. */
 export interface SectionRowState extends Row {
     adviserId: number | null;
+    /** As typed. Blank means no limit. */
+    seats: string;
     /** The adviser the server last sent, so one deactivated since can still be shown. */
     savedAdviser: Adviser | null;
     /** Copied in from the running year's offer, not yet saved. Only these can be unticked. */
@@ -17,7 +19,19 @@ export type RowsByLevel = Record<number, SectionRowState[]>;
 
 /** A section the admin has just added, with nobody advising it yet. */
 export function newSectionRow(): SectionRowState {
-    return { ...newRow(), adviserId: null, savedAdviser: null, offered: false, ticked: true };
+    return {
+        ...newRow(),
+        adviserId: null,
+        seats: '',
+        savedAdviser: null,
+        offered: false,
+        ticked: true,
+    };
+}
+
+/** Seats as the box holds them: blank for no limit. */
+function seatsText(seats: number | null): string {
+    return seats === null ? '' : String(seats);
 }
 
 /** A section copied from the running year, ticked, to be saved as a new one. */
@@ -25,6 +39,7 @@ function offeredRow(offered: OfferedSection): SectionRowState {
     return {
         ...newRow(offered.name),
         adviserId: offered.adviser?.id ?? null,
+        seats: seatsText(offered.seats),
         savedAdviser: null,
         offered: true,
         ticked: true,
@@ -51,6 +66,7 @@ export function groupRows(
                     ...toRows(own).map((row, index) => ({
                         ...row,
                         adviserId: own[index].adviser?.id ?? null,
+                        seats: seatsText(own[index].seats),
                         savedAdviser: own[index].adviser,
                         offered: false,
                         ticked: true,

@@ -1,4 +1,4 @@
-import { Button, Field, Input, MasterDetailPane } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane, TermRibbon } from '@/components/ui';
 import { TrashIcon } from '../icons';
 import { NameRows } from '../NameRows';
 import type { Row } from '../rows';
@@ -66,9 +66,14 @@ export function TermSetDetail({
                 <div>
                     <p className="text-foreground text-sm font-medium">Terms</p>
                     <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they run. No dates yet. Those belong to a school year, and
-                        you set them two steps from now.
+                        In the order they run. Dates come two steps from now.
                     </p>
+                    <div className="mb-3">
+                        <TermRibbon
+                            label={`${row.name.trim() || 'This set'} as a year`}
+                            terms={row.terms.map((term) => term.name)}
+                        />
+                    </div>
                     <NameRows
                         rows={row.terms}
                         onChange={(terms) => onChange({ ...row, terms })}

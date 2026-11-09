@@ -25,7 +25,7 @@ export function GettingStartedSection() {
         <Section
             id="getting-started"
             title="Getting started"
-            description="The climb to opening day: what a School Admin has left to set up, at the top of their dashboard."
+            description="What a School Admin has left to set up before opening day, at the top of their dashboard: numbered steps, the one to do now in its own panel, then a banner when all are done."
         >
             <div className="flex flex-wrap items-center gap-3">
                 <ButtonGroup>

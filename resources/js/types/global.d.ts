@@ -16,6 +16,10 @@ declare global {
             id: string;
             element: { el: HTMLElement; close: () => void; open: () => void };
         }[];
+        /** Every tooltip Preline has wired up, for opening one on focus. See Tooltip. */
+        $hsTooltipCollection?: {
+            element: { el: HTMLElement; show: () => void; hide: () => void };
+        }[];
     }
 }
 

@@ -187,8 +187,8 @@ class SectionsByYearTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('gradeLevels', fn ($levels) => collect($levels)->pluck('name')->all() === $inGradeOrder)
                 ->where('sections', [
-                    ['id' => $luna->id, 'grade_level_id' => $luna->grade_level_id, 'name' => 'Luna', 'adviser' => null],
-                    ['id' => $rizal->id, 'grade_level_id' => $rizal->grade_level_id, 'name' => 'Rizal', 'adviser' => null],
+                    ['id' => $luna->id, 'grade_level_id' => $luna->grade_level_id, 'name' => 'Luna', 'adviser' => null, 'seats' => null],
+                    ['id' => $rizal->id, 'grade_level_id' => $rizal->grade_level_id, 'name' => 'Rizal', 'adviser' => null, 'seats' => null],
                 ]));
     }
 
@@ -412,8 +412,8 @@ class SectionsByYearTest extends TestCase
                 ->has('sections', 1)
                 ->where('sections.0.name', 'Rizal')
                 ->where('archivedSections', [
-                    ['id' => $grade8->id, 'name' => 'Grade 8', 'sections' => [['id' => $luna->id, 'name' => 'Luna', 'adviser' => null]]],
-                    ['id' => $grade11->id, 'name' => 'Grade 11', 'sections' => [['id' => $mabini->id, 'name' => 'Mabini', 'adviser' => null]]],
+                    ['id' => $grade8->id, 'name' => 'Grade 8', 'sections' => [['id' => $luna->id, 'name' => 'Luna', 'adviser' => null, 'seats' => null]]],
+                    ['id' => $grade11->id, 'name' => 'Grade 11', 'sections' => [['id' => $mabini->id, 'name' => 'Mabini', 'adviser' => null, 'seats' => null]]],
                 ]));
 
         // Not offered means not accepted either, however the post was made.
@@ -506,7 +506,7 @@ class SectionsByYearTest extends TestCase
                 ->where('schoolYear.allowsChanges', false)
                 ->where('sections.0.name', 'Rizal')
                 ->where('archivedSections', [
-                    ['id' => $luna->grade_level_id, 'name' => 'Grade 8', 'sections' => [['id' => $luna->id, 'name' => 'Luna', 'adviser' => null]]],
+                    ['id' => $luna->grade_level_id, 'name' => 'Grade 8', 'sections' => [['id' => $luna->id, 'name' => 'Luna', 'adviser' => null, 'seats' => null]]],
                 ]));
     }
 

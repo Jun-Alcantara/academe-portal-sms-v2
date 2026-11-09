@@ -1,21 +1,24 @@
-import { ButtonLink, ChecklistRow, StepParts, type ChecklistStatus } from '@/components/ui';
-import { ArrowIcon, StepIcon } from './stepIcons';
+import {
+    ButtonLink,
+    CHECKLIST_TICK_AT,
+    ChecklistRow,
+    StepNumber,
+    StepParts,
+    type ChecklistStatus,
+} from '@/components/ui';
+import { ArrowIcon } from './stepIcons';
 import { CONTINUE, nextStep, STEP_WORDS, stepAction } from './steps';
 import type { GettingStartedStep, StepKey } from './types';
 
 /*
- * The way into each step. Only the next step gets a filled button, so there
- * is one obvious thing to do; the rest are quiet links, and a done step is
- * just "Open", for going back to change something.
+ * The way into each step. The next step has none here: its one filled button
+ * is in the Up next panel beside the list. The rest are quiet links, and a
+ * done step is just "Open", for going back to change something.
  */
-const actions: Record<
-    ChecklistStatus,
-    { variant: 'primary' | 'ghost-primary' | 'ghost'; size: 'md' | 'sm'; arrow: boolean }
-> = {
-    next: { variant: 'primary', size: 'md', arrow: true },
-    todo: { variant: 'ghost-primary', size: 'sm', arrow: true },
-    done: { variant: 'ghost', size: 'sm', arrow: false },
-    'just-done': { variant: 'ghost', size: 'sm', arrow: false },
+const actions: Record<Exclude<ChecklistStatus, 'next'>, { variant: 'ghost-primary' | 'ghost'; arrow: boolean }> = {
+    todo: { variant: 'ghost-primary', arrow: true },
+    done: { variant: 'ghost', arrow: false },
+    'just-done': { variant: 'ghost', arrow: false },
 };
 
 /** Rows below one that has just finished slide up after it, one after another. */
@@ -29,11 +32,9 @@ interface GettingStartedListProps {
 }
 
 /**
- * What is left to set up, one row per step, in the order it is best done.
- *
- * A numbered list, because the order is a recommendation, but without
- * numbers on the rows: the stairs in the picture count steps done in any
- * order, and "step 2" next to fees would suggest otherwise.
+ * What is left to set up, one numbered row per step, in the order it is best
+ * done. The numbers make the order easy to follow; any step can still be
+ * done first, and each ticks itself whenever it is set up.
  */
 export function GettingStartedList({ steps, justDone }: GettingStartedListProps) {
     const next = nextStep(steps);
@@ -46,6 +47,7 @@ export function GettingStartedList({ steps, justDone }: GettingStartedListProps)
                     <StepRow
                         key={step.key}
                         step={step}
+                        number={index + 1}
                         status={statusOf(step, step.key === next?.key, justDone)}
                         shiftAt={shiftOf(index, firstFresh)}
                     />
@@ -69,23 +71,23 @@ function shiftOf(index: number, firstFresh: number): number | undefined {
 
 interface StepRowProps {
     step: GettingStartedStep;
+    number: number;
     status: ChecklistStatus;
     /** When it slides up, if a row above it has just finished. */
     shiftAt?: number;
 }
 
-function StepRow({ step, status, shiftAt }: StepRowProps) {
+function StepRow({ step, number, status, shiftAt }: StepRowProps) {
     return (
         <li
             className={shiftAt === undefined ? undefined : 'motion-safe:animate-row-shift'}
             style={shiftAt === undefined ? undefined : { animationDelay: `${shiftAt}s` }}
         >
             <ChecklistRow
-                icon={<StepIcon step={step.key} />}
+                marker={<StepNumber number={number} status={status} popAt={CHECKLIST_TICK_AT} />}
                 title={step.done ? STEP_WORDS[step.key].done : step.title}
-                description={status === 'next' ? step.description : undefined}
                 status={status}
-                action={<StepAction step={step} status={status} />}
+                action={status === 'next' ? undefined : <StepAction step={step} status={status} />}
             >
                 {showsParts(step, status) && <StepParts parts={step.parts} />}
             </ChecklistRow>
@@ -94,17 +96,16 @@ function StepRow({ step, status, shiftAt }: StepRowProps) {
 }
 
 /**
- * Only the next step spells itself out in full, with its description and
- * all its parts; the rest are a title and a way in, which keeps the card
- * short. A step already started still shows its parts, so it is clear what
- * "Continue" will pick up.
+ * The next step spells itself out in the Up next panel, so here every row is
+ * a title and a way in, which keeps the list short. A later step already
+ * started still shows its parts, so it is clear what "Continue" will pick up.
  */
 function showsParts(step: GettingStartedStep, status: ChecklistStatus): boolean {
-    if (step.done || step.parts.length === 0) {
+    if (status === 'next' || step.done || step.parts.length === 0) {
         return false;
     }
 
-    return status === 'next' || step.parts.some((part) => part.done);
+    return step.parts.some((part) => part.done);
 }
 
 function statusOf(step: GettingStartedStep, isNext: boolean, justDone: StepKey[]): ChecklistStatus {
@@ -125,13 +126,13 @@ function statusOf(step: GettingStartedStep, isNext: boolean, justDone: StepKey[]
  * work: browsers put a space before text hidden that way, and it is read
  * out as "Open : Invite your staff".
  */
-function StepAction({ step, status }: { step: GettingStartedStep; status: ChecklistStatus }) {
+function StepAction({ step, status }: { step: GettingStartedStep; status: Exclude<ChecklistStatus, 'next'> }) {
     const look = actions[status];
     const { label, url } = step.done ? { label: 'Open', url: step.url } : stepAction(step);
     const vague = label === 'Open' || label === CONTINUE;
 
     return (
-        <ButtonLink href={url} variant={look.variant} size={look.size}>
+        <ButtonLink href={url} variant={look.variant} size="sm">
             {vague ? (
                 <>
                     <span aria-hidden="true">{label}</span>

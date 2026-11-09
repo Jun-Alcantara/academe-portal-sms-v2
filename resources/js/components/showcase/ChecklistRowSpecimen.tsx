@@ -1,5 +1,5 @@
-import { ButtonLink, ChecklistRow, StepParts } from '@/components/ui';
-import { ArrowIcon, StepIcon } from '@/pages/School/GettingStarted/stepIcons';
+import { ButtonLink, CHECKLIST_TICK_AT, ChecklistRow, StepNumber, StepParts } from '@/components/ui';
+import { ArrowIcon } from '@/pages/School/GettingStarted/stepIcons';
 import { DEMO_HREF, demoStep } from './gettingStartedDemo';
 import { Specimen } from './Section';
 
@@ -14,18 +14,12 @@ export function ChecklistRowSpecimen({ playing }: { playing: boolean }) {
     return (
         <Specimen
             name="ChecklistRow"
-            note="status: next (the one filled button), todo, done, and just-done (dips, lifts, and floats away a +1 before settling as done)"
+            note="status: next (tinted, with an Up next tag; its button lives in the Up next panel), todo, done, and just-done (dips, lifts, and floats away a +1 before settling as done)"
         >
             <div className="flex max-w-2xl flex-col gap-1">
+                <ChecklistRow marker={<StepNumber number={1} status="next" />} title="Invite your staff" status="next" />
                 <ChecklistRow
-                    icon={<StepIcon step="staff" />}
-                    title="Invite your staff"
-                    description="Send each person an invite and give them their roles."
-                    status="next"
-                    action={<DemoAction label="Invite staff" variant="primary" />}
-                />
-                <ChecklistRow
-                    icon={<StepIcon step="fees" />}
+                    marker={<StepNumber number={2} status="todo" />}
                     title={FEES.title}
                     description={FEES.description}
                     status="todo"
@@ -34,14 +28,16 @@ export function ChecklistRowSpecimen({ playing }: { playing: boolean }) {
                     <StepParts parts={FEES.parts} />
                 </ChecklistRow>
                 <ChecklistRow
-                    icon={<StepIcon step="discounts" />}
+                    marker={<StepNumber number={3} status="done" />}
                     title="Discount types set up"
                     status="done"
                     action={<DemoAction label="Open" variant="ghost" />}
                 />
                 <ChecklistRow
                     key={String(playing)}
-                    icon={<StepIcon step="payment" />}
+                    marker={
+                        <StepNumber number={4} status={playing ? 'just-done' : 'done'} popAt={CHECKLIST_TICK_AT} />
+                    }
                     title="Payment settings saved"
                     status={playing ? 'just-done' : 'done'}
                     action={<DemoAction label="Open" variant="ghost" />}
@@ -51,9 +47,9 @@ export function ChecklistRowSpecimen({ playing }: { playing: boolean }) {
     );
 }
 
-function DemoAction({ label, variant }: { label: string; variant: 'primary' | 'ghost-primary' | 'ghost' }) {
+function DemoAction({ label, variant }: { label: string; variant: 'ghost-primary' | 'ghost' }) {
     return (
-        <ButtonLink href={DEMO_HREF} variant={variant} size={variant === 'primary' ? 'md' : 'sm'}>
+        <ButtonLink href={DEMO_HREF} variant={variant} size="sm">
             {label}
             {variant !== 'ghost' && <ArrowIcon />}
         </ButtonLink>

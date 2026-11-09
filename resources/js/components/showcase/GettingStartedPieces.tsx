@@ -1,6 +1,7 @@
 import { CountRoll, IconTile, PillButton, StairMeter, StepParts } from '@/components/ui';
 import { StepIcon } from '@/pages/School/GettingStarted/stepIcons';
 import { ChecklistRowSpecimen } from './ChecklistRowSpecimen';
+import { StepPiecesSpecimens } from './StepPiecesSpecimens';
 import { demoStep } from './gettingStartedDemo';
 import { Row, Specimen } from './Section';
 
@@ -16,7 +17,7 @@ export function GettingStartedPieces({ playing }: { playing: boolean }) {
         <>
             <Specimen
                 name="StairMeter"
-                note="one bar per step, a notch taller each time: none done, two of six (the second growing in), all five; then size sm, for a pill"
+                note="one bar per step, a notch taller each time, for the hidden-card pill and the setup wizard: none done, two of six (the second growing in), all five; then size sm"
             >
                 <Row>
                     <span id="demo-meter-label" className="text-foreground text-xs font-semibold">
@@ -43,7 +44,7 @@ export function GettingStartedPieces({ playing }: { playing: boolean }) {
 
             <Specimen
                 name="IconTile"
-                note="tone: quiet | next | done, at size md then sm; a tick, and a tick that pops in"
+                note="tone: quiet | next | done, at size md then sm; a green tick, and a tick that pops in. Used on the opening-day badges"
             >
                 <Row>
                     <IconTile icon={<StepIcon step="staff" />} />
@@ -58,6 +59,8 @@ export function GettingStartedPieces({ playing }: { playing: boolean }) {
                     <IconTile icon={<StepIcon step="sections" />} tone="done" size="sm" tick />
                 </Row>
             </Specimen>
+
+            <StepPiecesSpecimens playing={playing} />
 
             <ChecklistRowSpecimen playing={playing} />
 

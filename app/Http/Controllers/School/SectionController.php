@@ -83,6 +83,7 @@ class SectionController extends Controller
                     'grade_level_id' => $section->grade_level_id,
                     'name' => $section->name,
                     'adviser' => AdviserOptions::describe($section->adviser),
+                    'seats' => $section->seats,
                 ])
                 ->values(),
             'archivedSections' => $this->archivedSections($archived, $sections),
@@ -120,7 +121,7 @@ class SectionController extends Controller
      *
      * @param  Collection<int, GradeLevel>  $archived
      * @param  Collection<int, Section>  $sections
-     * @return Collection<int, array{id: int, name: string, sections: Collection<int, array{id: int, name: string, adviser: array{id: int, name: string, deactivated: bool}|null}>}>
+     * @return Collection<int, array{id: int, name: string, sections: Collection<int, array{id: int, name: string, adviser: array{id: int, name: string, deactivated: bool}|null, seats: int|null}>}>
      */
     private function archivedSections(Collection $archived, Collection $sections): Collection
     {
@@ -136,6 +137,7 @@ class SectionController extends Controller
                         'id' => $section->id,
                         'name' => $section->name,
                         'adviser' => AdviserOptions::describe($section->adviser),
+                        'seats' => $section->seats,
                     ])
                     ->values(),
             ])

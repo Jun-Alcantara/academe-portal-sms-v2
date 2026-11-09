@@ -74,7 +74,7 @@ export function FeeItemList({
             ) : (
                 /* Only the list scrolls. The search and the buttons above it
                    stay put, so they are reachable at any length. */
-                <div className="-me-2 max-h-[min(60vh,34rem)] space-y-4 overflow-y-auto pe-2">
+                <div className="divide-card-divider -me-2 max-h-[min(60vh,34rem)] divide-y overflow-y-auto pe-2 scrollbar-slim">
                     {groups.map((group) => (
                         <FeeItemGroup
                             key={group.key}

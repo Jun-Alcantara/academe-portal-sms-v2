@@ -37,7 +37,7 @@ export function StudentChecklist({
                 />
             </div>
 
-            <ul className="divide-card-divider -me-2 max-h-[min(60vh,34rem)] divide-y overflow-y-auto pe-2">
+            <ul className="divide-card-divider scrollbar-slim -me-2 max-h-[min(60vh,34rem)] divide-y overflow-y-auto pe-2">
                 {students.map((student) => (
                     <li key={student.id} className="py-2.5">
                         <Checkbox
