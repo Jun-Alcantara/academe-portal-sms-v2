@@ -1,4 +1,5 @@
-import { Button, DatePicker, Input, ReorderableList } from '@/components/ui';
+import { useState } from 'react';
+import { Button, DateEntry, Input, ReorderableList } from '@/components/ui';
 import { PlusIcon, TrashIcon } from '../icons';
 import { removeRow, replaceRow } from '../rows';
 import { newPaymentRow, type PaymentRow } from './types';
@@ -19,6 +20,7 @@ export function PaymentRows({
     planKey,
     rows,
     dated,
+    opensOn,
     onChange,
     error,
     errorFor,
@@ -28,6 +30,8 @@ export function PaymentRows({
     rows: PaymentRow[];
     /** Whether there is a school year to put dates against. */
     dated: boolean;
+    /** The school year's first day, where an empty due date's calendar opens. */
+    opensOn?: string;
     onChange: (rows: PaymentRow[]) => void;
     /** Shown when the list as a whole is the problem, e.g. it is empty. */
     error?: string;
@@ -35,6 +39,8 @@ export function PaymentRows({
     errorFor: (index: number) => string | undefined;
 }) {
     const set = (row: PaymentRow) => onChange(replaceRow(rows, row));
+    /* What was wrong with a typed due date, by row, said before the server's complaint. */
+    const [typed, setTyped] = useState<Record<string, string>>({});
 
     return (
         <div>
@@ -47,7 +53,7 @@ export function PaymentRows({
             >
                 {(row, index) => {
                     const id = `payment-${planKey}-${row.key}`;
-                    const said = errorFor(index);
+                    const said = typed[row.key] || errorFor(index);
 
                     return (
                         <div className="grow">
@@ -66,13 +72,16 @@ export function PaymentRows({
                                             <label htmlFor={`${id}-due`} className="sr-only">
                                                 Due date for {named(row)}
                                             </label>
-                                            <DatePicker
+                                            <DateEntry
                                                 id={`${id}-due`}
                                                 value={row.dueOn ?? ''}
+                                                opensOn={opensOn}
                                                 placeholder="Due date"
-                                                onChange={(dueOn) =>
-                                                    set({ ...row, dueOn: dueOn === '' ? null : dueOn })
-                                                }
+                                                hasError={Boolean(typed[row.key])}
+                                                onChange={(dueOn, problem) => {
+                                                    setTyped({ ...typed, [row.key]: problem ?? '' });
+                                                    set({ ...row, dueOn: dueOn === '' ? null : dueOn });
+                                                }}
                                             />
                                         </div>
                                     )}

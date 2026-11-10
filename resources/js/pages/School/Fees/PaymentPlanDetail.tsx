@@ -7,6 +7,8 @@ import type { PageAnswer, PaymentPlanRow } from './types';
 /** The school year the plan's dates are for, and what goes with choosing it. */
 export interface PlanYear {
     name: string;
+    /** The year's first day, where an empty due date's calendar opens. */
+    startsOn: string;
     /** Switches the year. The whole screen follows, not just this plan. */
     picker: (id: string) => ReactNode;
     /** The offer to copy last year's dates, when there is one. */
@@ -99,6 +101,7 @@ export function PaymentPlanDetail({
                         planKey={row.key}
                         rows={row.payments}
                         dated={year !== null}
+                        opensOn={year?.startsOn}
                         onChange={(payments) => onChange({ ...row, payments })}
                         error={errors.payments}
                         /* Without this a refused payment says nothing at all,

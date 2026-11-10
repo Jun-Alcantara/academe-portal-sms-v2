@@ -77,6 +77,7 @@ class PaymentPlanController extends Controller
             'schoolYear' => $schoolYear === null ? null : [
                 'id' => $schoolYear->id,
                 'name' => $schoolYear->name,
+                'startsOn' => $schoolYear->starts_on->toDateString(),
             ],
             'schoolYears' => $school->schoolYears()->orderByDesc('starts_on')->get()
                 ->map(fn (SchoolYear $year) => ['id' => $year->id, 'name' => $year->name])

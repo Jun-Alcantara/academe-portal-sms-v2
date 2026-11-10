@@ -9,6 +9,7 @@ import {
     YearTimeline,
 } from '@/components/ui';
 import { Row, Section, Specimen } from './Section';
+import { TermPlannerSpecimen } from './TermPlannerSpecimen';
 
 const K12 = [
     { name: 'Kindergarten', levels: ['Kinder'] },
@@ -117,6 +118,10 @@ export function SetupWizardSection() {
                     <GradeLadder groups={[{ name: 'Elementary', levels: ['Grade 1', 'Grade 2', 'Grade 3'] }]} />
                     <GradeLadder groups={[{ name: '', levels: [] }]} />
                 </div>
+            </Specimen>
+
+            <Specimen name="TermPlanner" note="the year as a planning sheet, weekdays only: drag a term's start or end (pull apart for a break, push to move the next term), or focus it and use the arrow keys; no dates yet">
+                <TermPlannerSpecimen />
             </Specimen>
 
             <Specimen name="YearTimeline" note="each set of terms as a row of blocks where its dates fall; hover a block for its length in weeks; no dates yet">

@@ -1,4 +1,5 @@
-import { DatePicker, Field } from '@/components/ui';
+import { useState } from 'react';
+import { DateEntry, Field } from '@/components/ui';
 
 /** One term, with the dates it runs on if they have been filled in. */
 export interface TermInput {
@@ -43,8 +44,10 @@ export function TermDates({
 }) {
     const startsOn = term.starts_on ?? '';
     const endsOn = term.ends_on ?? '';
-    const startError = errors[`terms.${index}.starts_on`];
-    const endError = errors[`terms.${index}.ends_on`];
+    /* What was wrong with a typed date, said before the server's complaint. */
+    const [typed, setTyped] = useState({ start: '', end: '' });
+    const startError = typed.start || errors[`terms.${index}.starts_on`];
+    const endError = typed.end || errors[`terms.${index}.ends_on`];
     const orNothing = (date: string) => (date === '' ? undefined : date);
 
     return (
@@ -61,26 +64,32 @@ export function TermDates({
             </p>
 
             <Field label="Starts on" htmlFor={`term-${term.term_id}-starts-on`} error={startError}>
-                <DatePicker
+                <DateEntry
                     id={`term-${term.term_id}-starts-on`}
                     value={startsOn}
                     min={orNothing(yearStartsOn)}
                     max={orNothing(endsOn) ?? orNothing(yearEndsOn)}
-                    placeholder="Pick the first day"
+                    placeholder="First day"
                     hasError={Boolean(startError)}
-                    onChange={(value) => onChange(term.term_id, value, endsOn)}
+                    onChange={(value, problem) => {
+                        setTyped({ ...typed, start: problem ?? '' });
+                        onChange(term.term_id, value, endsOn);
+                    }}
                 />
             </Field>
 
             <Field label="Ends on" htmlFor={`term-${term.term_id}-ends-on`} error={endError}>
-                <DatePicker
+                <DateEntry
                     id={`term-${term.term_id}-ends-on`}
                     value={endsOn}
                     min={orNothing(startsOn) ?? orNothing(yearStartsOn)}
                     max={orNothing(yearEndsOn)}
-                    placeholder="Pick the last day"
+                    placeholder="Last day"
                     hasError={Boolean(endError)}
-                    onChange={(value) => onChange(term.term_id, startsOn, value)}
+                    onChange={(value, problem) => {
+                        setTyped({ ...typed, end: problem ?? '' });
+                        onChange(term.term_id, startsOn, value);
+                    }}
                 />
             </Field>
         </div>

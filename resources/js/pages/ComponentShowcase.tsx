@@ -19,8 +19,10 @@ import {
     Card,
     CardSection,
     Checkbox,
+    DateEntry,
     DateInput,
     DatePicker,
+    dayAfter,
     MoneyInput,
     PercentInput,
     PriceCards,
@@ -300,6 +302,7 @@ export default function ComponentShowcase() {
     const [upfrontRows, setUpfrontRows] = useState<string[]>(['books']);
     const [pickedPlan, setPickedPlan] = useState<string | null>(null);
     const [span, setSpan] = useState({ start: '', end: '' });
+    const [entry, setEntry] = useState({ start: '2027-06-08', startProblem: '', end: '', endProblem: '' });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
     /*
@@ -917,6 +920,54 @@ export default function ComponentShowcase() {
                                             hasError
                                             onChange={() => {}}
                                         />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="DateEntry"
+                                note="a date that can be typed as well as picked. It reads June 08, 2027 at rest and turns into the browser's own date box: type each part, or use the arrow keys (left and right pick the part, up and down change it); leaving it checks the date"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <Field
+                                        label="SY Start"
+                                        htmlFor="showcase-entry-start"
+                                        error={entry.startProblem}
+                                        help={entry.start === '' ? 'Nothing yet.' : `Holds ${entry.start}.`}
+                                    >
+                                        <DateEntry
+                                            id="showcase-entry-start"
+                                            value={entry.start}
+                                            hasError={entry.startProblem !== ''}
+                                            onChange={(start, problem) =>
+                                                setEntry({ ...entry, start, startProblem: problem ?? '' })
+                                            }
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="SY End, after SY Start"
+                                        htmlFor="showcase-entry-end"
+                                        error={entry.endProblem}
+                                        help={entry.end === '' ? 'Nothing yet.' : `Holds ${entry.end}.`}
+                                    >
+                                        <DateEntry
+                                            id="showcase-entry-end"
+                                            value={entry.end}
+                                            min={entry.start === '' ? undefined : dayAfter(entry.start)}
+                                            hasError={entry.endProblem !== ''}
+                                            onChange={(end, problem) =>
+                                                setEntry({ ...entry, end, endProblem: problem ?? '' })
+                                            }
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Refused"
+                                        htmlFor="showcase-entry-error"
+                                        error="Type the date as year-month-day, like 2027-06-08."
+                                    >
+                                        <DateEntry id="showcase-entry-error" value="" hasError onChange={() => {}} />
                                     </Field>
                                 </div>
                             </Specimen>
