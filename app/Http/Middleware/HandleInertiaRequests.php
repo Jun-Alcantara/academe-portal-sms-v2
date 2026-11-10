@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Permission;
+use App\Staff\Impersonation;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -64,6 +65,16 @@ class HandleInertiaRequests extends Middleware
                 'status' => app(CurrentSchool::class)->getOrFail()->status->value,
                 'menu' => $this->schoolMenu($request),
             ],
+
+            /*
+             * Set while the Super Admin is signed in as someone at a school,
+             * so every page can say so and offer the way back.
+             */
+            'impersonating' => fn () => app(CurrentSchool::class)->get() !== null
+                && $request->user() !== null
+                && $request->session()->has(Impersonation::SESSION_KEY)
+                ? ['stopUrl' => route('school.impersonate.stop')]
+                : null,
 
             /*
              * One-off messages after an action, such as "the school was created".

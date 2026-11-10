@@ -55,6 +55,8 @@ declare module '@inertiajs/core' {
             user: AuthUser | null;
         };
         school: CurrentSchool | null;
+        /** Set while the Super Admin is signed in as someone at this school. */
+        impersonating: { stopUrl: string } | null;
         flash: {
             status: string | null;
             warning: string | null;
