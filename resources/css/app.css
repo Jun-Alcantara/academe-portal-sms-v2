@@ -54,15 +54,22 @@
        group heading in a list: text-special-label, bg-special-label/15.
        A deeper shade of the scheme's own colour, so it follows the scheme. */
     --color-special-label: var(--special-label);
+
+    /* The example text inside an empty box: placeholder:text-placeholder.
+       Plainly lighter than anything typed, so an empty box never reads as
+       a filled one. The scheme's own muted shades are too close to real text. */
+    --color-placeholder: var(--placeholder);
 }
 
 /* Deep on a light page, light on a dark one, so it reads on both. */
 :root {
     --special-label: var(--color-primary-800);
+    --placeholder: var(--color-gray-400);
 }
 
 .dark {
     --special-label: var(--color-primary-300);
+    --placeholder: var(--color-gray-500);
 }
 
 /* A thin, rounded scrollbar for a box that scrolls inside the page, in

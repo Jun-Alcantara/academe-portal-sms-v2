@@ -52,6 +52,7 @@ export default function Plans({
             ? null
             : {
                   name: schoolYear.name,
+                  startsOn: schoolYear.startsOn ?? '',
                   picker: (id) => (
                       <SchoolYearPicker
                           id={id}

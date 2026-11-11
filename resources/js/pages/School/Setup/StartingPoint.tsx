@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, GradeLadder, PictureChoice } from '@/components/ui';
+import { InfoIcon } from '../icons';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 
@@ -103,6 +104,11 @@ function TemplateChoice({
                     levels: category.gradeLevels,
                 }))}
             />
+            {/* A school without, say, a high school should not read this as all or nothing. */}
+            <p className="text-primary-700 dark:text-primary-300 mt-3 flex items-center gap-1.5 text-sm font-medium">
+                <InfoIcon />
+                You can still add or remove groups and grade levels later.
+            </p>
         </PictureChoice>
     );
 }
@@ -122,8 +128,8 @@ function ReplacementWarning({ counts }: { counts: Props['wouldReplace'] }) {
     return (
         <div className="mb-4">
             <Alert tone="warning" title="This will replace what you have already set up">
-                Carrying on removes {parts.join(', ')}, including any changes you made to them by
-                hand. Go back to your earlier choice if you would rather keep them.
+                Carrying on removes {parts.join(', ')}, including any changes you made to them by hand. Go back to your
+                earlier choice if you would rather keep them.
             </Alert>
         </div>
     );

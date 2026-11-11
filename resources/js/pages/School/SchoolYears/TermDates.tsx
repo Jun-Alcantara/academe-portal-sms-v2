@@ -1,4 +1,5 @@
-import { DatePicker, Field } from '@/components/ui';
+import { useState } from 'react';
+import { DateEntry, Field } from '@/components/ui';
 
 /** One term, with the dates it runs on if they have been filled in. */
 export interface TermInput {
@@ -37,21 +38,25 @@ export function TermDates({
     /**
      * For a card that labels its columns once at the top: the "Starts on"
      * and "Ends on" labels are kept for screen readers only, and the term's
-     * length in weeks shows under its name.
+     * length in weeks shows under its name. The dates read 06/08/2027,
+     * spelled out under each box.
      */
     compact?: boolean;
 }) {
     const startsOn = term.starts_on ?? '';
     const endsOn = term.ends_on ?? '';
-    const startError = errors[`terms.${index}.starts_on`];
-    const endError = errors[`terms.${index}.ends_on`];
+    /* What was wrong with a typed date, said before the server's complaint. */
+    const [typed, setTyped] = useState({ start: '', end: '' });
+    const startError = typed.start || errors[`terms.${index}.starts_on`];
+    const endError = typed.end || errors[`terms.${index}.ends_on`];
     const orNothing = (date: string) => (date === '' ? undefined : date);
 
     return (
         <div
-            className={`grid items-end gap-3 sm:grid-cols-[8rem_1fr_1fr] ${compact ? 'sm:[&_label]:sr-only' : ''}`}
+            className={`grid gap-3 sm:grid-cols-[8rem_1fr_1fr] ${compact ? 'items-start sm:[&_label]:sr-only' : 'items-end'}`}
         >
-            <p className="text-foreground text-sm font-medium sm:pb-2">
+            {/* Lined up with the boxes: their tops in a card, where the readable dates hang below them. */}
+            <p className={`text-foreground text-sm font-medium ${compact ? 'sm:pt-2' : 'sm:pb-2'}`}>
                 {term.name}
                 {compact && weeksBetween(startsOn, endsOn) !== null && (
                     <span className="text-muted-foreground block text-xs font-normal">
@@ -61,26 +66,34 @@ export function TermDates({
             </p>
 
             <Field label="Starts on" htmlFor={`term-${term.term_id}-starts-on`} error={startError}>
-                <DatePicker
+                <DateEntry
                     id={`term-${term.term_id}-starts-on`}
                     value={startsOn}
                     min={orNothing(yearStartsOn)}
                     max={orNothing(endsOn) ?? orNothing(yearEndsOn)}
-                    placeholder="Pick the first day"
+                    placeholder="First day"
                     hasError={Boolean(startError)}
-                    onChange={(value) => onChange(term.term_id, value, endsOn)}
+                    readableBelow={compact}
+                    onChange={(value, problem) => {
+                        setTyped({ ...typed, start: problem ?? '' });
+                        onChange(term.term_id, value, endsOn);
+                    }}
                 />
             </Field>
 
             <Field label="Ends on" htmlFor={`term-${term.term_id}-ends-on`} error={endError}>
-                <DatePicker
+                <DateEntry
                     id={`term-${term.term_id}-ends-on`}
                     value={endsOn}
                     min={orNothing(startsOn) ?? orNothing(yearStartsOn)}
                     max={orNothing(yearEndsOn)}
-                    placeholder="Pick the last day"
+                    placeholder="Last day"
                     hasError={Boolean(endError)}
-                    onChange={(value) => onChange(term.term_id, startsOn, value)}
+                    readableBelow={compact}
+                    onChange={(value, problem) => {
+                        setTyped({ ...typed, end: problem ?? '' });
+                        onChange(term.term_id, startsOn, value);
+                    }}
                 />
             </Field>
         </div>

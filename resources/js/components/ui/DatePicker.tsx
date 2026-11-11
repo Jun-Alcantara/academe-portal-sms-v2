@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Calendar, type FormatDateString, type Range } from 'vanilla-calendar-pro';
+import { asReadable, type IsoDate } from './dates';
 import { singleLineClasses } from './Field';
-
-/** Dates travel as "2026-06-01": what the calendar emits, and what the server stores. */
-type IsoDate = string;
 
 /*
  * The library types a date as a template literal, `${number}-${MM}-${DD}`.
@@ -12,23 +10,6 @@ type IsoDate = string;
  * rather than being pushed out to every screen with a date on it.
  */
 const forCalendar = (dates: IsoDate[]) => dates as FormatDateString[];
-
-/**
- * One date, as a person would write it: "June 01, 2026".
- *
- * Built from the parts rather than parsed from the string, because
- * `new Date('2026-06-01')` is midnight UTC, which, anywhere behind UTC,
- * is the day before the one that was picked.
- */
-function asReadable(iso: IsoDate): string {
-    const [year, month, day] = iso.split('-').map(Number);
-
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-        month: 'long',
-        day: '2-digit',
-        year: 'numeric',
-    });
-}
 
 /**
  * What the field reads once something is picked.

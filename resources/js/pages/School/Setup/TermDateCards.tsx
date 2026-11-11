@@ -1,4 +1,4 @@
-import { Card } from '@/components/ui';
+import { Alert, Card } from '@/components/ui';
 import { TermDates, type TermInput } from '../SchoolYears/TermDates';
 
 /**
@@ -26,6 +26,13 @@ export function TermDateCards({
 
     return (
         <div className="mt-3 space-y-3">
+            {/* The term dates are redrawn from the year's, so say why they have not moved yet. */}
+            {(yearStartsOn === '' || yearEndsOn === '') && (
+                <Alert tone="info" title="Set SY Start and SY End first.">
+                    The term dates below are then filled in for you.
+                </Alert>
+            )}
+
             {termSets.map((termSet) => (
                 <Card key={termSet.id} title={termSet.name}>
                     <div

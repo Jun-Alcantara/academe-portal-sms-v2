@@ -5,6 +5,8 @@ import { Select } from '@/components/ui';
 export interface SchoolYearOption {
     id: number;
     name: string;
+    /** Sent where due dates are picked, so their calendar opens in the right year. */
+    startsOn?: string;
 }
 
 /**

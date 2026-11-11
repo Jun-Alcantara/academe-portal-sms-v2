@@ -1,4 +1,4 @@
-import { Button, MasterDetailPane, ReorderableList } from '@/components/ui';
+import { Badge, Button, MasterDetailPane, ReorderableList } from '@/components/ui';
 import { PlusIcon } from '../icons';
 import type { TermSetRow } from './TermSetDetail';
 
@@ -31,9 +31,7 @@ export function TermSetList({
                 {(row, index) => (
                     <TermSetSummary
                         row={row}
-                        hasError={Object.keys(errors).some((key) =>
-                            key.startsWith(`term_sets.${index}.`),
-                        )}
+                        hasError={Object.keys(errors).some((key) => key.startsWith(`term_sets.${index}.`))}
                         selected={row.key === selectedKey}
                         onSelect={() => onSelect(row.key)}
                     />
@@ -70,17 +68,21 @@ function TermSetSummary({
             type="button"
             onClick={onSelect}
             aria-current={selected ? 'true' : undefined}
-            className="focus-visible:ring-ring grow rounded py-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring -my-1 -me-1.5 block w-[calc(100%+0.375rem)] rounded py-2 pe-1.5 text-start focus-visible:ring-2 focus-visible:outline-none"
         >
             <span className="text-foreground block truncate text-sm">
                 {row.name.trim() === '' ? 'New set of terms' : row.name}
-                {/* Errors live on the panel, which may be showing another set
-                    entirely, so the list has to say where to look. */}
-                {hasError && <span className="text-destructive ms-1">•</span>}
             </span>
             <span className="text-muted-foreground block text-xs">
                 {row.terms.length} {row.terms.length === 1 ? 'term' : 'terms'}
             </span>
+            {/* Errors live on the panel, which may be showing another set
+                entirely, so the list says plainly which one to open. */}
+            {hasError && (
+                <span className="mt-1 block">
+                    <Badge tone="error">Needs attention</Badge>
+                </span>
+            )}
         </button>
     );
 }

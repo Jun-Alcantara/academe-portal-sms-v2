@@ -3,6 +3,10 @@ import { StairMeter } from './StairMeter';
 
 export interface WizardStep {
     label: string;
+    /** What the step asks for, in a line. Shown by WizardStepList. */
+    description?: string;
+    /** The step's picture, as a public path. Shown by WizardStepList. */
+    illustration?: string;
     number: number;
     /** Finished, so it can be gone back to. */
     done: boolean;

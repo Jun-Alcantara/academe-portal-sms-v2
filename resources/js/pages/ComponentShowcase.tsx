@@ -19,8 +19,10 @@ import {
     Card,
     CardSection,
     Checkbox,
+    DateEntry,
     DateInput,
     DatePicker,
+    dayAfter,
     MoneyInput,
     PercentInput,
     PriceCards,
@@ -62,6 +64,7 @@ import {
     Tooltip,
     usePrelineInit,
     WizardProgress,
+    WizardStepList,
     type Column,
     type PriceGridColumn,
     type PriceGridPayment,
@@ -104,6 +107,19 @@ const DEMO_WIZARD_STEPS = [
     { label: 'Grade levels', number: 4, done: false, current: false, url: null },
     { label: 'School year', number: 5, done: false, current: false, url: null },
 ];
+
+/* The same steps with what WizardStepList shows beside each: a picture and a line about it. */
+const DEMO_WIZARD_STEPS_DESCRIBED = DEMO_WIZARD_STEPS.map((step, index) => ({
+    ...step,
+    illustration: `/images/setup/${['school-details', 'starting-point', 'terms', 'grade-levels', 'school-year'][index]}.svg`,
+    description: [
+        "Check your school's name, code and logo.",
+        'Start from a ready-made setup, or build your own.',
+        'Name the terms your school teaches in.',
+        'List the grade levels you teach, lowest to highest.',
+        'Set this school year and the dates of its terms.',
+    ][index],
+}));
 
 /* The menu the layout demo further down is built from. Icons matter here:
    they are all that is left of an item once the menu is narrowed to a rail. */
@@ -300,6 +316,14 @@ export default function ComponentShowcase() {
     const [upfrontRows, setUpfrontRows] = useState<string[]>(['books']);
     const [pickedPlan, setPickedPlan] = useState<string | null>(null);
     const [span, setSpan] = useState({ start: '', end: '' });
+    const [entry, setEntry] = useState({
+        start: '2027-06-08',
+        startProblem: '',
+        end: '',
+        endProblem: '',
+        below: '2027-06-08',
+        belowProblem: '',
+    });
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
     /*
@@ -916,6 +940,70 @@ export default function ComponentShowcase() {
                                             value=""
                                             hasError
                                             onChange={() => {}}
+                                        />
+                                    </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="DateEntry"
+                                note="a date that can be typed as well as picked. It reads June 08, 2027 at rest and turns into the browser's own date box: type each part, or use the arrow keys (left and right pick the part, up and down change it); leaving it checks the date. readableBelow keeps 06/08/2027 in the box and spells the date out under it"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <Field
+                                        label="SY Start"
+                                        htmlFor="showcase-entry-start"
+                                        error={entry.startProblem}
+                                        help={entry.start === '' ? 'Nothing yet.' : `Holds ${entry.start}.`}
+                                    >
+                                        <DateEntry
+                                            id="showcase-entry-start"
+                                            value={entry.start}
+                                            hasError={entry.startProblem !== ''}
+                                            onChange={(start, problem) =>
+                                                setEntry({ ...entry, start, startProblem: problem ?? '' })
+                                            }
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="SY End, after SY Start"
+                                        htmlFor="showcase-entry-end"
+                                        error={entry.endProblem}
+                                        help={entry.end === '' ? 'Nothing yet.' : `Holds ${entry.end}.`}
+                                    >
+                                        <DateEntry
+                                            id="showcase-entry-end"
+                                            value={entry.end}
+                                            min={entry.start === '' ? undefined : dayAfter(entry.start)}
+                                            hasError={entry.endProblem !== ''}
+                                            onChange={(end, problem) =>
+                                                setEntry({ ...entry, end, endProblem: problem ?? '' })
+                                            }
+                                        />
+                                    </Field>
+
+                                    <Field
+                                        label="Refused"
+                                        htmlFor="showcase-entry-error"
+                                        error="Check the year: it needs four digits."
+                                    >
+                                        <DateEntry id="showcase-entry-error" value="" hasError onChange={() => {}} />
+                                    </Field>
+
+                                    <Field
+                                        label="readableBelow"
+                                        htmlFor="showcase-entry-below"
+                                        error={entry.belowProblem}
+                                    >
+                                        <DateEntry
+                                            id="showcase-entry-below"
+                                            value={entry.below}
+                                            hasError={entry.belowProblem !== ''}
+                                            readableBelow
+                                            onChange={(below, problem) =>
+                                                setEntry({ ...entry, below, belowProblem: problem ?? '' })
+                                            }
                                         />
                                     </Field>
                                 </div>
@@ -1916,6 +2004,15 @@ export default function ComponentShowcase() {
                                         url: index === 0 ? '#step-by-step' : null,
                                     }))}
                                 />
+                            </Specimen>
+
+                            <Specimen
+                                name="WizardStepList"
+                                note="every step down one side, with its picture and what it asks for; for a wide screen beside the form. The current step is ringed, finished ones are ticked and link back, ones ahead are faded"
+                            >
+                                <div className="max-w-xs">
+                                    <WizardStepList steps={DEMO_WIZARD_STEPS_DESCRIBED} title="School setup" />
+                                </div>
                             </Specimen>
 
                             <Specimen
