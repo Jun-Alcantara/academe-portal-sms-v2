@@ -56,3 +56,23 @@ export function LockIcon() {
         </svg>
     );
 }
+
+/** For a note worth noticing that is not a warning, such as "you can change this later". */
+export function InfoIcon() {
+    return (
+        <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4 shrink-0"
+            aria-hidden="true"
+        >
+            <circle cx="10" cy="10" r="7.5" />
+            <path d="M10 9v4.5" />
+            <path d="M10 6.25h.01" />
+        </svg>
+    );
+}

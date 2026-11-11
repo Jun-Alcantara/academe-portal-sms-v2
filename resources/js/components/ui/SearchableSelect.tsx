@@ -174,7 +174,7 @@ export function SearchableSelect({
                             onKeyDown={onKeyDown}
                             placeholder={searchPlaceholder}
                             aria-label={searchPlaceholder}
-                            className="bg-surface text-foreground placeholder:text-muted-foreground-2 focus:outline-primary w-full rounded-md px-2.5 py-1.5 text-sm focus:outline-2"
+                            className="bg-surface text-foreground placeholder:text-placeholder focus:outline-primary w-full rounded-md px-2.5 py-1.5 text-sm focus:outline-2"
                         />
                     </div>
 

@@ -38,7 +38,8 @@ export function TermDates({
     /**
      * For a card that labels its columns once at the top: the "Starts on"
      * and "Ends on" labels are kept for screen readers only, and the term's
-     * length in weeks shows under its name.
+     * length in weeks shows under its name. The dates read 06/08/2027,
+     * spelled out under each box.
      */
     compact?: boolean;
 }) {
@@ -52,9 +53,10 @@ export function TermDates({
 
     return (
         <div
-            className={`grid items-end gap-3 sm:grid-cols-[8rem_1fr_1fr] ${compact ? 'sm:[&_label]:sr-only' : ''}`}
+            className={`grid gap-3 sm:grid-cols-[8rem_1fr_1fr] ${compact ? 'items-start sm:[&_label]:sr-only' : 'items-end'}`}
         >
-            <p className="text-foreground text-sm font-medium sm:pb-2">
+            {/* Lined up with the boxes: their tops in a card, where the readable dates hang below them. */}
+            <p className={`text-foreground text-sm font-medium ${compact ? 'sm:pt-2' : 'sm:pb-2'}`}>
                 {term.name}
                 {compact && weeksBetween(startsOn, endsOn) !== null && (
                     <span className="text-muted-foreground block text-xs font-normal">
@@ -71,6 +73,7 @@ export function TermDates({
                     max={orNothing(endsOn) ?? orNothing(yearEndsOn)}
                     placeholder="First day"
                     hasError={Boolean(startError)}
+                    readableBelow={compact}
                     onChange={(value, problem) => {
                         setTyped({ ...typed, start: problem ?? '' });
                         onChange(term.term_id, value, endsOn);
@@ -86,6 +89,7 @@ export function TermDates({
                     max={orNothing(yearEndsOn)}
                     placeholder="Last day"
                     hasError={Boolean(endError)}
+                    readableBelow={compact}
                     onChange={(value, problem) => {
                         setTyped({ ...typed, end: problem ?? '' });
                         onChange(term.term_id, startsOn, value);

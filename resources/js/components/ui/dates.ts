@@ -29,7 +29,7 @@ export function problemWith(typed: string, min?: IsoDate, max?: IsoDate): string
     }
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(typed)) {
-        return 'Type the date as year-month-day, like 2027-06-08.';
+        return 'Check the year: it needs four digits.';
     }
 
     const [year, month, day] = typed.split('-').map(Number);

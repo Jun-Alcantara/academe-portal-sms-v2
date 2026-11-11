@@ -96,6 +96,7 @@ export function GradeLevelGroupDetail({
                         placeholder="Grade 1"
                         addLabel="Add a grade level"
                         error={field('grade_levels')}
+                        errorFor={(at) => field(`grade_levels.${at}.name`)}
                     />
                 </div>
             </div>

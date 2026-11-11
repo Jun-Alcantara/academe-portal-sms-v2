@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Card, DateEntry, dayAfter, Field, Input } from '@/components/ui';
+import { asReadable, Card, DateEntry, dayAfter, Field, Input } from '@/components/ui';
 import { splitTerms } from '../SchoolYears/splitYear';
 import type { TermInput } from '../SchoolYears/TermDates';
 import { SetupShell, type WizardProps } from './SetupShell';
@@ -28,9 +28,11 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    /* An end set first and a start moved past it afterwards. */
+    /* An end set first and a start moved past it afterwards: the end is the one to change. */
     const endsTooEarly =
-        startsOn !== '' && endsOn !== '' && endsOn <= startsOn ? 'SY End has to be after SY Start.' : '';
+        startsOn !== '' && endsOn !== '' && endsOn <= startsOn
+            ? `This is before SY Start. Set a new SY End after ${asReadable(startsOn)}.`
+            : '';
 
     const changeDates = (start: string, end: string) => {
         // The name follows the dates until someone types their own.
@@ -100,6 +102,7 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                 id="year-starts"
                                 value={startsOn}
                                 hasError={Boolean(errors.starts_on)}
+                                readableBelow
                                 onChange={(start, problem) => {
                                     setErrors({
                                         ...errors,
@@ -116,6 +119,7 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                 value={endsOn}
                                 min={startsOn === '' ? undefined : dayAfter(startsOn)}
                                 hasError={Boolean(errors.ends_on || endsTooEarly)}
+                                readableBelow
                                 onChange={(end, problem) => {
                                     setErrors({
                                         ...errors,

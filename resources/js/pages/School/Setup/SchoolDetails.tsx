@@ -16,7 +16,7 @@ interface Props extends WizardProps {
  * address, a logo sent in a hurry. This is the school's chance to fix them,
  * and for the code it is the only one.
  *
- * A sample student ID beside the form shows what the three are for, and
+ * A sample student ID in the right-hand column shows what the three are for, and
  * changes as they are typed.
  */
 export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: Props) {
@@ -28,73 +28,70 @@ export default function SchoolDetails({ details, maxLogoKilobytes, ...wizard }: 
     const logoUrl = usePreviewUrl(form.data.logo) ?? details.logoUrl;
 
     return (
-        <SetupShell {...wizard}>
+        <SetupShell
+            {...wizard}
+            aside={<IdCardPreview schoolName={form.data.name} prefix={form.data.prefix} logoUrl={logoUrl} />}
+        >
             <form
                 onSubmit={(event) => {
                     event.preventDefault();
                     form.post(window.location.pathname, { forceFormData: true });
                 }}
             >
-                <div className="grid items-start gap-6 md:grid-cols-[1fr_17rem]">
-                    <Card>
-                        <div className="space-y-5">
-                            <Field
-                                label="School name"
-                                htmlFor="name"
-                                required
-                                error={form.errors.name}
-                                help="Shown on every screen, report and receipt."
-                            >
-                                <Input
-                                    id="name"
-                                    value={form.data.name}
-                                    hasError={Boolean(form.errors.name)}
-                                    onChange={(event) => form.setData('name', event.target.value)}
-                                />
-                            </Field>
+                <Card>
+                    <div className="space-y-5">
+                        <Field
+                            label="School name"
+                            htmlFor="name"
+                            required
+                            error={form.errors.name}
+                            help="Shown on every screen, report and receipt."
+                        >
+                            <Input
+                                id="name"
+                                value={form.data.name}
+                                hasError={Boolean(form.errors.name)}
+                                onChange={(event) => form.setData('name', event.target.value)}
+                            />
+                        </Field>
 
-                            <Field
-                                label="School code"
-                                htmlFor="prefix"
-                                required
-                                error={form.errors.prefix}
-                                help={
-                                    <span className="flex items-center gap-1">
-                                        <LockIcon />
-                                        Letters and numbers only. Fixed once your school opens.
-                                    </span>
-                                }
-                            >
-                                <Input
-                                    id="prefix"
-                                    value={form.data.prefix}
-                                    maxLength={10}
-                                    hasError={Boolean(form.errors.prefix)}
-                                    onChange={(event) =>
-                                        form.setData('prefix', event.target.value.toUpperCase())
-                                    }
-                                />
-                            </Field>
+                        <Field
+                            label="School code"
+                            htmlFor="prefix"
+                            required
+                            error={form.errors.prefix}
+                            help={
+                                <span className="flex items-center gap-1">
+                                    <LockIcon />
+                                    Letters and numbers only. Fixed once your school opens.
+                                </span>
+                            }
+                        >
+                            <Input
+                                id="prefix"
+                                value={form.data.prefix}
+                                maxLength={10}
+                                hasError={Boolean(form.errors.prefix)}
+                                onChange={(event) => form.setData('prefix', event.target.value.toUpperCase())}
+                            />
+                        </Field>
 
-                            <Field
-                                label="Logo"
-                                htmlFor="logo"
-                                error={form.errors.logo}
-                                help={`PNG or JPG, up to ${Math.floor(maxLogoKilobytes / 1024)} MB. Leave this alone to keep the one you have.`}
-                            >
-                                <ImagePicker
-                                    id="logo"
-                                    currentUrl={details.logoUrl}
-                                    label="Your school's logo"
-                                    hasError={Boolean(form.errors.logo)}
-                                    onChange={(file) => form.setData('logo', file)}
-                                />
-                            </Field>
-                        </div>
-                    </Card>
-
-                    <IdCardPreview schoolName={form.data.name} prefix={form.data.prefix} logoUrl={logoUrl} />
-                </div>
+                        <Field
+                            label="Logo"
+                            htmlFor="logo"
+                            error={form.errors.logo}
+                            help={`PNG or JPG, up to ${Math.floor(maxLogoKilobytes / 1024)} MB. Leave this alone to keep the one you have.`}
+                        >
+                            <ImagePicker
+                                id="logo"
+                                currentUrl={details.logoUrl}
+                                label="Your school's logo"
+                                hasError={Boolean(form.errors.logo)}
+                                onChange={(file) => form.setData('logo', file)}
+                            />
+                        </Field>
+                    </div>
+                </Card>
 
                 <StepActions processing={form.processing} />
             </form>

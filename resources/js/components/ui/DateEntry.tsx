@@ -6,10 +6,11 @@ import { singleLineClasses } from './Field';
 /**
  * One date that can be typed or picked.
  *
- * At rest it reads "June 08, 2027". Clicked or tabbed into, it turns into
- * the browser's own date box, where the day, month and year can each be
- * typed or stepped with the arrow keys, and the calendar opens beside it.
- * Leaving the field checks what was typed: a real day goes back to the
+ * It is the browser's own date box, where the month, day and year can each
+ * be typed or stepped with the arrow keys; clicked or tabbed into, the
+ * calendar opens beside it. At rest it reads "June 08, 2027"; with
+ * `readableBelow` it keeps showing 06/08/2027 and spells the date out under
+ * the box instead. Leaving the field checks what was typed: a real day goes back to the
  * readable form, anything else stays as typed and is reported through
  * `onChange` with the reason, for the Field around it to show.
  *
@@ -25,6 +26,7 @@ export function DateEntry({
     opensOn,
     hasError = false,
     placeholder = 'Pick or type a date',
+    readableBelow = false,
 }: {
     id: string;
     value: IsoDate | '';
@@ -37,6 +39,8 @@ export function DateEntry({
     opensOn?: IsoDate;
     hasError?: boolean;
     placeholder?: string;
+    /** Always mm/dd/yyyy in the box, with a good date spelled out under it. Hidden while the field has an error. */
+    readableBelow?: boolean;
 }) {
     const input = useRef<HTMLInputElement>(null);
     const calendar = useRef<Calendar | null>(null);
@@ -82,6 +86,8 @@ export function DateEntry({
             inputMode: true,
             positionToInput: 'auto',
             selectionDatesMode: 'single',
+            // Clicking the day already picked picks it again, rather than clearing it.
+            enableDateToggle: false,
             selectedTheme: 'light',
             onClickDate(self) {
                 const picked = self.context.selectedDates[0];
@@ -168,51 +174,78 @@ export function DateEntry({
         });
     };
 
-    /* At rest a date reads "June 08, 2027", even one refused for being out of range. */
-    const atRest = (day: string) => (/^\d{4}-\d{2}-\d{2}$/.test(day) ? asReadable(day) : day);
+    const shown = draft ?? value;
+    /* The readable date sits over the box at rest, unless it is spelled out under it. */
+    const covered = !focused && !readableBelow;
+    const spelledOut = readableBelow && !hasError && shown !== '' && problemWith(shown, min, max) === null;
 
     return (
-        <input
-            ref={input}
-            id={id}
-            /* A real date box while editing, so the arrow keys step the day, month and year. */
-            type={focused ? 'date' : 'text'}
-            autoComplete="off"
-            placeholder={placeholder}
-            min={min}
-            max={max}
-            value={focused ? (draft ?? '') : atRest(draft ?? value)}
-            className={`${singleLineClasses(hasError)} [&::-webkit-calendar-picker-indicator]:hidden`}
-            onFocus={() => {
-                const editing = draft ?? value;
-                setFocused(true);
-                setDraft(editing);
-                aimCalendar(editing);
-                calendar.current?.show();
-            }}
-            onChange={(event) => {
-                setDraft(event.target.value);
+        <>
+            <div className="relative">
+                {/*
+                 * Always the browser's own date box, even at rest. Turning a text
+                 * box into a date box while it has the focus leaves Chrome unable
+                 * to take the focus away again, so Enter and blur stop working.
+                 * At rest its own digits are hidden under the readable date.
+                 */}
+                <input
+                    ref={input}
+                    id={id}
+                    type="date"
+                    autoComplete="off"
+                    min={min}
+                    // A latest day keeps the year to four digits; with none, the box takes six.
+                    max={max ?? '9999-12-31'}
+                    value={shown}
+                    className={`${singleLineClasses(hasError)} [&::-webkit-calendar-picker-indicator]:hidden ${
+                        covered ? '[&::-webkit-datetime-edit]:opacity-0' : ''
+                    }`}
+                    onFocus={() => {
+                        const editing = draft ?? value;
+                        setFocused(true);
+                        setDraft(editing);
+                        aimCalendar(editing);
+                        calendar.current?.show();
+                    }}
+                    onChange={(event) => {
+                        setDraft(event.target.value);
 
-                if (problemWith(event.target.value, min, max) === null) {
-                    aimCalendar(event.target.value);
-                }
-            }}
-            onBlur={(event) => {
-                setFocused(false);
+                        if (problemWith(event.target.value, min, max) === null) {
+                            aimCalendar(event.target.value);
+                        }
+                    }}
+                    onBlur={(event) => {
+                        setFocused(false);
 
-                // Some of the day, month and year left blank: the box reports no date at all.
-                if (event.currentTarget.validity.badInput) {
-                    latest.current.draft = '';
-                    setDraft('');
-                    onChange('', 'Finish the date: the month, the day and the year.');
-                } else if (latest.current.draft !== null) {
-                    // Nothing being edited (a day was just picked): nothing to check.
-                    commit(latest.current.draft);
-                }
-                leaving.current = true;
-                calendar.current?.hide();
-                leaving.current = false;
-            }}
-        />
+                        // Some of the day, month and year left blank: the box reports no date at all.
+                        if (event.currentTarget.validity.badInput) {
+                            latest.current.draft = '';
+                            setDraft('');
+                            onChange('', 'Finish the date: the month, the day and the year.');
+                        } else if (latest.current.draft !== null) {
+                            // Nothing being edited (a day was just picked): nothing to check.
+                            commit(latest.current.draft);
+                        }
+                        leaving.current = true;
+                        calendar.current?.hide();
+                        leaving.current = false;
+                    }}
+                />
+                {covered && (
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 start-0 flex items-center px-3 text-sm"
+                    >
+                        {/* Even a day refused for being out of range reads "June 08, 2027". */}
+                        {shown === '' ? (
+                            <span className="text-placeholder">{placeholder}</span>
+                        ) : (
+                            <span className="text-foreground">{asReadable(shown)}</span>
+                        )}
+                    </span>
+                )}
+            </div>
+            {spelledOut && <p className="text-muted-foreground mt-1.5 text-xs">{asReadable(shown)}</p>}
+        </>
     );
 }

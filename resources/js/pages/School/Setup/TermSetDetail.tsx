@@ -1,4 +1,4 @@
-import { Button, Field, Input, MasterDetailPane, TermRibbon } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane } from '@/components/ui';
 import { TrashIcon } from '../icons';
 import { NameRows } from '../NameRows';
 import type { Row } from '../rows';
@@ -64,16 +64,7 @@ export function TermSetDetail({
                 </Field>
 
                 <div>
-                    <p className="text-foreground text-sm font-medium">Terms</p>
-                    <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they run. Dates come two steps from now.
-                    </p>
-                    <div className="mb-3">
-                        <TermRibbon
-                            label={`${row.name.trim() || 'This set'} as a year`}
-                            terms={row.terms.map((term) => term.name)}
-                        />
-                    </div>
+                    <p className="text-foreground mb-2 text-sm font-medium">Terms</p>
                     <NameRows
                         rows={row.terms}
                         onChange={(terms) => onChange({ ...row, terms })}
@@ -81,6 +72,7 @@ export function TermSetDetail({
                         placeholder="Q1"
                         addLabel="Add a term"
                         error={field('terms')}
+                        errorFor={(at) => field(`terms.${at}.name`)}
                     />
                 </div>
             </div>

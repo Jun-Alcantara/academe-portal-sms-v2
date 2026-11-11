@@ -19,7 +19,7 @@ export function GroupButton({
             type="button"
             onClick={onOpen}
             aria-current={open ? 'true' : undefined}
-            className="focus-visible:ring-ring grow rounded py-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-ring -my-1 -me-1.5 block w-[calc(100%+0.375rem)] rounded py-2 pe-1.5 text-start focus-visible:ring-2 focus-visible:outline-none"
         >
             <span className="text-foreground block truncate text-sm">
                 {group.label || 'New group'}

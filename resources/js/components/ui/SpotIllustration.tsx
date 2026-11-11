@@ -1,6 +1,7 @@
-type IllustrationSize = 'sm' | 'md' | 'lg';
+type IllustrationSize = 'xs' | 'sm' | 'md' | 'lg';
 
 const sizes: Record<IllustrationSize, string> = {
+    xs: 'size-10',
     sm: 'size-16',
     md: 'size-24',
     lg: 'h-48 w-full max-w-sm',
