@@ -31,11 +31,11 @@ export function PaymentMethodFields({
                     htmlFor={`${id}-name`}
                     required
                     error={errors.name}
+                    help="Such as GCash, Maya or BDO."
                 >
                     <Input
                         id={`${id}-name`}
                         value={method.name}
-                        placeholder="GCash, Maya, BDO, BPI"
                         hasError={Boolean(errors.name)}
                         onChange={(event) => set({ name: event.target.value })}
                     />
@@ -61,7 +61,6 @@ export function PaymentMethodFields({
                     <Input
                         id={`${id}-number`}
                         value={method.accountNumber}
-                        placeholder="09171234567"
                         hasError={Boolean(errors.account_number)}
                         onChange={(event) => set({ accountNumber: event.target.value })}
                     />
@@ -76,7 +75,6 @@ export function PaymentMethodFields({
                     <Input
                         id={`${id}-account-name`}
                         value={method.accountName}
-                        placeholder="Juan Dela Cruz"
                         hasError={Boolean(errors.account_name)}
                         onChange={(event) => set({ accountName: event.target.value })}
                     />

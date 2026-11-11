@@ -94,8 +94,8 @@ export function PaymentPlanDetail({
                     <p className="text-foreground text-sm font-medium">Payments</p>
                     <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
                         {year
-                            ? `In the order they are collected, each with its due date in ${year.name}.`
-                            : 'In the order they are collected. Due dates come once a school year is set up.'}
+                            ? `In the order they are collected, each with a name, such as Upon enrollment, and its due date in ${year.name}.`
+                            : 'In the order they are collected, each with a name, such as Upon enrollment. Due dates come once a school year is set up.'}
                     </p>
                     <PaymentRows
                         planKey={row.key}

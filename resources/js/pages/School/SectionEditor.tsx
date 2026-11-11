@@ -45,7 +45,7 @@ export function SectionEditor({
                         rows={sections[level.id] ?? []}
                         onChange={(rows) => onChange({ ...sections, [level.id]: rows })}
                         label={`Sections of ${level.name}`}
-                        placeholder="Rizal"
+                        placeholder="Section name"
                         addLabel="Add a section"
                         error={errors[`gradeLevel.${level.id}`]}
                     />

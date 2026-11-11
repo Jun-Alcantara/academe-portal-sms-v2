@@ -7,7 +7,7 @@ import type { GettingStartedStep, StepKey } from './types';
  * and part names come from the server.
  */
 export const STEP_WORDS: Record<StepKey, { action: string; done: string; badge: string }> = {
-    staff: { action: 'Invite staff', done: 'Staff invited', badge: 'Staff' },
+    staff: { action: 'Check roles', done: 'Staff invited', badge: 'Staff' },
     fees: { action: 'Set up fees', done: 'Fees set up', badge: 'Fees' },
     discounts: { action: 'Add discount types', done: 'Discount types set up', badge: 'Discount types' },
     payment: { action: 'Choose payment', done: 'Payment settings saved', badge: 'Payment settings' },

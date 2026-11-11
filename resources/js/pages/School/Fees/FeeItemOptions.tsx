@@ -39,7 +39,7 @@ export function FeeItemOptions({
                         <Input
                             id={`option-name-${itemKey}-${row.key}`}
                             value={row.name}
-                            placeholder="Small"
+                            placeholder="Option name"
                             aria-label="Option name"
                             hasError={Boolean(errorFor(index, 'name'))}
                             onChange={(event) =>

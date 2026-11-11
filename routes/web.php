@@ -574,6 +574,7 @@ Route::middleware(ResolveSchool::class)->name('school.')->group(function () {
              */
             Route::middleware('can:manage-roles')->prefix('roles')->name('roles')->group(function () {
                 Route::get('/', [RoleController::class, 'index']);
+                Route::post('checked', [RoleController::class, 'checked'])->name('.checked');
                 Route::get('new', [RoleController::class, 'create'])->name('.create');
                 Route::post('/', [RoleController::class, 'store'])->name('.store');
                 Route::get('{role}', [RoleController::class, 'edit'])->name('.edit');

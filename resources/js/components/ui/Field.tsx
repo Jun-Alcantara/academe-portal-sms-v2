@@ -79,14 +79,20 @@ export function Field({
  */
 export const singleLineClasses = (hasError = false) => `${controlClasses(hasError)} h-9`;
 
-/** Shared look for every box-shaped control: text, select, date, textarea. */
+/**
+ * Shared look for every box-shaped control: text, select, date, textarea.
+ *
+ * A white box with a visible grey edge, so an empty field reads as a place
+ * to type at a glance. A grey fill with no edge was taken for a plain bar:
+ * people looked straight past it, or read its hint text as a value.
+ */
 export const controlClasses = (hasError = false) =>
     [
-        'bg-surface text-foreground placeholder:text-placeholder block w-full rounded-lg px-3 py-2 text-sm',
-        'ring-1 ring-inset transition-colors',
+        'bg-layer text-foreground placeholder:text-placeholder block w-full rounded-lg px-3 py-2 text-sm',
+        'shadow-2xs ring-1 ring-inset transition-colors',
         'focus:outline-2 focus:outline-offset-0',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:bg-surface disabled:cursor-not-allowed disabled:opacity-60',
         hasError
             ? 'ring-destructive focus:outline-destructive'
-            : 'ring-surface-line focus:outline-primary',
+            : 'ring-line-3 hover:ring-line-4 focus:outline-primary',
     ].join(' ');

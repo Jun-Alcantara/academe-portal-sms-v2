@@ -52,7 +52,7 @@ export function SectionRow({
                     <div className="min-w-0 flex-1">
                         <Input
                             value={row.name}
-                            placeholder="Rizal"
+                            placeholder="Section name"
                             aria-label={`Section of ${levelName} name`}
                             hasError={Boolean(error)}
                             onChange={(event) => onChange({ ...row, name: event.target.value })}

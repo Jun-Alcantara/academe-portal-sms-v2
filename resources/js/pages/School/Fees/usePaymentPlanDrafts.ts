@@ -23,10 +23,21 @@ export function usePaymentPlanDrafts(
 ) {
     const saved = useMemo(() => toPaymentPlanRows(plans), [plans]);
 
-    const [drafts, setDrafts] = useState<Record<string, PaymentPlanRow>>({});
+    /*
+     * A school with no plans yet starts on one blank plan, open and ready to
+     * name, rather than an empty panel asking them to press Add first. It is
+     * not counted as a change until something is typed into it, so leaving
+     * the page without touching it asks nothing and saves nothing.
+     */
+    const [starter] = useState<PaymentPlanRow | null>(() => (saved.length === 0 ? newPaymentPlanRow() : null));
+    const [untouchedKey, setUntouchedKey] = useState<string | null>(starter?.key ?? null);
+
+    const [drafts, setDrafts] = useState<Record<string, PaymentPlanRow>>(() =>
+        starter === null ? {} : { [starter.key]: starter },
+    );
     // The first plan opens on arrival, so the screen never starts on an empty panel.
-    const [selectedKey, setSelectedKey] = useState<string | null>(() => saved[0]?.key ?? null);
-    const [focusKey, setFocusKey] = useState<string | null>(null);
+    const [selectedKey, setSelectedKey] = useState<string | null>(() => starter?.key ?? saved[0]?.key ?? null);
+    const [focusKey, setFocusKey] = useState<string | null>(starter?.key ?? null);
     const [processing, setProcessing] = useState(false);
 
     /*
@@ -44,7 +55,7 @@ export function usePaymentPlanDrafts(
         return [...edited, ...added];
     }, [saved, drafts]);
 
-    const dirty = Object.values(drafts);
+    const dirty = Object.values(drafts).filter((row) => row.key !== untouchedKey);
     const added = dirty.filter((row) => row.id === null).length;
 
     const errorsFor = (key: string): Record<string, string> => {
@@ -101,9 +112,7 @@ export function usePaymentPlanDrafts(
                     setErrors({});
                     setSentOrder([]);
                     setDrafts({});
-                    setSelectedKey((current) =>
-                        current !== null && drafts[current]?.id === null ? null : current,
-                    );
+                    setSelectedKey((current) => (current !== null && drafts[current]?.id === null ? null : current));
                 },
                 onFinish: () => setProcessing(false),
             },
@@ -121,7 +130,7 @@ export function usePaymentPlanDrafts(
         unsaved: dirty.length,
         errorsFor,
 
-        isDirty: (row: PaymentPlanRow) => drafts[row.key] !== undefined,
+        isDirty: (row: PaymentPlanRow) => drafts[row.key] !== undefined && row.key !== untouchedKey,
         hasError: (row: PaymentPlanRow) => keysWithErrors.has(row.key),
 
         select(key: string) {
@@ -131,6 +140,10 @@ export function usePaymentPlanDrafts(
 
         edit(row: PaymentPlanRow) {
             setDrafts({ ...drafts, [row.key]: row });
+
+            if (row.key === untouchedKey) {
+                setUntouchedKey(null);
+            }
         },
 
         add() {

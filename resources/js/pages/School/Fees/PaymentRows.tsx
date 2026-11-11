@@ -41,16 +41,18 @@ export function PaymentRows({
     const set = (row: PaymentRow) => onChange(replaceRow(rows, row));
     /* What was wrong with a typed due date, by row, said before the server's complaint. */
     const [typed, setTyped] = useState<Record<string, string>>({});
+    /* The payment just added with the button, whose name takes the cursor so typing lands in it. */
+    const [addedKey, setAddedKey] = useState<string | null>(null);
+
+    const addPayment = () => {
+        const row = newPaymentRow();
+        setAddedKey(row.key);
+        onChange([...rows, row]);
+    };
 
     return (
         <div>
-            <ReorderableList
-                items={rows}
-                itemKey={(row) => row.key}
-                onReorder={onChange}
-                label="Payments"
-                tone="flat"
-            >
+            <ReorderableList items={rows} itemKey={(row) => row.key} onReorder={onChange} label="Payments" tone="flat">
                 {(row, index) => {
                     const id = `payment-${planKey}-${row.key}`;
                     const said = typed[row.key] || errorFor(index);
@@ -61,8 +63,9 @@ export function PaymentRows({
                                 <div className="grid min-w-0 grow gap-1.5 sm:grid-cols-[minmax(0,1fr)_12rem]">
                                     <Input
                                         value={row.name}
-                                        placeholder="Upon enrollment"
+                                        placeholder="Payment name"
                                         aria-label="Payment name"
+                                        autoFocus={row.key === addedKey}
                                         hasError={Boolean(said)}
                                         onChange={(event) => set({ ...row, name: event.target.value })}
                                     />
@@ -112,12 +115,7 @@ export function PaymentRows({
             {error && <p className="text-destructive mt-2 text-xs">{error}</p>}
 
             <div className="mt-1.5">
-                <Button
-                    type="button"
-                    variant="ghost-primary"
-                    size="sm"
-                    onClick={() => onChange([...rows, newPaymentRow()])}
-                >
+                <Button type="button" variant="ghost-primary" size="sm" onClick={addPayment}>
                     <PlusIcon />
                     Add a payment
                 </Button>

@@ -3,6 +3,11 @@ import { Calendar, type FormatDateString, type Range } from 'vanilla-calendar-pr
 import { asReadable, problemWith, type IsoDate } from './dates';
 import { singleLineClasses } from './Field';
 
+/** A year still being typed: the box fills the missing digits with zeros, so it reads below 1000. */
+function yearUnfinished(day: string): boolean {
+    return day !== '' && Number(day.slice(0, 4)) < 1000;
+}
+
 /**
  * One date that can be typed or picked.
  *
@@ -118,7 +123,14 @@ export function DateEntry({
             onHide() {
                 const { draft } = latest.current;
 
-                if (!leaving.current && document.activeElement !== element && draft !== null) {
+                if (leaving.current || document.activeElement === element) {
+                    return;
+                }
+
+                // Left from inside the calendar, so the box never saw a blur of its own.
+                setFocused(false);
+
+                if (draft !== null) {
                     commit(draft);
                 }
             },
@@ -210,11 +222,21 @@ export function DateEntry({
                     onChange={(event) => {
                         setDraft(event.target.value);
 
-                        if (problemWith(event.target.value, min, max) === null) {
+                        /* Typing a year passes through 0002, 0020 and 0202, which the
+                           calendar cannot draw, so it waits for all four digits. */
+                        if (problemWith(event.target.value, min, max) === null && !yearUnfinished(event.target.value)) {
                             aimCalendar(event.target.value);
                         }
                     }}
                     onBlur={(event) => {
+                        /* Choosing a month or a year moves the cursor onto the calendar's
+                           own list. That is still working on this date, not leaving it. */
+                        const panel = calendar.current?.context.mainElement;
+
+                        if (panel && event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) {
+                            return;
+                        }
+
                         setFocused(false);
 
                         // Some of the day, month and year left blank: the box reports no date at all.

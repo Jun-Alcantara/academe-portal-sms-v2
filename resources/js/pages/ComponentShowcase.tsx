@@ -566,7 +566,7 @@ export default function ComponentShowcase() {
                                         htmlFor="f-lrn"
                                         help="Twelve digits, from the student's last school."
                                     >
-                                        <Input id="f-lrn" placeholder="000000000000" />
+                                        <Input id="f-lrn" />
                                     </Field>
 
                                     <Field
@@ -603,7 +603,7 @@ export default function ComponentShowcase() {
                                         layout="side"
                                         required
                                     >
-                                        <Input id="f-side-name" placeholder="San Jose Academy" />
+                                        <Input id="f-side-name" />
                                     </Field>
 
                                     <Field
@@ -784,7 +784,7 @@ export default function ComponentShowcase() {
                                 <SearchInput
                                     fullWidth
                                     aria-label="Search students"
-                                    placeholder="Juan dela Cruz or 2026-0001"
+                                    placeholder="Name or student number"
                                 />
                             </Specimen>
 
@@ -897,7 +897,6 @@ export default function ComponentShowcase() {
                                         <PercentInput
                                             id="showcase-percent-empty"
                                             valueBasisPoints={null}
-                                            placeholder="10"
                                             onChange={() => {}}
                                         />
                                     </Field>

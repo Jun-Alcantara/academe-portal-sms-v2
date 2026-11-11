@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ManagesStaff;
 use Tests\Concerns\SetsUpAdmission;
 use Tests\Concerns\SetsUpSchools;
@@ -265,10 +266,13 @@ class GettingStartedChecklistTest extends TestCase
         $this->assertSame([
             'key' => 'staff',
             'title' => 'Invite your staff',
-            'description' => 'Send each person an invite and give them their roles. Registrar, Cashier and Teacher are ready-made.',
-            'url' => $school->url('staff/invite'),
+            'description' => 'Check the roles first: Registrar, Cashier and Teacher are ready to use, and you can add your own. Then invite each person and give them their roles.',
+            'url' => $school->url('roles?from=getting-started'),
             'done' => false,
-            'parts' => [],
+            'parts' => [
+                ['label' => 'Roles checked', 'done' => false, 'url' => $school->url('roles?from=getting-started')],
+                ['label' => 'Staff invited', 'done' => false, 'url' => $school->url('staff/invite')],
+            ],
         ], $list['steps'][0]);
 
         $this->assertSame([
@@ -352,6 +356,64 @@ class GettingStartedChecklistTest extends TestCase
 
     // ------------------------------------------------------------- staff
 
+    public function test_roles_tick_once_the_admin_says_they_work_and_staff_is_done_only_with_both_parts(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+
+        $this->assertSame(['Roles checked' => false, 'Staff invited' => false], $this->parts($school, $admin, 'staff'));
+
+        $this->actingAs($admin)->post($school->url('roles/checked'))->assertRedirect($school->url('roles'));
+
+        $this->assertSame(['Roles checked' => true, 'Staff invited' => false], $this->parts($school, $admin, 'staff'));
+        $this->assertFalse($this->isDone($school, $admin, 'staff'));
+
+        $this->staffWith($school, 'Cashier');
+
+        $this->assertTrue($this->isDone($school, $admin, 'staff'));
+    }
+
+    public function test_from_getting_started_the_roles_page_keeps_its_button_and_leads_back_to_the_dashboard(): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $school->update(['roles_checked_at' => now()]);
+
+        $this->actingAs($admin)->get($school->url('roles'))
+            ->assertInertia(fn ($page) => $page->where('checked', true)->where('fromGettingStarted', false));
+
+        $this->actingAs($admin)->get($school->url('roles?from=getting-started'))
+            ->assertInertia(fn ($page) => $page
+                ->where('fromGettingStarted', true)
+                ->where('checkedUrl', $school->url('roles/checked?from=getting-started')));
+
+        $this->actingAs($admin)
+            ->post($school->url('roles/checked?from=getting-started'))
+            ->assertRedirect($school->url());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function roleChanges(): array
+    {
+        return ['creating one' => ['create'], 'changing one' => ['update'], 'removing one' => ['remove']];
+    }
+
+    #[DataProvider('roleChanges')]
+    public function test_creating_changing_or_removing_a_role_ticks_roles_too(string $how): void
+    {
+        [$school, $admin] = $this->admissionSchool();
+        $cashier = $this->role($school, 'Cashier');
+
+        $response = match ($how) {
+            'create' => $this->actingAs($admin)->post($school->url('roles'), ['name' => 'Librarian', 'permissions' => []]),
+            'update' => $this->actingAs($admin)->post($school->url("roles/{$cashier->id}"), ['name' => 'Cashier', 'permissions' => []]),
+            'remove' => $this->actingAs($admin)->post($school->url("roles/{$cashier->id}/remove")),
+        };
+        $response->assertSessionHasNoErrors();
+
+        $this->assertTrue($this->parts($school, $admin, 'staff')['Roles checked']);
+    }
+
     public function test_staff_ticks_once_someone_is_invited_and_unticks_when_they_are_deactivated(): void
     {
         [$school, $admin] = $this->admissionSchool();
@@ -365,24 +427,24 @@ class GettingStartedChecklistTest extends TestCase
         // Invited, not joined yet: inviting was the step.
         $ana = User::query()->where('email', 'ana@example.com')->sole();
         $this->assertTrue($ana->hasNotJoined());
-        $this->assertTrue($this->isDone($school, $admin, 'staff'));
+        $this->assertTrue($this->parts($school, $admin, 'staff')['Staff invited']);
 
         $this->actingAs($admin)->post($school->url("staff/{$ana->id}/deactivate"))->assertSessionHasNoErrors();
 
-        $this->assertFalse($this->isDone($school, $admin, 'staff'));
+        $this->assertFalse($this->parts($school, $admin, 'staff')['Staff invited']);
     }
 
     public function test_the_founding_admin_alone_does_not_tick_staff_but_a_second_admin_does(): void
     {
         [$school, $founder] = $this->admissionSchool();
 
-        $this->assertFalse($this->isDone($school, $founder, 'staff'));
+        $this->assertFalse($this->parts($school, $founder, 'staff')['Staff invited']);
 
         $second = $this->staffWith($school, School::ADMIN_ROLE);
 
         // Both admins see the same tick.
-        $this->assertTrue($this->isDone($school, $founder, 'staff'));
-        $this->assertTrue($this->isDone($school, $second, 'staff'));
+        $this->assertTrue($this->parts($school, $founder, 'staff')['Staff invited']);
+        $this->assertTrue($this->parts($school, $second, 'staff')['Staff invited']);
     }
 
     public function test_staff_leaves_out_the_founding_admin_and_not_whoever_is_looking(): void
@@ -394,7 +456,7 @@ class GettingStartedChecklistTest extends TestCase
         $this->assertTrue($founder->fresh()->isDeactivated());
 
         // The second admin is someone besides the founder, still active, so the step stays done for them.
-        $this->assertTrue($this->isDone($school, $second, 'staff'));
+        $this->assertTrue($this->parts($school, $second, 'staff')['Staff invited']);
     }
 
     // -------------------------------------------------------------- fees

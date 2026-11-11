@@ -97,7 +97,7 @@ export function FeeCategoriesModal({
                 rows={rows}
                 onChange={(next) => setRows(next.map(asCategory))}
                 label="Fee groups"
-                placeholder="Miscellaneous"
+                placeholder="Group name"
                 addLabel="Add a group"
                 error={errors.categories}
             />

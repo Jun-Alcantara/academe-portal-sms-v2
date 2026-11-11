@@ -9,8 +9,8 @@ const COPY: Record<StepKey, { title: string; description: string; parts: string[
     staff: {
         title: 'Invite your staff',
         description:
-            'Send each person an invite and give them their roles. Registrar, Cashier and Teacher are ready-made.',
-        parts: [],
+            'Check the roles first: Registrar, Cashier and Teacher are ready to use, and you can add your own. Then invite each person and give them their roles.',
+        parts: ['Roles checked', 'Staff invited'],
     },
     fees: {
         title: 'Set up your fees',
@@ -34,8 +34,7 @@ const COPY: Record<StepKey, { title: string; description: string; parts: string[
     },
     sections: {
         title: 'Add sections and pick advisers',
-        description:
-            'You skipped sections during setup. Add them for this school year and give each one an adviser.',
+        description: 'You skipped sections during setup. Add them for this school year and give each one an adviser.',
         parts: ['Sections added', 'Every section has an adviser'],
     },
 };
