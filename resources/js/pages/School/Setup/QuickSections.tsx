@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { Button, Input } from '@/components/ui';
-import { TrashIcon } from '../icons';
-import { newRow, removeRow, replaceRow, type Row } from '../rows';
+import { TagsInput } from '@/components/ui';
+import { newRow, type Row } from '../rows';
 import type { GradeLevel, SectionsByLevel } from '../SectionEditor';
 
-const MOST = 20;
-
 /**
- * The Sections step as one line per grade level: how many sections it has,
- * and their names side by side.
+ * The Sections step as one line per grade level, with one box that takes
+ * every section name as a chip: Rosal, Sampaguita.
  *
- * Thirteen grade levels as thirteen tall boxes is a long scroll for what is
- * mostly "three sections each". Typing a number fills in Section A, B, C,
- * which can then be renamed. The Sections screen after setup keeps the
- * fuller editor.
+ * A count box plus a box per name cost three moves a section (click, select
+ * all, type), which wore out the admin long before Grade 6. Typing the names
+ * in one go is one move per grade level, and the count follows from them.
+ * The Sections screen after setup keeps the fuller editor.
  */
 export function QuickSections({
     gradeLevels,
@@ -28,121 +25,85 @@ export function QuickSections({
 }) {
     return (
         <ul className="bg-card ring-card-line divide-card-divider divide-y overflow-hidden rounded-2xl shadow-xs ring-1">
-            {gradeLevels.map((level) => {
-                const rows = sections[level.id] ?? [];
-                const set = (next: Row[]) => onChange({ ...sections, [level.id]: next });
-                const error = errors[`gradeLevel.${level.id}`];
-
-                return (
-                    <li key={level.id} className="grid gap-3 px-5 py-3 sm:grid-cols-[8rem_7.5rem_1fr] sm:items-start">
-                        <p className="text-foreground text-sm font-semibold sm:pt-2">{level.name}</p>
-
-                        <CountInput
-                            count={rows.length}
-                            label={`How many sections in ${level.name}`}
-                            onCount={(count) => set(resize(rows, count))}
-                        />
-
-                        <div>
-                            <div className="flex flex-wrap gap-2">
-                                {rows.map((row) => (
-                                    <SectionName
-                                        key={row.key}
-                                        row={row}
-                                        level={level.name}
-                                        onRename={(name) => set(replaceRow(rows, { ...row, name }))}
-                                        onRemove={() => set(removeRow(rows, row.key))}
-                                    />
-                                ))}
-                            </div>
-                            {rows.length === 0 && (
-                                <p className="text-muted-foreground text-xs sm:pt-2.5">Type how many, or leave it for later.</p>
-                            )}
-                            {error && <p className="text-destructive mt-1 text-xs">{error}</p>}
-                        </div>
-                    </li>
-                );
-            })}
+            {gradeLevels.map((level) => (
+                <li key={level.id} className="grid gap-2 px-5 py-3 sm:grid-cols-[8rem_1fr] sm:items-start sm:gap-3">
+                    <p className="text-foreground text-sm font-semibold sm:pt-2">{level.name}</p>
+                    <NamesInput
+                        level={level.name}
+                        rows={sections[level.id] ?? []}
+                        onChange={(rows) => onChange({ ...sections, [level.id]: rows })}
+                        error={errors[`gradeLevel.${level.id}`]}
+                    />
+                </li>
+            ))}
         </ul>
     );
 }
 
 /**
- * The "How many?" box. It keeps what is typed, so clearing it to type a new
- * number does not wipe the sections on the way; only a number changes them.
+ * One grade level's names, as chips. The rows are matched against what the
+ * page opened with, so a saved section keeps its place.
  */
-function CountInput({ count, label, onCount }: { count: number; label: string; onCount: (count: number) => void }) {
-    const [typed, setTyped] = useState(count === 0 ? '' : String(count));
-    const shown = typed === '' || Number(typed) === count ? typed : String(count);
-
-    return (
-        <Input
-            type="number"
-            min={0}
-            max={MOST}
-            aria-label={label}
-            placeholder="How many?"
-            value={shown}
-            onChange={(event) => {
-                setTyped(event.target.value);
-
-                if (event.target.value !== '') {
-                    onCount(Number(event.target.value));
-                }
-            }}
-        />
-    );
-}
-
-function SectionName({
-    row,
+function NamesInput({
     level,
-    onRename,
-    onRemove,
+    rows,
+    onChange,
+    error,
 }: {
-    row: Row;
     level: string;
-    onRename: (name: string) => void;
-    onRemove: () => void;
+    rows: Row[];
+    onChange: (rows: Row[]) => void;
+    error?: string;
 }) {
+    const [opened] = useState(rows);
+    const count = rows.length;
+
     return (
-        <span className="flex w-40 items-center gap-0.5">
-            <Input
-                value={row.name}
-                aria-label={`${level} section name`}
-                onChange={(event) => onRename(event.target.value)}
+        <div>
+            <TagsInput
+                defaultValues={opened.map((row) => row.name)}
+                aria-label={`${level} section names`}
+                placeholder="Type a name, then Enter"
+                hasError={error !== undefined}
+                onChange={(names) => onChange(matchRows(opened, names))}
             />
-            <span className="shrink-0">
-                <Button
-                    type="button"
-                    variant="ghost-destructive"
-                    size="sm"
-                    iconOnly
-                    aria-label={`Remove ${row.name.trim() === '' ? 'this section' : row.name}`}
-                    onClick={onRemove}
-                >
-                    <TrashIcon />
-                </Button>
-            </span>
-        </span>
+            <p className="text-muted-foreground mt-1 text-xs">
+                {count === 0 ? 'Press Enter or a comma after each name, or leave it for later.' : `${count} ${count === 1 ? 'section' : 'sections'}`}
+            </p>
+            {error && <p className="text-destructive mt-1 text-xs">{error}</p>}
+        </div>
     );
 }
 
 /**
- * The list grown or shrunk to a count. New ones are named Section A, B, C,
- * skipping letters already taken; shrinking drops from the end.
+ * The typed names as rows, keeping the sections the page opened with where
+ * it can: a name still there keeps its section, and a name typed over one in
+ * the same place is a rename. Anything else is new, and goes last.
+ *
+ * Matching against what the page opened with, not the last keystroke, is
+ * what lets a half-typed rename find its way back to the saved section.
+ * Sections have no order of their own and list oldest first, so handing a
+ * new name to an old section further along would jump it up the list.
  */
-function resize(rows: Row[], wanted: number): Row[] {
-    const count = Number.isNaN(wanted) ? 0 : Math.min(Math.max(Math.floor(wanted), 0), MOST);
+function matchRows(opened: Row[], names: string[]): Row[] {
+    const sameName = (row: Row, name: string) => row.name.trim().toLowerCase() === name.toLowerCase();
+    const used = new Set<string>();
+    const take = (row: Row | undefined, name: string) => {
+        if (row === undefined || used.has(row.key)) {
+            return null;
+        }
 
-    if (count <= rows.length) {
-        return rows.slice(0, count);
-    }
+        used.add(row.key);
 
-    const taken = new Set(rows.map((row) => row.name.trim()));
-    const names = Array.from({ length: 26 }, (_, index) => `Section ${String.fromCharCode(65 + index)}`).filter(
-        (name) => !taken.has(name),
-    );
+        return { ...row, name };
+    };
 
-    return [...rows, ...names.slice(0, count - rows.length).map((name) => newRow(name))];
+    const kept = names.map((name) => take(opened.find((row) => sameName(row, name)), name));
+
+    return kept.map((row, index) => {
+        const inPlace = opened[index];
+        const renamed = inPlace && !names.some((name) => sameName(inPlace, name)) ? take(inPlace, names[index]) : null;
+
+        return row ?? renamed ?? newRow(names[index]);
+    });
 }

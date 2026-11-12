@@ -224,7 +224,7 @@ export function PriceGrid({
                                     {/* Ticked rows go first, so say so, or the
                                         row seems to vanish from under the click. */}
                                     {justMoved.isMoved(row.key) && justMoved.wentToTop && (
-                                        <span className="text-primary-700 dark:text-primary-300 mt-1 block text-xs font-medium">
+                                        <span className="text-accent-ink mt-1 block text-xs font-medium">
                                             Moved to the top
                                         </span>
                                     )}

@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessSection } from '@/components/showcase/AccessSection';
 import { AccordionSpecimen } from '@/components/showcase/AccordionSpecimen';
+import { ColoursSection } from '@/components/showcase/ColoursSection';
 import { GettingStartedSection } from '@/components/showcase/GettingStartedSection';
 import { SetupWizardSection } from '@/components/showcase/SetupWizardSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
@@ -58,6 +59,7 @@ import {
     Switch,
     Table,
     Tabs,
+    TagsInput,
     Textarea,
     ToastStack,
     Topbar,
@@ -73,6 +75,7 @@ import {
 } from '@/components/ui';
 
 const GROUPS = [
+    { id: 'colours', label: 'Colours' },
     { id: 'buttons', label: 'Buttons' },
     { id: 'form-fields', label: 'Form fields' },
     { id: 'tables', label: 'Tables and lists' },
@@ -433,6 +436,8 @@ export default function ComponentShowcase() {
                             saved, and no real student, guardian or payment record appears here.
                         </Alert>
 
+                        <ColoursSection />
+
                         <Section
                             id="buttons"
                             title="Buttons"
@@ -715,6 +720,27 @@ export default function ComponentShowcase() {
                                             hasError
                                         />
                                     </Field>
+                                </div>
+                            </Specimen>
+
+                            <Specimen
+                                name="TagsInput"
+                                note="Preline's tags select. Enter or a comma makes a chip, Backspace takes the last, pasting a comma list makes several"
+                            >
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <TagsInput
+                                        aria-label="Grade 1 section names"
+                                        defaultValues={['Rosal', 'Sampaguita']}
+                                        placeholder="Type a name, then Enter"
+                                        onChange={() => {}}
+                                    />
+                                    <TagsInput
+                                        aria-label="Grade 2 section names"
+                                        defaultValues={[]}
+                                        placeholder="Type a name, then Enter"
+                                        hasError
+                                        onChange={() => {}}
+                                    />
                                 </div>
                             </Specimen>
 

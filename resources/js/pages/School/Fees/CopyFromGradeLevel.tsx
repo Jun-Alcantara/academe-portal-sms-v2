@@ -45,7 +45,7 @@ export function CopyFromGradeLevel({
 
     return (
         <>
-            <Button type="button" variant="outline" size="sm" data-hs-overlay={`#${COPY_MODAL}`}>
+            <Button type="button" variant="secondary" size="sm" data-hs-overlay={`#${COPY_MODAL}`}>
                 <CopyIcon />
                 Copy from another level
             </Button>

@@ -141,7 +141,10 @@ export function HeadCell({
     return (
         <th
             scope="col"
-            className={`bg-primary text-primary-foreground px-4 py-2.5 text-xs font-semibold tracking-wide uppercase ${
+            /* A quiet grey, not the primary colour: Save and Add fees beside
+               the table are primary, and a header in the same colour pulls
+               the eye away from them. */
+            className={`bg-muted text-foreground border-card-line border-b px-4 py-2.5 text-xs font-semibold tracking-wide uppercase ${
                 sticky ? `${held}${heldSecond}` : 'text-end'
             }`}
         >
@@ -151,7 +154,7 @@ export function HeadCell({
                 goes it is paid in are two different questions and the
                 second one is the smaller. */}
             {payments !== undefined && payments > 1 && (
-                <span className="text-primary-foreground/70 block text-[0.6875rem] font-normal normal-case">
+                <span className="text-muted-foreground block text-[0.6875rem] font-normal normal-case">
                     {payments} payments
                 </span>
             )}
@@ -181,7 +184,7 @@ export function OptionCell({ className, children }: { className: string; childre
  * row of numbers belonging to nothing.
  */
 /** The background of a row lit up for a moment. Opaque, since these cells stick while the prices scroll under them. */
-export const LIT = 'bg-primary-50 dark:bg-primary-950';
+export const LIT = 'bg-accent-soft';
 
 export function NameCell({
     label,

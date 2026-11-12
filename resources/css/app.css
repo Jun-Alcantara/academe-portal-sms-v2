@@ -59,6 +59,22 @@
        Plainly lighter than anything typed, so an empty box never reads as
        a filled one. The scheme's own muted shades are too close to real text. */
     --color-placeholder: var(--placeholder);
+
+    /* The scheme's square palette: primary, then three more colours a
+       quarter turn apart on the colour wheel. Secondary (violet) comes from
+       Preline's own names, set below; accent (coral) and tertiary (green)
+       are ours.
+       Accent marks something fresh or just changed: bg-accent with
+       text-accent-foreground for a solid count, bg-accent-soft behind a
+       row that just moved, text-accent-ink for coral words. Never for a
+       problem: that is what red is for.
+       Tertiary is for charts and reports only. It sits close to success
+       green, so it never marks a status. */
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-ink: var(--accent-ink);
+    --color-tertiary: var(--tertiary);
 }
 
 /* Deep on a light page, light on a dark one, so it reads on both. */
@@ -70,6 +86,48 @@
 .dark {
     --special-label: var(--color-primary-300);
     --placeholder: var(--color-gray-500);
+}
+
+/* Accent and tertiary, a quarter and a half turn from Ocean's cyan (hue
+   222): coral at 42, green at 132. The solid coral is a little deeper than
+   the palette's own so white text on it stays readable. */
+:root {
+    --accent: oklch(57% 0.17 41.7);
+    --accent-foreground: oklch(100% 0 0);
+    --accent-soft: oklch(95.5% 0.03 50);
+    --accent-ink: oklch(50% 0.16 41.7);
+    --tertiary: oklch(64% 0.15 131.7);
+}
+
+.dark {
+    --accent: oklch(72% 0.15 45);
+    --accent-foreground: oklch(22% 0.04 40);
+    --accent-soft: oklch(29% 0.07 38);
+    --accent-ink: oklch(83% 0.1 50);
+    --tertiary: oklch(74% 0.15 131.7);
+}
+
+/* Secondary for Ocean: violet, the other quarter turn (hue 312). Preline's
+   default is near-black, which shouts as loud as primary. A pale violet
+   button steps back from primary and still belongs to the scheme.
+   Written more specifically than Preline's own :root and Ocean's .dark
+   blocks, so it wins over both. Other schemes keep their own secondary. */
+:root[data-theme='theme-ocean'] {
+    --secondary: oklch(95.5% 0.03 311.7);
+    --secondary-foreground: oklch(42% 0.12 311.7);
+    --secondary-hover: oklch(91.5% 0.05 311.7);
+    --secondary-focus: oklch(91.5% 0.05 311.7);
+    --secondary-active: oklch(91.5% 0.05 311.7);
+    --secondary-line: oklch(87% 0.06 311.7);
+}
+
+:root[data-theme='theme-ocean'].dark {
+    --secondary: oklch(30% 0.08 311.7);
+    --secondary-foreground: oklch(90% 0.05 311.7);
+    --secondary-hover: oklch(35% 0.1 311.7);
+    --secondary-focus: oklch(35% 0.1 311.7);
+    --secondary-active: oklch(35% 0.1 311.7);
+    --secondary-line: oklch(40% 0.1 311.7);
 }
 
 /* A thin, rounded scrollbar for a box that scrolls inside the page, in

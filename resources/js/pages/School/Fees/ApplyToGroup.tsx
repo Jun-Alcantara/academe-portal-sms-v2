@@ -53,7 +53,7 @@ export function ApplyToGroup({
         <>
             <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 {...(asks ? { 'data-hs-overlay': `#${APPLY_MODAL}` } : { onClick: apply })}
             >
