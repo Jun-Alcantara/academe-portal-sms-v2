@@ -64,8 +64,11 @@ export function ButtonGroup({ children }: { children: ReactNode }) {
          * light one a dark hairline, so the divider stays visible whatever
          * the variant and whichever theme is on. A fixed colour here vanished
          * against the button it sat on.
+         *
+         * Counted by button, not by child, so a button that brings its own
+         * modal along (a hidden box beside it) still gets its rounded ends.
          */
-        <div className="inline-flex rounded-lg shadow-sm [&>button:first-child]:rounded-s-lg [&>button:last-child]:rounded-e-lg [&>button:not(:first-child)]:border-s [&>button:not(:first-child)]:border-current/30 [&>button]:rounded-none">
+        <div className="inline-flex rounded-lg shadow-sm [&>button:first-of-type]:rounded-s-lg [&>button:last-of-type]:rounded-e-lg [&>button:not(:first-of-type)]:border-s [&>button:not(:first-of-type)]:border-current/30 [&>button]:rounded-none">
             {children}
         </div>
     );

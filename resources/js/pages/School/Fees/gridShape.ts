@@ -10,7 +10,16 @@ export function toGridRows(
     nameOf: (categoryId: number | null) => string,
     isUpfront: (rowKey: string) => boolean,
 ): PriceGridRow[] {
-    return rows.map((row) => ({
+    /*
+     * What is paid in full at enrollment goes first, since it is what a
+     * family pays on the day. Otherwise the order is kept. Every size of a
+     * fee item is ticked together, so its rows still arrive side by side.
+     */
+    const ordered = [...rows].sort(
+        (a, b) => Number(isUpfront(b.key)) - Number(isUpfront(a.key)),
+    );
+
+    return ordered.map((row) => ({
         key: row.key,
         label: row.name,
         option: row.optionName ?? undefined,

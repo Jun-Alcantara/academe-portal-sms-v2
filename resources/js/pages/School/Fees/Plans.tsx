@@ -7,6 +7,7 @@ import { FeesActions } from './FeesActions';
 import { FeesSaveBar } from './FeesSaveBar';
 import { PaymentPlanDetail, type PlanYear } from './PaymentPlanDetail';
 import { PaymentPlanList } from './PaymentPlanList';
+import { ReadyMadePlanButtons } from './ReadyMadePlanButtons';
 import { SchoolYearPicker, type SchoolYearOption } from './SchoolYearPicker';
 import type { PaymentPlanProp } from './types';
 import { usePaymentPlanDrafts } from './usePaymentPlanDrafts';
@@ -98,7 +99,7 @@ export default function Plans({
 
             <FeesActions
                 left={
-                    <Button type="button" variant="ghost-primary" onClick={editor.add}>
+                    <Button type="button" variant="ghost-primary" onClick={() => editor.add()}>
                         <PlusIcon />
                         Add a payment plan
                     </Button>
@@ -123,6 +124,17 @@ export default function Plans({
                             isDirty={editor.isDirty}
                             hasError={editor.hasError}
                             onSelect={editor.select}
+                            after={
+                                schoolYear?.startsOn &&
+                                schoolYear.endsOn && (
+                                    <ReadyMadePlanButtons
+                                        rows={editor.rows}
+                                        startsOn={schoolYear.startsOn}
+                                        endsOn={schoolYear.endsOn}
+                                        onAdd={editor.add}
+                                    />
+                                )
+                            }
                         />
                     }
                     detail={

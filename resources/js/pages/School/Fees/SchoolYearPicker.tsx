@@ -7,6 +7,8 @@ export interface SchoolYearOption {
     name: string;
     /** Sent where due dates are picked, so their calendar opens in the right year. */
     startsOn?: string;
+    /** Sent where ready-made plans are dated, so their last payment stays inside the year. */
+    endsOn?: string;
 }
 
 /**

@@ -29,14 +29,18 @@ export function usePaymentPlanDrafts(
      * not counted as a change until something is typed into it, so leaving
      * the page without touching it asks nothing and saves nothing.
      */
-    const [starter] = useState<PaymentPlanRow | null>(() => (saved.length === 0 ? newPaymentPlanRow() : null));
+    const [starter] = useState<PaymentPlanRow | null>(() =>
+        saved.length === 0 ? newPaymentPlanRow() : null,
+    );
     const [untouchedKey, setUntouchedKey] = useState<string | null>(starter?.key ?? null);
 
     const [drafts, setDrafts] = useState<Record<string, PaymentPlanRow>>(() =>
         starter === null ? {} : { [starter.key]: starter },
     );
     // The first plan opens on arrival, so the screen never starts on an empty panel.
-    const [selectedKey, setSelectedKey] = useState<string | null>(() => starter?.key ?? saved[0]?.key ?? null);
+    const [selectedKey, setSelectedKey] = useState<string | null>(
+        () => starter?.key ?? saved[0]?.key ?? null,
+    );
     const [focusKey, setFocusKey] = useState<string | null>(starter?.key ?? null);
     const [processing, setProcessing] = useState(false);
 
@@ -112,7 +116,9 @@ export function usePaymentPlanDrafts(
                     setErrors({});
                     setSentOrder([]);
                     setDrafts({});
-                    setSelectedKey((current) => (current !== null && drafts[current]?.id === null ? null : current));
+                    setSelectedKey((current) =>
+                        current !== null && drafts[current]?.id === null ? null : current,
+                    );
                 },
                 onFinish: () => setProcessing(false),
             },
@@ -146,12 +152,13 @@ export function usePaymentPlanDrafts(
             }
         },
 
-        add() {
-            const row = newPaymentPlanRow();
+        /** A blank plan, or a ready-made one such as Monthly, which needs no name typed. */
+        add(ready?: PaymentPlanRow) {
+            const row = ready ?? newPaymentPlanRow();
 
             setDrafts({ ...drafts, [row.key]: row });
             setSelectedKey(row.key);
-            setFocusKey(row.key);
+            setFocusKey(ready ? null : row.key);
         },
 
         save,

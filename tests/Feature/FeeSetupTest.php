@@ -462,6 +462,51 @@ class FeeSetupTest extends TestCase
 
     // ---------------------------------------------------------------- plans
 
+    public function test_a_school_with_no_plans_finds_cash_already_made(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $year = $this->within($school, fn () => $school->schoolYears()->firstOrFail());
+
+        $this->actingAs($admin)->get($school->url('fees/plans'))
+            ->assertInertia(fn ($page) => $page
+                ->component('School/Fees/Plans')
+                ->count('plans', 1)
+                ->where('plans.0.name', 'Cash')
+                ->count('plans.0.payments', 1)
+                ->where('plans.0.payments.0.name', 'Upon enrollment')
+                ->where('plans.0.payments.0.dueOn', $year->starts_on->toDateString())
+                // The ready-made Monthly and Quarterly plans are dated from both ends of the year.
+                ->where('schoolYear.startsOn', $year->starts_on->toDateString())
+                ->where('schoolYear.endsOn', $year->ends_on->toDateString())
+                ->etc());
+    }
+
+    public function test_cash_is_not_made_again_once_removed(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->actingAs($admin)->get($school->url('fees/plans'));
+        $cash = $this->within($school, fn () => $school->paymentPlans()->firstOrFail());
+
+        $this->actingAs($admin)->post($school->url("fees/plans/{$cash->id}/remove"));
+
+        $this->actingAs($admin)->get($school->url('fees/plans'))
+            ->assertInertia(fn ($page) => $page->count('plans', 0)->etc());
+    }
+
+    public function test_a_school_with_plans_of_its_own_is_not_given_cash(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->actingAs($admin)->post($school->url('fees/plans'), $this->plansPayload([
+            ['name' => 'Monthly', 'payments' => [['name' => 'June']]],
+        ]));
+
+        $this->actingAs($admin)->get($school->url('fees/plans'))
+            ->assertInertia(fn ($page) => $page
+                ->count('plans', 1)
+                ->where('plans.0.name', 'Monthly')
+                ->etc());
+    }
+
     public function test_a_payment_plan_keeps_its_payments_in_order(): void
     {
         [$school, $admin] = $this->openSchool();

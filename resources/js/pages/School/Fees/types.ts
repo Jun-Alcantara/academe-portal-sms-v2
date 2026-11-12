@@ -214,6 +214,8 @@ export function toPaymentPlansPayload(rows: PaymentPlanRow[]) {
 export interface GradeLevelProp {
     id: number;
     name: string;
+    /** The group it is taught in, such as Elementary. */
+    group: string | null;
     /** No longer taught. Its list in this year is shown, but not editable. */
     archived: boolean;
 }

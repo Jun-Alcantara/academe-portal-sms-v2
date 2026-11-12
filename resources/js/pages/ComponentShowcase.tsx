@@ -440,11 +440,12 @@ export default function ComponentShowcase() {
                         >
                             <Specimen
                                 name="Button"
-                                note="variant: primary | secondary | destructive | ghost | ghost-primary | ghost-destructive"
+                                note="variant: primary | secondary | outline | destructive | ghost | ghost-primary | ghost-destructive"
                             >
                                 <Row>
                                     <Button>Save changes</Button>
                                     <Button variant="secondary">Cancel</Button>
+                                    <Button variant="outline">Copy from another level</Button>
                                     <Button variant="destructive">Delete applicant</Button>
                                     <Button variant="ghost">Skip</Button>
                                 </Row>
@@ -517,6 +518,23 @@ export default function ComponentShowcase() {
                                     <Button variant="secondary">Grid</Button>
                                     <Button variant="secondary">Calendar</Button>
                                 </ButtonGroup>
+                            </Specimen>
+
+                            <Specimen
+                                name="ButtonGroup"
+                                note="outline, small: quieter actions beside a primary one"
+                            >
+                                <Row>
+                                    <ButtonGroup>
+                                        <Button variant="outline" size="sm">
+                                            Apply these fees to all Elementary
+                                        </Button>
+                                        <Button variant="outline" size="sm">
+                                            Copy from another level
+                                        </Button>
+                                    </ButtonGroup>
+                                    <Button size="sm">Add fees</Button>
+                                </Row>
                             </Specimen>
 
                             <Specimen

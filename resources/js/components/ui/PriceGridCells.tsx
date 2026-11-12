@@ -78,8 +78,10 @@ export function Cell({
  * charged, or a charge that is taken at enrollment rather than spread.
  */
 function PerPayment({ centavos }: { centavos: number | null }) {
+    /* Kept as an empty line when there is nothing to say, so a box with no
+       "each" under it sits level with the boxes beside it that have one. */
     if (centavos === null) {
-        return null;
+        return <span className="mt-0.5 block h-4" aria-hidden="true" />;
     }
 
     return (
@@ -164,9 +166,10 @@ export function HeadCell({
  * mistaken for the "Not charged" in a price box, which means something
  * else entirely.
  */
-export function OptionCell({ children }: { children?: ReactNode }) {
+/** `className` carries the row's line and background, which change with the row. */
+export function OptionCell({ className, children }: { className: string; children?: ReactNode }) {
     return (
-        <td className="border-table-line bg-card sticky start-44 z-10 w-28 border-b px-4 py-2 align-middle">
+        <td className={`${className} sticky start-44 z-10 w-28 px-4 py-2 align-middle`}>
             <span className="text-foreground block truncate text-sm">{children}</span>
         </td>
     );
@@ -177,10 +180,14 @@ export function OptionCell({ children }: { children?: ReactNode }) {
  * prices scroll past it. Without that, a wide table scrolled halfway is a
  * row of numbers belonging to nothing.
  */
+/** The background of a row lit up for a moment. Opaque, since these cells stick while the prices scroll under them. */
+export const LIT = 'bg-primary-50 dark:bg-primary-950';
+
 export function NameCell({
     label,
     note,
     strong,
+    lit,
     rowSpan,
     colSpan,
     children,
@@ -188,6 +195,8 @@ export function NameCell({
     label: string;
     note?: string;
     strong?: boolean;
+    /** Lit up for a moment, as when a tick has just moved it. */
+    lit?: boolean;
     /** How many rows this name covers, as with one thing in several sizes. */
     rowSpan?: number;
     colSpan?: number;
@@ -199,8 +208,8 @@ export function NameCell({
             scope="row"
             rowSpan={rowSpan}
             colSpan={colSpan}
-            className={`border-table-line sticky start-0 z-10 w-44 border-b px-4 py-2 text-start align-middle ${
-                strong ? 'bg-muted' : 'bg-card'
+            className={`border-card-line sticky start-0 z-10 w-44 border-b-2 px-4 py-2 text-start align-middle transition-colors duration-700 ${
+                strong ? 'bg-muted' : lit ? LIT : 'bg-card'
             }`}
         >
             <span

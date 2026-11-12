@@ -178,6 +178,7 @@ class ScheduleOfFeesController extends Controller
             ->map(fn (GradeLevel $level) => [
                 'id' => $level->id,
                 'name' => $level->name,
+                'group' => $level->levelCategory?->name,
                 'archived' => ! $level->isInUse(),
             ])
             ->values();

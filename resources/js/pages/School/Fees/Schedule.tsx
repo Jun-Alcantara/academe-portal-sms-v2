@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
+import { ApplyToGroup } from './ApplyToGroup';
 import { CopyFromGradeLevel } from './CopyFromGradeLevel';
 import { CopyPreviousYear } from './CopyPreviousYear';
 import { FeesActions } from './FeesActions';
@@ -103,9 +104,7 @@ export default function Schedule({
             </div>
 
             <FeesActions
-                left={
-                    schoolYear && <SchoolYearPicker current={schoolYear} years={schoolYears} />
-                }
+                left={schoolYear && <SchoolYearPicker current={schoolYear} years={schoolYears} />}
             >
                 <FeesSaveBar
                     added={editor.unsaved}
@@ -138,8 +137,8 @@ export default function Schedule({
                                 title={`Copy the prices from ${copyFrom.name}?`}
                             >
                                 Every grade level&rsquo;s list and every price lands exactly as it
-                                was last year. Nothing is raised for you. It replaces
-                                whatever is here now, and each one is still worth checking.
+                                was last year. Nothing is raised for you. It replaces whatever is
+                                here now, and each one is still worth checking.
                             </CopyPreviousYear>
                         </div>
                     )}
@@ -178,22 +177,50 @@ export default function Schedule({
                                     onMarkUpfront={(rowKeys, paidUpfront) =>
                                         editor.markUpfront(selected.id, rowKeys, paidUpfront)
                                     }
-                                    onAdd={(row) => editor.add(selected.id, row)}
+                                    onAdd={(items) => editor.add(selected.id, items)}
                                     onRemove={(rowKey) => editor.remove(selected.id, rowKey)}
+                                    applyAction={
+                                        selected.group !== null && (
+                                            <ApplyToGroup
+                                                level={selected}
+                                                groupName={selected.group}
+                                                targets={gradeLevels
+                                                    .filter(
+                                                        (level) =>
+                                                            level.id !== selected.id &&
+                                                            ! level.archived &&
+                                                            level.group === selected.group,
+                                                    )
+                                                    .map((level) => ({
+                                                        ...level,
+                                                        hasFees: editor.rowsFor(level.id).length > 0,
+                                                    }))}
+                                                onApply={(targetIds) =>
+                                                    editor.copyFrom(selected.id, targetIds)
+                                                }
+                                            />
+                                        )
+                                    }
                                     copyAction={
                                         <CopyFromGradeLevel
                                             level={selected}
                                             sources={gradeLevels
                                                 .filter(
                                                     (level) =>
-                                                        level.id !== selected.id &&
-                                                        ! level.archived,
+                                                        level.id !== selected.id && ! level.archived,
                                                 )
                                                 .map((level) => ({
                                                     ...level,
-                                                    rowCount: editor.rowsFor(level.id).length,
+                                                    // One name per fee item, even when it is priced per size.
+                                                    feeNames: [
+                                                        ...new Set(
+                                                            editor
+                                                                .rowsFor(level.id)
+                                                                .map((row) => row.name),
+                                                        ),
+                                                    ],
                                                 }))
-                                                .filter((level) => level.rowCount > 0)}
+                                                .filter((level) => level.feeNames.length > 0)}
                                             rowCount={editor.rowsFor(selected.id).length}
                                             onCopy={(sourceId) =>
                                                 editor.copyFrom(sourceId, selected.id)

@@ -1,54 +1,138 @@
 import { useState } from 'react';
-import { SearchableSelect } from '@/components/ui';
+import { Button, Checkbox, Modal, SearchInput } from '@/components/ui';
+import { PlusIcon } from '../icons';
+import { AddedFeeItem } from './AddedFeeItem';
 import { describeAddableItem, type AddableItem } from './types';
 
+/** The box listing every fee item, to tick the ones a grade level pays for. */
+const ADD_MODAL = 'schedule-add-fees';
+
 /**
- * The box that puts another fee item on a grade level's list.
- *
- * Cleared the moment something is picked, so it reads "Add what this
- * level pays for" again rather than holding the last answer, which looks
- * like a filter, not an action.
+ * "Add fees": every fee item in one box, with a search on top. Tick what
+ * this grade level pays for and press Add; the box closes and the rows
+ * appear in the table. Whatever is already on the list shows too, with
+ * Remove beside it, so the box is the whole answer to "what does this
+ * level pay for". Nothing is written until Save.
  */
 export function AddToGradeLevel({
+    levelName,
     addable,
-    hasRows,
+    added,
     nameOf,
     onAdd,
+    onRemove,
 }: {
+    levelName: string;
     /** What the grade level could still be given, as whole fee items. */
     addable: AddableItem[];
-    /** Whether the level already pays for something, for the empty message. */
-    hasRows: boolean;
+    /** What it pays for already, as whole fee items. */
+    added: AddableItem[];
     nameOf: (categoryId: number | null) => string;
-    onAdd: (item: AddableItem) => void;
+    onAdd: (items: AddableItem[]) => void;
+    onRemove: (item: AddableItem) => void;
 }) {
-    const [picked, setPicked] = useState('');
+    const [search, setSearch] = useState('');
+    const [ticked, setTicked] = useState<Set<number>>(new Set());
+
+    /* Every word typed has to appear in the name, in any order. */
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = (item: AddableItem) =>
+        words.every((word) => item.name.toLowerCase().includes(word));
+    const shown = [
+        ...addable.map((item) => ({ item, isAdded: false })),
+        ...added.map((item) => ({ item, isAdded: true })),
+    ]
+        .filter(({ item }) => matches(item))
+        .sort((a, b) => a.item.name.localeCompare(b.item.name, undefined, { numeric: true }));
+
+    const chosen = addable.filter((item) => ticked.has(item.feeItemId));
+
+    const toggle = (id: number) => {
+        const next = new Set(ticked);
+        next[next.has(id) ? 'delete' : 'add'](id);
+        setTicked(next);
+    };
 
     return (
-        <span className="block w-52">
-            <SearchableSelect
-                value={picked}
-                options={addable.map((item) => ({
-                    value: String(item.feeItemId),
-                    label: item.name,
-                    hint: describeAddableItem(item, nameOf),
-                }))}
-                placeholder="Add what this level pays for"
-                searchPlaceholder="Search fee items…"
-                emptyMessage={
-                    addable.length === 0 && hasRows
-                        ? 'Everything you charge for is already on this list.'
-                        : 'Nothing to add. Write down your fee items first.'
-                }
-                onChange={(key) => {
-                    const item = addable.find((candidate) => String(candidate.feeItemId) === key);
+        <>
+            <Button type="button" size="sm" data-hs-overlay={`#${ADD_MODAL}`}>
+                <PlusIcon />
+                Add fees
+            </Button>
 
-                    if (item) {
-                        onAdd(item);
-                        setPicked('');
-                    }
-                }}
-            />
-        </span>
+            <Modal
+                id={ADD_MODAL}
+                title={`Add fees to ${levelName}`}
+                description="Tick everything this level pays for. Nothing is saved until you press Save."
+                footer={
+                    <>
+                        <Button variant="secondary" data-hs-overlay={`#${ADD_MODAL}`}>
+                            Cancel
+                        </Button>
+                        <Button
+                            disabled={chosen.length === 0}
+                            data-hs-overlay={`#${ADD_MODAL}`}
+                            onClick={() => {
+                                onAdd(chosen);
+                                setTicked(new Set());
+                                setSearch('');
+                            }}
+                        >
+                            {chosen.length === 0 ? 'Add' : `Add ${chosen.length}`}
+                        </Button>
+                    </>
+                }
+            >
+                {addable.length + added.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">
+                        Nothing to add. Write down your fee items first.
+                    </p>
+                ) : (
+                    <>
+                        <SearchInput
+                            fullWidth
+                            aria-label="Search fee items"
+                            placeholder="Search fee items"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+
+                        <ul
+                            className="divide-card-divider scrollbar-slim mt-3 max-h-80 divide-y overflow-y-auto"
+                            aria-label="Fee items"
+                        >
+                            {shown.map(({ item, isAdded }) => (
+                                <li
+                                    key={item.feeItemId}
+                                    className="flex min-h-12 items-center justify-between gap-3 py-2"
+                                >
+                                    {isAdded ? (
+                                        <AddedFeeItem
+                                            item={item}
+                                            hint={describeAddableItem(item, nameOf)}
+                                            onRemove={() => onRemove(item)}
+                                        />
+                                    ) : (
+                                        <Checkbox
+                                            id={`${ADD_MODAL}-${item.feeItemId}`}
+                                            checked={ticked.has(item.feeItemId)}
+                                            onChange={() => toggle(item.feeItemId)}
+                                            label={item.name}
+                                            help={describeAddableItem(item, nameOf)}
+                                        />
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+
+                        {shown.length === 0 && (
+                            <p className="text-muted-foreground mt-3 text-sm">
+                                No fee item matches that.
+                            </p>
+                        )}
+                    </>
+                )}
+            </Modal>
+        </>
     );
 }

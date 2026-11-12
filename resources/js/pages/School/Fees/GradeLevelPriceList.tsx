@@ -38,30 +38,79 @@ export function GradeLevelPriceList({
                     priced.
                 </p>
             ) : (
-                /* Only the list scrolls. A school teaching Kinder through
-                   Grade 12 is a long list, and the buttons above the card
-                   have to stay reachable at any length. */
-                <ul
-                    className="scrollbar-slim -me-2 max-h-[min(60vh,34rem)] space-y-0.5 overflow-y-auto pe-2"
-                    aria-label="Grade levels"
-                >
-                    {levels.map((level) => (
-                        <li key={level.id}>
-                            <LevelSummary
-                                name={level.name}
-                                paysFor={paysForCount(level.id)}
-                                priced={isPriced(level.id)}
-                                dirty={isDirty(level.id)}
-                                selected={level.id === selectedId}
-                                archived={level.archived}
-                                onSelect={() => onSelect(level.id)}
-                            />
-                        </li>
+                /* The same look as the groups on Fee items: a heading in the
+                   label blue with how many sit under it, the levels hanging
+                   off a line beneath, and a rule between groups.
+                   Shown in full, with no scroll of its own: the price table
+                   beside it is usually the taller of the two, and a list
+                   cut short beside empty space hides levels for nothing. */
+                <div className="divide-card-divider divide-y">
+                    {inGroups(levels).map((group) => (
+                        <div key={group.key} className="py-3 first:pt-0 last:pb-0">
+                            {group.name && (
+                                <p className="flex items-center justify-between gap-2 px-2">
+                                    <span className="text-special-label truncate text-[0.8125rem] font-semibold">
+                                        {group.name}
+                                    </span>
+                                    <span className="bg-special-label/15 text-special-label shrink-0 rounded-full px-2 text-xs font-medium tabular-nums">
+                                        {group.levels.length}
+                                    </span>
+                                </p>
+                            )}
+                            <ul
+                                className={
+                                    group.name
+                                        ? 'border-special-label/30 ms-2 mt-1.5 space-y-0.5 border-s-2 ps-2'
+                                        : 'space-y-0.5'
+                                }
+                                aria-label={group.name ?? 'Grade levels'}
+                            >
+                                {group.levels.map((level) => (
+                                    <li key={level.id}>
+                                        <LevelSummary
+                                            name={level.name}
+                                            paysFor={paysForCount(level.id)}
+                                            priced={isPriced(level.id)}
+                                            dirty={isDirty(level.id)}
+                                            selected={level.id === selectedId}
+                                            archived={level.archived}
+                                            onSelect={() => onSelect(level.id)}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     ))}
-                </ul>
+                </div>
             )}
         </MasterDetailPane>
     );
+}
+
+/**
+ * The levels cut into their groups, such as Kindergarten and Elementary.
+ * They arrive in teaching order, so each group is a run of neighbours.
+ */
+function inGroups(
+    levels: GradeLevelProp[],
+): { key: string; name: string | null; levels: GradeLevelProp[] }[] {
+    const groups: { key: string; name: string | null; levels: GradeLevelProp[] }[] = [];
+
+    for (const level of levels) {
+        const last = groups.at(-1);
+
+        if (last && last.name === level.group) {
+            last.levels.push(level);
+        } else {
+            groups.push({
+                key: `${groups.length}-${level.group}`,
+                name: level.group,
+                levels: [level],
+            });
+        }
+    }
+
+    return groups;
 }
 
 /**
