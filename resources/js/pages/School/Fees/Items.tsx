@@ -92,15 +92,7 @@ export default function Items({
                         </Button>
                     </>
                 }
-            >
-                <FeesSaveBar
-                    added={editor.added}
-                    updated={editor.updated}
-                    processing={editor.processing}
-                    onSave={editor.save}
-                    onDiscard={editor.discardAll}
-                />
-            </FeesActions>
+            />
 
             <div>
                 <MasterDetail
@@ -144,6 +136,14 @@ export default function Items({
             </div>
 
             <FeeCategoriesModal categories={groups} saveUrl={categoriesUrl} />
+
+            <FeesSaveBar
+                added={editor.added}
+                updated={editor.updated}
+                processing={editor.processing}
+                onSave={editor.save}
+                onDiscard={editor.discardAll}
+            />
         </SchoolShell>
     );
 }

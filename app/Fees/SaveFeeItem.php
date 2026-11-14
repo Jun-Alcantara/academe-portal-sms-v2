@@ -7,8 +7,8 @@ use App\Models\School;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Writes one fee item: its name, its group, whether it is paid up front,
- * and its priced options.
+ * Writes one fee item: its name, its group, its base price, and its
+ * priced options.
  *
  * One item. SaveFeeItems wraps this for the whole batch a Save sends.
  *
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 class SaveFeeItem
 {
     /**
-     * @param  array{name: string, fee_category_id: int|null, options: list<array{id: int|null, name: string, price_centavos: int}>}  $input
+     * @param  array{name: string, fee_category_id: int|null, base_price_centavos?: int|null, options: list<array{id: int|null, name: string, price_centavos: int}>}  $input
      */
     public function save(School $school, ?FeeItem $item, array $input): FeeItem
     {
@@ -30,6 +30,7 @@ class SaveFeeItem
             $fields = [
                 'fee_category_id' => $this->categoryOf($school, $input['fee_category_id']),
                 'name' => $input['name'],
+                'base_price_centavos' => $input['base_price_centavos'] ?? null,
             ];
 
             $item = $item === null

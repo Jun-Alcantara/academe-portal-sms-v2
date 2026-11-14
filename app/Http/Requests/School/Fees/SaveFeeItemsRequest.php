@@ -30,6 +30,12 @@ class SaveFeeItemsRequest extends FormRequest
             'items.*.name' => ['required', 'string', 'max:255'],
             // Null is ordinary: grouping a fee item is optional.
             'items.*.fee_category_id' => ['present', 'nullable', 'integer'],
+            /*
+             * Required for an item with no options, which is checked in
+             * after(). One with options may leave it blank: each option
+             * carries a price of its own.
+             */
+            'items.*.base_price_centavos' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'items.*.options' => ['present', 'array'],
             'items.*.options.*.id' => ['present', 'nullable', 'integer'],
             'items.*.options.*.name' => ['required', 'string', 'max:255'],
@@ -43,6 +49,11 @@ class SaveFeeItemsRequest extends FormRequest
     }
 
     /**
+     * Two checks the rules above cannot say on their own.
+     *
+     * An item with no options needs a base price, since nothing else
+     * says what it costs.
+     *
      * Two fee items at one school cannot share a name.
      *
      * Checked against two things: the other items in this same save, and
@@ -64,6 +75,10 @@ class SaveFeeItemsRequest extends FormRequest
             $seen = [];
 
             foreach ($items as $index => $item) {
+                if (is_array($item) && empty($item['options']) && ($item['base_price_centavos'] ?? null) === null) {
+                    $validator->errors()->add("items.{$index}.base_price_centavos", 'Give it a base price.');
+                }
+
                 $name = mb_strtolower(trim((string) ($item['name'] ?? '')));
 
                 if ($name === '') {
@@ -98,6 +113,8 @@ class SaveFeeItemsRequest extends FormRequest
     {
         return [
             'items.*.name.required' => 'Give every fee item a name.',
+            'items.*.base_price_centavos.min' => 'A price cannot be less than nothing.',
+            'items.*.base_price_centavos.max' => 'That price looks wrong. Check where the decimal point is.',
             'items.*.options.*.name.required' => 'Give every option a name.',
             'items.*.options.*.price_centavos.required' => 'Give every option a price.',
             'items.*.options.*.price_centavos.min' => 'A price cannot be less than nothing.',

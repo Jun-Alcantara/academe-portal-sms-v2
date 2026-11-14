@@ -8,10 +8,12 @@ import { SetupWizardSection } from '@/components/showcase/SetupWizardSection';
 import { Row, Section, Specimen } from '@/components/showcase/Section';
 import { ThemeControls } from '@/components/showcase/ThemeControls';
 import { TimelineSpecimen } from '@/components/showcase/TimelineSpecimen';
+import { UnsavedChangesBarSpecimen } from '@/components/showcase/UnsavedChangesBarSpecimen';
 import {
     Alert,
     AmountList,
     AppShell,
+    WarningStrip,
     Badge,
     Breadcrumb,
     Button,
@@ -559,6 +561,8 @@ export default function ComponentShowcase() {
                                 </div>
                             </Specimen>
 
+                            <UnsavedChangesBarSpecimen />
+
                             <Specimen
                                 name="Button"
                                 note="holding far more text than it should. The label wraps, the layout holds"
@@ -772,6 +776,12 @@ export default function ComponentShowcase() {
                                         />
                                         <Checkbox id="c-sibling" label="Has a sibling enrolled" />
                                         <Checkbox id="c-locked" label="Unavailable" disabled />
+                                        <Checkbox
+                                            id="c-centred"
+                                            label="align center"
+                                            help="The box sits midway down both lines."
+                                            align="center"
+                                        />
                                     </div>
 
                                     <div className="space-y-2.5">
@@ -1401,7 +1411,7 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="PriceGrid"
-                                note="partly filled, and Uniform comes in sizes: one row per size, the name merged down the column. Each heading says how many payments the plan splits into, and each price what one of those works out at. Books is taken at enrollment rather than spread, so it has no per-payment figure and stays out of the one under the total. Books is also not charged on cash at all, so that box is blank. Totals are added up on every render, never stored."
+                                note="partly filled, and Uniform comes in sizes: one row per size, the name merged down the column. Each heading says how many payments the plan splits into, and the total says what one of those works out at. Books is taken at enrollment rather than spread, so it stays out of that per-payment figure. Books is also not charged on cash at all, so that box is blank. Totals are added up on every render, never stored."
                             >
                                 <PriceGrid
                                     rows={PRICE_ROWS}
@@ -1416,12 +1426,18 @@ export default function ComponentShowcase() {
 
                             <Specimen
                                 name="PriceGrid"
-                                note="onSplitChange: a Paid on enrollment tick under each name, set per grade level. Tick Tuition and it drops out of the per-payment figures; every size of Uniform is ticked together."
+                                note="onSplitChange: a Paid on enrollment tick under each name, set per grade level. Tick Tuition and it drops out of the per-payment figures; every size of Uniform is ticked together. Tuition is locked: a fee set for the whole education level, so its prices read as text, its tick cannot change and it has no remove button."
                             >
                                 <PriceGrid
                                     rows={PRICE_ROWS.map((row) => ({
                                         ...row,
-                                        note: row.key === 'books' ? 'Miscellaneous' : row.note,
+                                        note:
+                                            row.key === 'books'
+                                                ? 'Miscellaneous'
+                                                : row.key === 'tuition'
+                                                  ? 'Set for all Elementary'
+                                                  : row.note,
+                                        locked: row.key === 'tuition',
                                         splitAcrossPayments: ! upfrontRows.includes(row.key),
                                     }))}
                                     columns={PRICE_COLUMNS}
@@ -1793,7 +1809,10 @@ export default function ComponentShowcase() {
                             title="Messages"
                             description="How the system tells someone what happened, or what is about to."
                         >
-                            <Specimen name="Alert" note="tone: success | warning | error | info">
+                            <Specimen
+                                name="Alert"
+                                note="tone: success | warning | error | info. The last has an icon and onDismiss, as the tip on Collect payment"
+                            >
                                 <div className="space-y-3">
                                     <Alert tone="success" title="Payment recorded">
                                         OR 004512 for ₱5,000.00.
@@ -1805,6 +1824,9 @@ export default function ComponentShowcase() {
                                         One payment, one OR number.
                                     </Alert>
                                     <Alert tone="info" title="Admission closes on 30 April" />
+                                    <Alert tone="success" title="Tip" icon={<span className="text-3xl leading-none" aria-hidden="true">💡</span>} onDismiss={() => {}}>
+                                        Tick a term to pay all of it.
+                                    </Alert>
                                 </div>
                             </Specimen>
 
@@ -1822,7 +1844,7 @@ export default function ComponentShowcase() {
                                 </Row>
                             </Specimen>
 
-                            <Specimen name="Badge" note="tone inverse: on a bar filled with the scheme's colour, such as an Accordion line">
+                            <Specimen name="Badge" note="tone inverse: on a bar filled with the scheme's colour">
                                 <div className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm">
                                     2nd Payment <Badge tone="inverse">Partially paid</Badge>
                                 </div>
@@ -1991,11 +2013,26 @@ export default function ComponentShowcase() {
                             </Specimen>
 
                             <Specimen
+                                name="WarningStrip"
+                                note="one thin line above the top bar, for something true of every page while it lasts, with at most one action. AppShell takes it as notice, as in the frame below"
+                            >
+                                <WarningStrip action={{ label: 'Back to admin', onClick: () => {} }}>
+                                    You are signed in as <strong>Maricel Santos</strong>. Anything you
+                                    save shows under their name.
+                                </WarningStrip>
+                            </Specimen>
+
+                            <Specimen
                                 name="AppShell"
-                                note="use the button at the top left to narrow the menu to a rail. The choice is remembered"
+                                note="use the button at the top left to narrow the menu to a rail. The choice is remembered. Here with a WarningStrip as its notice"
                             >
                                 <div className="ring-border h-[28rem] overflow-hidden rounded-xl ring-1">
                                     <AppShell
+                                        notice={
+                                            <WarningStrip action={{ label: 'Back to admin', onClick: () => {} }}>
+                                                You are signed in as <strong>Maricel Santos</strong>.
+                                            </WarningStrip>
+                                        }
                                         groups={DEMO_MENU}
                                         current={demoPage}
                                         onSelect={setDemoPage}

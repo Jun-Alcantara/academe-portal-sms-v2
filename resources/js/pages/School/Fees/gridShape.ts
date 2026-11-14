@@ -9,6 +9,11 @@ export function toGridRows(
     rows: AddableRow[],
     nameOf: (categoryId: number | null) => string,
     isUpfront: (rowKey: string) => boolean,
+    /**
+     * For a row set on the whole education level, what to say under its
+     * name instead of its group. Such a row is locked.
+     */
+    setElsewhere: (rowKey: string) => string | null = () => null,
 ): PriceGridRow[] {
     /*
      * What is paid in full at enrollment goes first, since it is what a
@@ -26,7 +31,8 @@ export function toGridRows(
         /* Rows of one fee item merge their name cell, so a Uniform in
            three sizes reads as one uniform rather than three. */
         groupKey: String(row.feeItemId),
-        note: describeScheduleRow(row, nameOf),
+        note: setElsewhere(row.key) ?? describeScheduleRow(row, nameOf),
+        locked: setElsewhere(row.key) !== null,
         /* Paid in full at enrollment, so it is part of the total and no
            part of a monthly payment. Set per grade level; see the note
            on FeeScheduleItem. */

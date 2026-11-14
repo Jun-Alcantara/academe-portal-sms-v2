@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Checkbox } from './Choice';
-import { centavosToPesos, formatPeso, MoneyInput } from './MoneyInput';
-import { perPayment } from './priceTable';
+import { centavosToPesos, MoneyInput } from './MoneyInput';
 
 /*
  * The insides of a PriceGrid: one price, one name, one heading, and the
@@ -24,22 +23,14 @@ export function Cell({
     centavos,
     placeholder,
     readOnly,
-    payments,
-    split = true,
     onChange,
 }: {
     label: string;
     centavos: number | null;
     placeholder?: string;
     readOnly: boolean;
-    /** How many payments this column splits into. */
-    payments: number;
-    /** Whether this row is spread across them at all. */
-    split?: boolean;
     onChange: (centavos: number | null) => void;
 }) {
-    const each = split ? perPayment(centavos, payments) : null;
-
     if (readOnly) {
         return (
             <span className="block px-2 text-end">
@@ -50,7 +41,6 @@ export function Cell({
                         centavosToPesos(centavos)
                     )}
                 </span>
-                <PerPayment centavos={each} />
             </span>
         );
     }
@@ -66,27 +56,6 @@ export function Cell({
                 // this here at all, so it clears rather than becoming zero.
                 onBlank={() => onChange(null)}
             />
-            <PerPayment centavos={each} />
-        </span>
-    );
-}
-
-/**
- * What one payment of this price works out at, under the price itself.
- *
- * Nothing at all where there is nothing to say: paid in full, not
- * charged, or a charge that is taken at enrollment rather than spread.
- */
-function PerPayment({ centavos }: { centavos: number | null }) {
-    /* Kept as an empty line when there is nothing to say, so a box with no
-       "each" under it sits level with the boxes beside it that have one. */
-    if (centavos === null) {
-        return <span className="mt-0.5 block h-4" aria-hidden="true" />;
-    }
-
-    return (
-        <span className="text-muted-foreground mt-0.5 block text-end text-xs tabular-nums">
-            {formatPeso(centavos)} each
         </span>
     );
 }
@@ -234,10 +203,13 @@ export function NameCell({
 export function UpfrontTick({
     label,
     checked,
+    disabled,
     onChange,
 }: {
     label: string;
     checked: boolean;
+    /** Shown but not changeable, on a row set somewhere else. */
+    disabled?: boolean;
     onChange: (checked: boolean) => void;
 }) {
     const id = useId();
@@ -250,6 +222,7 @@ export function UpfrontTick({
                 label="Paid on enrollment"
                 aria-label={`${label} is paid in full on enrollment`}
                 checked={checked}
+                disabled={disabled}
                 onChange={(event) => onChange(event.target.checked)}
             />
         </span>

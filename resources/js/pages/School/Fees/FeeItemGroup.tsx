@@ -124,6 +124,8 @@ function summarise(row: FeeItemRow): string {
                 ? `${count}, ${formatPeso(low)}`
                 : `${count}, ${formatPeso(low)}–${formatPeso(high)}`,
         );
+    } else if (row.basePriceCentavos !== null) {
+        parts.push(formatPeso(row.basePriceCentavos));
     }
 
     return parts.length === 0 ? 'No options' : parts.join(' · ');

@@ -80,6 +80,17 @@ class SchoolYear extends Model
     }
 
     /**
+     * What each education level charges all of its grade levels this
+     * year. Only the schedule of fees screen reads these; see LevelFees.
+     *
+     * @return HasMany<LevelFeeSchedule, $this>
+     */
+    public function levelFeeSchedules(): HasMany
+    {
+        return $this->hasMany(LevelFeeSchedule::class);
+    }
+
+    /**
      * @return HasMany<Application, $this>
      */
     public function applications(): HasMany

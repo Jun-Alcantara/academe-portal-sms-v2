@@ -4,6 +4,8 @@ namespace App\Fees;
 
 use App\Models\FeeSchedule;
 use App\Models\FeeScheduleItem;
+use App\Models\LevelFeeSchedule;
+use App\Models\LevelFeeScheduleItem;
 use App\Models\School;
 use App\Models\SchoolYear;
 use Illuminate\Support\Collection;
@@ -27,10 +29,19 @@ use Illuminate\Support\Facades\DB;
  *
  * All of it or none of it: one refused price must not leave half a grade
  * level written.
+ *
+ * EDUCATION LEVEL ROWS come first. Each one is written to the education
+ * level's own list and then into every grade level under it (see
+ * LevelFees). A grade level row for something its education level
+ * already charges is passed over: that row is changed on the education
+ * level, never on one grade.
  */
 class SaveScheduleOfFees
 {
-    public function __construct(private readonly ScheduleRows $rows) {}
+    public function __construct(
+        private readonly ScheduleRows $rows,
+        private readonly LevelFees $levelFees,
+    ) {}
 
     /**
      * @param  list<array{
@@ -41,17 +52,31 @@ class SaveScheduleOfFees
      *     paid_upon_enrollment?: bool|null,
      *     prices: array<int|string, int|null>,
      * }>  $rows
+     * @param  list<array{
+     *     level_category_id: int,
+     *     fee_item_id: int,
+     *     fee_item_option_id: int|null,
+     *     remove: bool,
+     *     paid_upon_enrollment?: bool|null,
+     *     prices: array<int|string, int|null>,
+     * }>  $levelRows  the same, for education level lists
      * @return array{added: int, removed: int, priced: int, cleared: int, marked: int} what the school can be told it did
      */
-    public function save(School $school, SchoolYear $schoolYear, array $rows): array
+    public function save(School $school, SchoolYear $schoolYear, array $rows, array $levelRows = []): array
     {
         $allowed = $this->rows->allowedKeys($school);
-        $levels = $school->gradeLevels()->inUse()->pluck('id')->flip();
+
+        // Grade level id to the education level it sits under.
+        $levels = $school->gradeLevels()->inUse()->pluck('level_category_id', 'grade_levels.id');
         $plans = $school->paymentPlans()->inUse()->pluck('id')->flip();
 
-        return DB::transaction(function () use ($school, $schoolYear, $rows, $allowed, $levels, $plans) {
+        return DB::transaction(function () use ($school, $schoolYear, $rows, $levelRows, $allowed, $levels, $plans) {
             $counts = ['added' => 0, 'removed' => 0, 'priced' => 0, 'cleared' => 0, 'marked' => 0];
+
+            $this->saveLevelRows($school, $schoolYear, $levelRows, $allowed, $levels, $plans, $counts);
+
             $schedules = [];
+            $shared = [];
 
             foreach ($rows as $row) {
                 $key = $this->rows->key($row['fee_item_id'], $row['fee_item_option_id']);
@@ -63,6 +88,13 @@ class SaveScheduleOfFees
                  * those, so this is about a request sent by hand.
                  */
                 if (! isset($allowed[$key]) || ! $levels->has($row['grade_level_id'])) {
+                    continue;
+                }
+
+                $categoryId = $levels->get($row['grade_level_id']);
+                $shared[$categoryId] ??= $this->levelFees->keysFor($schoolYear, $categoryId);
+
+                if (isset($shared[$categoryId][$key])) {
                     continue;
                 }
 
@@ -88,6 +120,62 @@ class SaveScheduleOfFees
     }
 
     /**
+     * Education level rows: written to the education level's list, then
+     * into every grade level under it.
+     *
+     * @param  list<array<string, mixed>>  $levelRows
+     * @param  array<string, true>  $allowed
+     * @param  Collection<int, int>  $levels
+     * @param  Collection<int, int>  $plans
+     * @param  array<string, int>  $counts
+     */
+    private function saveLevelRows(
+        School $school,
+        SchoolYear $schoolYear,
+        array $levelRows,
+        array $allowed,
+        Collection $levels,
+        Collection $plans,
+        array &$counts,
+    ): void {
+        // Only education levels with a grade level in use have a list to keep.
+        $categories = $levels->values()->flip();
+        $schedules = [];
+
+        foreach ($levelRows as $row) {
+            $key = $this->rows->key($row['fee_item_id'], $row['fee_item_option_id']);
+            $categoryId = $row['level_category_id'];
+
+            if (! isset($allowed[$key]) || ! $categories->has($categoryId)) {
+                continue;
+            }
+
+            $schedule = $schedules[$categoryId] ??= $schoolYear->levelFeeSchedules()->firstOrCreate(
+                ['level_category_id' => $categoryId],
+                ['school_id' => $school->id],
+            );
+
+            if ($row['remove']) {
+                $counts['removed'] += $this->remove($schedule, $row);
+                $item = null;
+            } else {
+                $item = $this->join($school, $schedule, $row, $counts);
+                $counts['marked'] += $this->markUpfront($item, $row['paid_upon_enrollment'] ?? null);
+                $this->writePrices($school, $item, $row['prices'], $plans, $counts);
+            }
+
+            $this->levelFees->applyRow(
+                $school,
+                $schoolYear,
+                $categoryId,
+                $row['fee_item_id'],
+                $row['fee_item_option_id'],
+                $item,
+            );
+        }
+    }
+
+    /**
      * The grade level's price list, made the first time it is used.
      *
      * Nothing creates these up front. A school year starts with no price
@@ -108,7 +196,7 @@ class SaveScheduleOfFees
      * @param  array<string, mixed>  $row
      * @param  array<string, int>  $counts
      */
-    private function join(School $school, FeeSchedule $schedule, array $row, array &$counts): FeeScheduleItem
+    private function join(School $school, FeeSchedule|LevelFeeSchedule $schedule, array $row, array &$counts): FeeScheduleItem|LevelFeeScheduleItem
     {
         $where = [
             'fee_item_id' => $row['fee_item_id'],
@@ -135,7 +223,7 @@ class SaveScheduleOfFees
      *
      * @return int 1 if the mark changed, 0 otherwise
      */
-    private function markUpfront(FeeScheduleItem $item, ?bool $paidUponEnrollment): int
+    private function markUpfront(FeeScheduleItem|LevelFeeScheduleItem $item, ?bool $paidUponEnrollment): int
     {
         if ($paidUponEnrollment === null || $item->paid_upon_enrollment === $paidUponEnrollment) {
             return 0;
@@ -152,7 +240,7 @@ class SaveScheduleOfFees
      * @param  array<string, mixed>  $row
      * @return int 1 if something was there to remove, 0 otherwise
      */
-    private function remove(FeeSchedule $schedule, array $row): int
+    private function remove(FeeSchedule|LevelFeeSchedule $schedule, array $row): int
     {
         $item = $schedule->items()->where([
             'fee_item_id' => $row['fee_item_id'],
@@ -181,7 +269,7 @@ class SaveScheduleOfFees
      */
     private function writePrices(
         School $school,
-        FeeScheduleItem $item,
+        FeeScheduleItem|LevelFeeScheduleItem $item,
         array $prices,
         Collection $plans,
         array &$counts,

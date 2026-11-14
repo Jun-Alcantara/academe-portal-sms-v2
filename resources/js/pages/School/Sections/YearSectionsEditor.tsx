@@ -1,4 +1,4 @@
-import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { Alert, MasterDetail, MasterDetailEmpty, UnsavedChangesBar } from '@/components/ui';
 import { CopyOfferNote } from './CopyOfferNote';
 import { GradeLevelList } from './GradeLevelList';
 import { GradeLevelSections } from './GradeLevelSections';
@@ -88,22 +88,14 @@ export function YearSectionsEditor({
                 }
             />
 
-            <div className="mt-6 flex items-center gap-2">
-                <Button type="submit" disabled={editor.processing || !editor.changed}>
-                    {editor.processing ? 'Saving…' : `Save sections for ${yearName}`}
-                </Button>
-
-                {editor.changed && (
-                    <Button
-                        type="button"
-                        variant="ghost-destructive"
-                        disabled={editor.processing}
-                        onClick={editor.discard}
-                    >
-                        Discard
-                    </Button>
-                )}
-            </div>
+            {editor.changed && (
+                <UnsavedChangesBar
+                    saveLabel={`Save sections for ${yearName}`}
+                    processing={editor.processing}
+                    onSave={editor.save}
+                    onDiscard={editor.discard}
+                />
+            )}
         </form>
     );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
     GradeLadder,
+    GradeLevelPicker,
     IdCardPreview,
     Input,
     PictureChoice,
@@ -120,6 +121,13 @@ export function SetupWizardSection() {
                 </div>
             </Specimen>
 
+            <Specimen
+                name="GradeLevelPicker"
+                note="grade levels to pick one from, grouped by education level with the ladder's shades; a tile can carry a note (here Grade 1 already has fees of its own). Click one to see what was picked"
+            >
+                <GradeLevelPickerSpecimen />
+            </Specimen>
+
             <Specimen name="TermPlanner" note="the year as a planning sheet, weekdays only: drag a term's start or end (pull apart for a break, push to move the next term), or focus it and use the arrow keys; no dates yet">
                 <TermPlannerSpecimen />
             </Specimen>
@@ -132,5 +140,28 @@ export function SetupWizardSection() {
             </Specimen>
 
         </Section>
+    );
+}
+
+/** The picker with something to show for a click. */
+function GradeLevelPickerSpecimen() {
+    const [picked, setPicked] = useState<string | null>(null);
+    let id = 0;
+    const groups = K12.map((group) => ({
+        key: group.name,
+        name: group.name,
+        levels: group.levels.map((name) => ({
+            id: ++id,
+            name,
+            note: name === 'Grade 1' ? 'Has its own fees' : undefined,
+        })),
+    }));
+    const names = new Map(groups.flatMap((group) => group.levels.map((level) => [level.id, level.name])));
+
+    return (
+        <div className="max-w-lg space-y-3">
+            <GradeLevelPicker groups={groups} onPick={(levelId) => setPicked(names.get(levelId) ?? null)} />
+            <p className="text-muted-foreground text-xs">Picked: {picked ?? 'nothing yet'}</p>
+        </div>
     );
 }

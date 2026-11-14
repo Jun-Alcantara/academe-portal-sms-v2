@@ -22,7 +22,7 @@ class SaveFeeItems
     public function __construct(private readonly SaveFeeItem $saver) {}
 
     /**
-     * @param  list<array{id: int|null, name: string, fee_category_id: int|null, options: list<array{id: int|null, name: string, price_centavos: int}>}>  $items
+     * @param  list<array{id: int|null, name: string, fee_category_id: int|null, base_price_centavos?: int|null, options: list<array{id: int|null, name: string, price_centavos: int}>}>  $items
      * @return array{added: int, updated: int} what the school can be told it did
      */
     public function save(School $school, array $items): array

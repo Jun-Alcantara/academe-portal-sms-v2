@@ -18,7 +18,15 @@ type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'ty
     /** Smaller text under the label. */
     help?: ReactNode;
     size?: ChoiceSize;
+    /**
+     * Where the box sits beside a label with help under it: level with the
+     * first line (the default), or centred on both lines, as on a row in
+     * a list.
+     */
+    align?: ChoiceAlign;
 };
+
+type ChoiceAlign = 'top' | 'center';
 
 /*
  * These stay native controls, so the browser draws the box, the tick and the
@@ -40,6 +48,12 @@ const boxes: Record<ChoiceSize, string> = {
 const rows: Record<ChoiceSize, string> = {
     md: 'gap-x-2.5',
     sm: 'gap-x-2',
+};
+
+/* Centred, the box drops the nudge that lines it up with a first line. */
+const aligns: Record<ChoiceAlign, string> = {
+    top: '',
+    center: 'items-center [&>input]:mt-0',
 };
 
 const labels: Record<ChoiceSize, string> = {
@@ -66,11 +80,12 @@ function Choice({
     help,
     id,
     size = 'md',
+    align = 'top',
     type,
     ...rest
 }: ChoiceProps & { type: 'checkbox' | 'radio' }) {
     return (
-        <div className={`flex ${rows[size]}`}>
+        <div className={`flex ${rows[size]} ${aligns[align]}`}>
             <input id={id} type={type} className={`${boxClasses} ${boxes[size]}`} {...rest} />
             <label htmlFor={id} className={`cursor-pointer ${labels[size]}`}>
                 <span className="text-foreground block">{label}</span>
@@ -81,7 +96,7 @@ function Choice({
 }
 
 /** An on/off switch, for a setting that takes effect immediately. */
-export function Switch({ label, help, id, ...rest }: Omit<ChoiceProps, 'size'>) {
+export function Switch({ label, help, id, ...rest }: Omit<ChoiceProps, 'size' | 'align'>) {
     return (
         <div className="flex gap-x-3">
             <input

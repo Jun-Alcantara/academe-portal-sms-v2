@@ -6,6 +6,8 @@ interface AlertProps {
     tone: Tone;
     title: string;
     children?: ReactNode;
+    /** A small picture before the words, such as a light bulb on a tip. */
+    icon?: ReactNode;
     /** Shows a dismiss button. The caller decides what dismissing does. */
     onDismiss?: () => void;
 }
@@ -24,12 +26,15 @@ const tones: Record<Tone, string> = {
     info: 'bg-muted text-foreground ring-border',
 };
 
-export function Alert({ tone, title, children, onDismiss }: AlertProps) {
+export function Alert({ tone, title, children, icon, onDismiss }: AlertProps) {
     return (
         <div
             className={`flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm ring-1 ring-inset ${tones[tone]}`}
             role={tone === 'error' ? 'alert' : 'status'}
         >
+            {/* Centred down the whole box, beside the title and the words alike. */}
+            {icon && <span className="shrink-0 self-center">{icon}</span>}
+
             <div className="grow">
                 <p className="font-medium">{title}</p>
                 {children && <div className="mt-0.5 opacity-90">{children}</div>}

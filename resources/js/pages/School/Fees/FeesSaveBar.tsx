@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui';
+import { UnsavedChangesBar } from '@/components/ui';
 import { describeChanges } from './types';
 
 /**
@@ -9,8 +9,8 @@ import { describeChanges } from './types';
  * is off the screen at the time. A button that said only "Save" would be
  * writing things out of sight without ever having mentioned them.
  *
- * Both buttons stay out of the way until there is something to save.
- * Nothing changed means nothing to press.
+ * Drawn as the bar that slides up at the bottom of the screen, so it can
+ * sit anywhere in the page. Nothing changed means no bar at all.
  */
 export function FeesSaveBar({
     added,
@@ -39,14 +39,11 @@ export function FeesSaveBar({
     }
 
     return (
-        <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost-destructive" onClick={onDiscard} disabled={processing}>
-                Discard
-            </Button>
-
-            <Button onClick={onSave} disabled={processing}>
-                {processing ? 'Saving…' : (label ?? describeChanges(added, updated))}
-            </Button>
-        </div>
+        <UnsavedChangesBar
+            saveLabel={label ?? describeChanges(added, updated)}
+            processing={processing}
+            onSave={onSave}
+            onDiscard={onDiscard}
+        />
     );
 }

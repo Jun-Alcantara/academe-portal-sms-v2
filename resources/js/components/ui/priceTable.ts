@@ -27,6 +27,12 @@ export interface PriceGridRow {
      * placeholder, and worth nothing until somebody types it.
      */
     placeholder?: string;
+    /**
+     * Set somewhere else and only shown here, such as a fee every grade
+     * level in Elementary pays. Its prices read as text, it has no remove
+     * button, and its paid-on-enrollment tick cannot be changed.
+     */
+    locked?: boolean;
 }
 
 /** One payment of a plan, and when it falls due. */
@@ -96,23 +102,6 @@ export function columnTotal(
     }
 
     return total;
-}
-
-/**
- * What one payment of an amount works out at, or null where there is
- * nothing to work out: paid in full, or not charged at all.
- *
- * Rounded to the nearest centavo, so the payments will not always add
- * back up to the amount exactly. This is a figure to read, not one
- * anybody is charged: a student's actual installments are worked out at
- * enrollment, where the odd centavo has to land somewhere on purpose.
- */
-export function perPayment(centavos: number | null, payments: number): number | null {
-    if (centavos === null || payments <= 1) {
-        return null;
-    }
-
-    return Math.round(centavos / payments);
 }
 
 /**

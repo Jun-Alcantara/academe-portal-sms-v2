@@ -13,10 +13,13 @@ export interface DraftInfo {
 export function DraftBanner({
     draft,
     processing,
+    onPublish,
     onDiscard,
 }: {
     draft: DraftInfo;
     processing: boolean;
+    /** Puts the draft on the form parents see, with any edits still on screen. */
+    onPublish: () => void;
     onDiscard: () => void;
 }) {
     const when = new Date(draft.savedAt).toLocaleString(undefined, {
@@ -29,9 +32,12 @@ export function DraftBanner({
             <p>
                 Saved {when}
                 {draft.savedBy ? ` by ${draft.savedBy}` : ''}. Parents still see the form as it was
-                until you press Save.
+                until you make it live.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
+                <Button type="button" size="sm" loading={processing} onClick={onPublish}>
+                    Make it live
+                </Button>
                 <a
                     href={draft.previewUrl}
                     target="_blank"

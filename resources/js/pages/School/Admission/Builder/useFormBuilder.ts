@@ -50,6 +50,12 @@ export function useFormBuilder(
             setGroups(groups.map((group) => (group.key === next.key ? next : group))),
         save: () => send(urls.save, { version: drawnFrom, groups }),
         saveDraft: () => send(urls.draft, { version: drawnFrom, groups }),
+        /** Throws away the draft kept on the server. */
         discard: () => send(urls.discard, {}),
+        /** Throws away the edits on screen, back to the form as loaded. */
+        revert: () => {
+            setGroups(saved);
+            setErrors({});
+        },
     };
 }

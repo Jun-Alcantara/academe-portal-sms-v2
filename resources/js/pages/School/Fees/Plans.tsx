@@ -104,15 +104,7 @@ export default function Plans({
                         Add a payment plan
                     </Button>
                 }
-            >
-                <FeesSaveBar
-                    added={editor.added}
-                    updated={editor.updated}
-                    processing={editor.processing}
-                    onSave={editor.save}
-                    onDiscard={editor.discardAll}
-                />
-            </FeesActions>
+            />
 
             <div>
                 <MasterDetail
@@ -161,6 +153,14 @@ export default function Plans({
                     }
                 />
             </div>
+
+            <FeesSaveBar
+                added={editor.added}
+                updated={editor.updated}
+                processing={editor.processing}
+                onSave={editor.save}
+                onDiscard={editor.discardAll}
+            />
         </SchoolShell>
     );
 }

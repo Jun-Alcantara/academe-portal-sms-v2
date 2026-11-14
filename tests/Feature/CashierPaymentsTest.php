@@ -207,6 +207,13 @@ class CashierPaymentsTest extends TestCase
             $this->assertStringContainsString($expected, $email);
         }
 
+        // The plain-text copy is built separately from the HTML one, and is
+        // what failed when it was left out of this check.
+        (new PaymentRecorded($payment))
+            ->assertSeeInText('Invoice no.')
+            ->assertSeeInText('1001')
+            ->assertSeeInText('Cash');
+
         $years = $this->actingAs($this->registrar)->get($this->school->url("students/{$this->juan->id}"))->inertiaProps('years');
         $this->assertSame('Partially paid', $years[0]['paymentStatus']);
     }

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect } from 'react';
+import { nudgeUnsavedChangesBar } from '@/components/ui';
 
 /**
  * Stops a screen with unsaved work on it from being left by accident.
@@ -28,6 +29,12 @@ export function useUnsavedChangesGuard(unsaved: number, what: string): void {
         const stopWatching = router.on('before', (event) => {
             if (event.detail.visit.method !== 'get') {
                 return;
+            }
+
+            // Where the save bar is showing, it shakes and the visit stops:
+            // Discard or Save is the way on. A screen without one still asks.
+            if (nudgeUnsavedChangesBar()) {
+                return false;
             }
 
             return window.confirm(

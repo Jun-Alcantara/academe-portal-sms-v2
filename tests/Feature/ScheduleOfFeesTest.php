@@ -48,12 +48,14 @@ class ScheduleOfFeesTest extends TestCase
      *
      * @param  list<array{name: string, price_centavos: int}>  $options
      */
-    private function addItem(School $school, User $admin, string $name, array $options = []): FeeItem
+    private function addItem(School $school, User $admin, string $name, array $options = [], ?int $basePriceCentavos = null): FeeItem
     {
         $this->actingAs($admin)->post($school->url('fees/items'), ['items' => [[
             'id' => null,
             'name' => $name,
             'fee_category_id' => null,
+            // Required when there are no options, so one is always given then.
+            'base_price_centavos' => $basePriceCentavos ?? ($options === [] ? 100000 : null),
             'options' => array_map(fn (array $option) => ['id' => null] + $option, $options),
         ]]]);
 
@@ -301,18 +303,47 @@ class ScheduleOfFeesTest extends TestCase
                 ->etc());
     }
 
-    public function test_a_fee_item_with_no_options_has_nothing_to_suggest(): void
+    public function test_an_older_fee_item_saved_without_a_base_price_has_nothing_to_suggest(): void
     {
         [$school, $admin] = $this->openSchool();
-        $this->addItem($school, $admin, 'Tuition');
+        $tuition = $this->addItem($school, $admin, 'Tuition');
+
+        // Saved before a base price was required.
+        $this->within($school, fn () => $tuition->update(['base_price_centavos' => null]));
 
         $this->actingAs($admin)
             ->get($school->url('fees/schedule'))
             ->assertInertia(fn ($page) => $page
                 ->where('addable.0.optionName', null)
-                // It carries no price anywhere until a grade level gives
-                // it one, so there is nothing to suggest.
                 ->where('addable.0.suggestedCentavos', null)
+                ->etc());
+    }
+
+    public function test_a_fee_item_with_no_options_suggests_its_base_price(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->addItem($school, $admin, 'Tuition', basePriceCentavos: 2500000);
+
+        $this->actingAs($admin)
+            ->get($school->url('fees/schedule'))
+            ->assertInertia(fn ($page) => $page
+                ->where('addable.0.optionName', null)
+                ->where('addable.0.suggestedCentavos', 2500000)
+                ->etc());
+    }
+
+    public function test_an_options_own_price_wins_over_the_base_price(): void
+    {
+        [$school, $admin] = $this->openSchool();
+        $this->addItem($school, $admin, 'Uniform', [
+            ['name' => 'Small', 'price_centavos' => 50000],
+        ], 99900);
+
+        $this->actingAs($admin)
+            ->get($school->url('fees/schedule'))
+            ->assertInertia(fn ($page) => $page
+                ->where('addable.0.optionName', 'Small')
+                ->where('addable.0.suggestedCentavos', 50000)
                 ->etc());
     }
 
@@ -771,7 +802,8 @@ class ScheduleOfFeesTest extends TestCase
         DB::disableQueryLog();
 
         // The school has thirteen grade levels; a lookup each would be thirteen.
-        $this->assertLessThanOrEqual(1, $groupLookups);
+        // Two: one for the grade levels' groups, one for the education level lists.
+        $this->assertLessThanOrEqual(2, $groupLookups);
     }
 
     public function test_an_archived_grade_level_keeps_its_price_list_read_only(): void
