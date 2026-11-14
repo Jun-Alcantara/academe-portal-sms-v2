@@ -121,6 +121,24 @@ class SchoolRolesTest extends TestCase
                 ->where('permissionTotal', 17));
     }
 
+    public function test_each_role_lists_what_it_can_do_grouped_and_in_plain_words(): void
+    {
+        $school = $this->openSchool();
+        $admin = $this->person($school, [School::ADMIN_ROLE]);
+
+        Role::where('school_id', $school->id)->where('name', 'Teacher')->sole()->syncPermissions([Permission::EnrollStudents->value, Permission::ManageSchoolYears->value]);
+
+        $this->actingAs($admin)->get($school->url('roles'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('roles.0.canDo', [])
+                ->where('roles.3.name', 'Teacher')
+                ->where('roles.3.canDo', [
+                    ['group' => 'School setup', 'things' => [Permission::ManageSchoolYears->label()]],
+                    ['group' => 'Enrollment', 'things' => [Permission::EnrollStudents->label()]],
+                ]));
+    }
+
     public function test_the_school_admin_can_create_a_role(): void
     {
         $school = $this->openSchool();

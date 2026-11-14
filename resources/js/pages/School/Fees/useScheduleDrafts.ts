@@ -146,16 +146,19 @@ export function useScheduleDrafts({
          * already in every column, so adding a Uniform that comes in
          * three sizes is one click rather than nine numbers. It is an
          * unsaved change like any other, counted before it is written.
+         *
+         * Several items go in one change, for the same reason as remove.
          */
-        add(gradeLevelId: number, item: AddableItem) {
-            const keys = item.rows.map((row) => rowAt(gradeLevelId, row.key));
+        add(gradeLevelId: number, items: AddableItem | AddableItem[]) {
+            const rows = (Array.isArray(items) ? items : [items]).flatMap((item) => item.rows);
+            const keys = rows.map((row) => rowAt(gradeLevelId, row.key));
 
             setAdded(new Set([...added, ...keys]));
             setRemoved(new Set([...removed].filter((key) => ! keys.includes(key))));
 
             const seeded = { ...prices };
 
-            for (const row of item.rows) {
+            for (const row of rows) {
                 if (row.suggestedCentavos === null) {
                     continue;
                 }
@@ -198,14 +201,15 @@ export function useScheduleDrafts({
         /**
          * Make one grade level's list a copy of another's, as drafts.
          * Replaces what the target had (see copyGradeLevel).
+         *
+         * Several targets at once ("Apply these fees to other levels") go
+         * in one change, each copy built on the last, so none is lost.
          */
-        copyFrom(sourceId: number, targetId: number) {
-            const next = copyGradeLevel(
+        copyFrom(sourceId: number, targetIds: number | number[]) {
+            const read = { rowsFor, priceAt, isUpfront, isSaved, savedPrice, savedUpfront };
+            const next = (Array.isArray(targetIds) ? targetIds : [targetIds]).reduce(
+                (state, targetId) => copyGradeLevel(state, read, plans, sourceId, targetId),
                 { added, removed, prices, marks },
-                { rowsFor, priceAt, isUpfront, isSaved, savedPrice, savedUpfront },
-                plans,
-                sourceId,
-                targetId,
             );
 
             setAdded(next.added);

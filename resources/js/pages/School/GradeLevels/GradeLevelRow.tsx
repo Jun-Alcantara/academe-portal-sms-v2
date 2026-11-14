@@ -44,7 +44,7 @@ export function GradeLevelRow({
 
                 <Input
                     value={level.name}
-                    placeholder="Grade 1"
+                    placeholder="Grade level name"
                     aria-label="Grade level name"
                     onChange={(event) => onChange({ ...level, name: event.target.value })}
                 />

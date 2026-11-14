@@ -49,7 +49,8 @@ export default function Sections({ schoolYearName, gradeLevels, sections, ...wiz
                 }}
             >
                 <Alert tone="info" title={`Sections for ${schoolYearName}`}>
-                    Advisers come later, once your teachers have accounts.
+                    Type each grade's section names, pressing Enter after each one. Advisers come later, once your
+                    teachers have accounts.
                 </Alert>
 
                 <div className="mt-4">

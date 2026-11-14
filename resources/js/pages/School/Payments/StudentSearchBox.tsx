@@ -61,7 +61,7 @@ export function StudentSearchBox({
             <SearchInput
                 fullWidth
                 value={search}
-                placeholder="Juan dela Cruz or 2026-0001"
+                placeholder="Name or student number"
                 aria-label="Search students"
                 autoFocus
                 onFocus={() => setShowMatches(true)}

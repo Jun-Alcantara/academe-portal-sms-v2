@@ -76,3 +76,42 @@ export function InfoIcon() {
         </svg>
     );
 }
+
+/** Two sheets, one over the other: taking a copy of something. */
+export function CopyIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <rect width="13" height="13" x="9" y="9" rx="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+    );
+}
+
+/** Stacked layers: one thing laid over several at once. */
+export function LayersIcon() {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-4"
+            aria-hidden="true"
+        >
+            <path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8Z" />
+            <path d="m22 12.6-9.2 4.2a2 2 0 0 1-1.6 0L2 12.6" />
+            <path d="m22 17.6-9.2 4.2a2 2 0 0 1-1.6 0L2 17.6" />
+        </svg>
+    );
+}

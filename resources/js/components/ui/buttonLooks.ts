@@ -6,6 +6,7 @@
 export type ButtonVariant =
     | 'primary'
     | 'secondary'
+    | 'outline'
     | 'destructive'
     | 'ghost'
     | 'ghost-primary'
@@ -24,6 +25,14 @@ export const buttonVariants: Record<ButtonVariant, string> = {
         'bg-primary text-primary-foreground font-medium hover:bg-primary-hover focus-visible:outline-primary',
     secondary:
         'bg-secondary text-secondary-foreground font-medium ring-1 ring-secondary-line ring-inset hover:bg-secondary-hover focus-visible:outline-primary',
+    /*
+     * A light button with a hairline round it, for a secondary action
+     * sitting beside a primary one that should still win the eye, such as
+     * Copy beside Add fees. Secondary is filled and, in some schemes, as
+     * dark as primary is bright.
+     */
+    outline:
+        'bg-card text-foreground font-medium ring-1 ring-card-line ring-inset hover:bg-muted-hover focus-visible:outline-primary',
     destructive:
         'bg-destructive text-destructive-foreground font-medium hover:bg-destructive-hover focus-visible:outline-destructive',
     ghost: 'text-foreground font-medium hover:bg-muted-hover focus-visible:outline-primary',

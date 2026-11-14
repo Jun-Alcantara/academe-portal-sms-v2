@@ -69,7 +69,7 @@ export function TermSetDetail({
                         rows={row.terms}
                         onChange={(terms) => onChange({ ...row, terms })}
                         label="Terms"
-                        placeholder="Q1"
+                        placeholder="Term name"
                         addLabel="Add a term"
                         error={field('terms')}
                         errorFor={(at) => field(`terms.${at}.name`)}

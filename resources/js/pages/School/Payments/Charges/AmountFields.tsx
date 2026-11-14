@@ -56,7 +56,6 @@ export function AmountFields({
                         id="charge-reason"
                         rows={2}
                         value={reason}
-                        placeholder="Sibling hand-me-down"
                         hasError={Boolean(errors.reason)}
                         onChange={(event) => onReason(event.target.value)}
                     />

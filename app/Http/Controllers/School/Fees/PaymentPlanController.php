@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\School\Fees;
 
+use App\Fees\AddStarterPaymentPlan;
 use App\Fees\CopyDueDatesFromPreviousYear;
 use App\Fees\FeeSetupDependants;
 use App\Fees\SavePaymentPlans;
@@ -35,12 +36,16 @@ class PaymentPlanController extends Controller
         private readonly SavePaymentPlans $saver,
         private readonly FeeSetupDependants $dependants,
         private readonly CopyDueDatesFromPreviousYear $copier,
+        private readonly AddStarterPaymentPlan $starter,
     ) {}
 
     public function index(Request $request): Response
     {
         $school = app(CurrentSchool::class)->getOrFail();
         $schoolYear = $this->shownYear($school, $request->integer('year'));
+
+        // A school arriving with no plans finds Cash already made, dated for this year.
+        $this->starter->addIfNone($school, $schoolYear);
 
         /*
          * Keyed by plan payment id, so each payment finds its own date
@@ -78,6 +83,7 @@ class PaymentPlanController extends Controller
                 'id' => $schoolYear->id,
                 'name' => $schoolYear->name,
                 'startsOn' => $schoolYear->starts_on->toDateString(),
+                'endsOn' => $schoolYear->ends_on->toDateString(),
             ],
             'schoolYears' => $school->schoolYears()->orderByDesc('starts_on')->get()
                 ->map(fn (SchoolYear $year) => ['id' => $year->id, 'name' => $year->name])

@@ -100,7 +100,6 @@ export default function Create({
                             >
                                 <Input
                                     id="subdomain"
-                                    placeholder="mpnhs"
                                     value={form.data.subdomain}
                                     hasError={Boolean(form.errors.subdomain)}
                                     onChange={(event) =>
@@ -119,7 +118,6 @@ export default function Create({
                             >
                                 <Input
                                     id="prefix"
-                                    placeholder="SJ"
                                     value={form.data.prefix}
                                     hasError={Boolean(form.errors.prefix)}
                                     onChange={(event) => form.setData('prefix', event.target.value)}

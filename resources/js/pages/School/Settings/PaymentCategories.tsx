@@ -89,7 +89,7 @@ export default function PaymentCategories({ categories, saveUrl, logoutUrl }: Pa
                         rows={rows}
                         onChange={(next) => setRows(next.map(asCategory))}
                         label="Payment categories"
-                        placeholder="E-Wallet"
+                        placeholder="Category name"
                         addLabel="Add a category"
                         error={errors.categories}
                         errorFor={(index) => errors[`categories.${index}.name`]}

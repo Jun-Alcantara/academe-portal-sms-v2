@@ -41,7 +41,7 @@ class SectionsController extends SetupStepController
                     'id' => $level->id,
                     'name' => $level->name,
                 ]),
-            'sections' => $schoolYear->sections()->get()
+            'sections' => $schoolYear->sections()->orderBy('id')->get()
                 ->map(fn (Section $section) => [
                     'id' => $section->id,
                     'grade_level_id' => $section->grade_level_id,

@@ -54,7 +54,6 @@ export function DiscountAmountField({
                             id={id}
                             valueBasisPoints={row.amount}
                             hasError={Boolean(error)}
-                            placeholder="10"
                             onChange={(amount) => onChange({ ...row, amount })}
                         />
                     ) : (

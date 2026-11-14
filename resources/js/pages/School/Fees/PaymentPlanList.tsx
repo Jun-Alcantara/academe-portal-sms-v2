@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge, MasterDetailPane } from '@/components/ui';
 import { missingDueDates, type PaymentPlanRow } from './types';
 
@@ -20,6 +21,7 @@ export function PaymentPlanList({
     isDirty,
     hasError,
     onSelect,
+    after,
 }: {
     rows: PaymentPlanRow[];
     /** Whether there is a school year on screen to count missing dates in. */
@@ -28,6 +30,8 @@ export function PaymentPlanList({
     isDirty: (row: PaymentPlanRow) => boolean;
     hasError: (row: PaymentPlanRow) => boolean;
     onSelect: (key: string) => void;
+    /** Shown under the list, such as the ready-made plans to add. */
+    after?: ReactNode;
 }) {
     return (
         <MasterDetailPane title="Ways to pay">
@@ -51,6 +55,7 @@ export function PaymentPlanList({
                         ))}
                 </ul>
             )}
+            {after}
         </MasterDetailPane>
     );
 }

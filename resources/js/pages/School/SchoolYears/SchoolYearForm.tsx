@@ -104,11 +104,10 @@ export function SchoolYearForm({
         >
             <Card title={title}>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="Name" htmlFor="year-name" required error={errors.name}>
+                    <Field label="Name" htmlFor="year-name" required error={errors.name} help="Such as 2026-2027.">
                         <Input
                             id="year-name"
                             value={name}
-                            placeholder="2026-2027"
                             hasError={Boolean(errors.name)}
                             onChange={(event) => setName(event.target.value)}
                         />

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+    ButtonGroup,
     MasterDetailPane,
     PriceGrid,
     usePrelineInit,
@@ -11,6 +12,7 @@ import { ArchivedPriceList } from './ArchivedPriceList';
 import { toGridColumns, toGridRows } from './gridShape';
 import { PreviewButton, PricePreview } from './PricePreview';
 import {
+    groupAddableByItem,
     type AddableItem,
     type AddableRow,
     type FeeGroupProp,
@@ -47,6 +49,7 @@ export function PricesForGradeLevel({
     onMarkUpfront,
     onAdd,
     onRemove,
+    applyAction,
     copyAction,
 }: {
     level: GradeLevelProp;
@@ -61,9 +64,12 @@ export function PricesForGradeLevel({
     isUpfront: (rowKey: string) => boolean;
     onChange: (rowKey: string, planId: number, centavos: number | null) => void;
     onMarkUpfront: (rowKeys: string[], paidUpfront: boolean) => void;
-    onAdd: (item: AddableItem) => void;
-    onRemove: (rowKey: string) => void;
-    /** Filling this list from another grade level's, when there is one to copy. */
+    onAdd: (items: AddableItem[]) => void;
+    /** One row, or every size of a fee item at once. */
+    onRemove: (rowKeys: string | string[]) => void;
+    /** Giving this list to other grade levels, once it has something on it. */
+    applyAction?: ReactNode;
+    /** Filling this list from another grade level's. */
     copyAction?: ReactNode;
 }) {
     /*
@@ -112,18 +118,27 @@ export function PricesForGradeLevel({
             title={level.name}
             actions={
                 <>
-                    {copyAction}
-
                     {/* Nothing is written until the one Save above the
                         card is pressed, and a button saying Done would
                         suggest otherwise. */}
                     <PreviewButton />
 
+                    {/* Apply and Copy are one group: both move a whole
+                        list between levels, one outward, one inward. It
+                        sits just before Add, which fills it item by item.
+                        Apply waits until this level has something to give. */}
+                    <ButtonGroup>
+                        {rows.length > 0 && applyAction}
+                        {copyAction}
+                    </ButtonGroup>
+
                     <AddToGradeLevel
+                        levelName={level.name}
                         addable={addable}
-                        hasRows={rows.length > 0}
+                        added={groupAddableByItem(rows)}
                         nameOf={nameOf}
                         onAdd={onAdd}
+                        onRemove={(item) => onRemove(item.rows.map((row) => row.key))}
                     />
                 </>
             }
@@ -164,8 +179,8 @@ function Editing({
     if (rows.length === 0) {
         return (
             <p className="text-muted-foreground py-2 text-sm">
-                {level.name} pays for nothing yet. Add what it does pay for, above. Only the
-                things you add will be charged.
+                {level.name} pays for nothing yet. Add what it does pay for, above. Only the things
+                you add will be charged.
             </p>
         );
     }
@@ -177,7 +192,9 @@ function Editing({
                 rows={rows}
                 columns={columns}
                 priceAt={(rowKey, planKey) => priceAt(rowKey, Number(planKey))}
-                onChange={(rowKey, planKey, centavos) => onChange(rowKey, Number(planKey), centavos)}
+                onChange={(rowKey, planKey, centavos) =>
+                    onChange(rowKey, Number(planKey), centavos)
+                }
                 onRemoveRow={onRemove}
                 onSplitChange={(rowKeys, split) => onMarkUpfront(rowKeys, ! split)}
             />

@@ -111,12 +111,11 @@ export function OwnInstructionsFields({
                 htmlFor="payment-recipients"
                 required
                 error={errors.recipients}
-                help="Notifications will be sent here when a payment is submitted for validation."
+                help="Notifications will be sent here when a payment is submitted for validation. Separate several emails with commas."
             >
                 <Input
                     id="payment-recipients"
                     value={draft.recipients}
-                    placeholder="cashier@school.edu.ph, registrar@school.edu.ph"
                     hasError={Boolean(errors.recipients)}
                     onChange={(event) => onChange({ ...draft, recipients: event.target.value })}
                 />

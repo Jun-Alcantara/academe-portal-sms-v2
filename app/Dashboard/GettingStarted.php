@@ -71,9 +71,15 @@ class GettingStarted
     }
 
     /**
-     * Done once anyone besides the School Admin who opened the school has an
-     * account here and has not been switched off. Someone invited who has
-     * not joined yet counts: inviting them was the step.
+     * Roles first, because every invite asks which roles the person gets.
+     *
+     * The roles are checked once the School Admin says the ready-made ones
+     * work, or creates, changes or removes one: the ready-made roles look the
+     * same whether anyone has looked at them or not, so only that date says.
+     *
+     * Staff are invited once anyone besides the School Admin who opened the
+     * school has an account here and has not been switched off. Someone
+     * invited who has not joined yet counts: inviting them was the step.
      *
      * @return array{key: string, title: string, description: string, url: string, done: bool, parts: list<array{label: string, done: bool, url: string}>}
      */
@@ -86,12 +92,19 @@ class GettingStarted
             ->when($founderId !== null, fn (Builder $users) => $users->whereKeyNot($founderId))
             ->exists();
 
-        return $this->step(
+        // Marked, so the Roles page offers a way straight back here.
+        $fromHere = ['from' => 'getting-started'];
+
+        return $this->stepInParts(
             'staff',
             'Invite your staff',
-            'Send each person an invite and give them their roles. Registrar, Cashier and Teacher are ready-made.',
-            'school.staff.create',
-            $invited,
+            'Check the roles first: Registrar, Cashier and Teacher are ready to use, and you can add your own. Then invite each person and give them their roles.',
+            'school.roles',
+            [
+                $this->part('Roles checked', $school->roles_checked_at !== null, 'school.roles', $fromHere),
+                $this->part('Staff invited', $invited, 'school.staff.create'),
+            ],
+            $fromHere,
         );
     }
 
@@ -211,15 +224,16 @@ class GettingStarted
     /**
      * A step that is done or not as a whole.
      *
+     * @param  array<string, string>  $query  Added to the address, such as where the visit came from.
      * @return array{key: string, title: string, description: string, url: string, done: bool, parts: list<array{label: string, done: bool, url: string}>}
      */
-    private function step(string $key, string $title, string $description, string $route, bool $done): array
+    private function step(string $key, string $title, string $description, string $route, bool $done, array $query = []): array
     {
         return [
             'key' => $key,
             'title' => $title,
             'description' => $description,
-            'url' => route($route),
+            'url' => route($route, $query),
             'done' => $done,
             'parts' => [],
         ];
@@ -229,20 +243,22 @@ class GettingStarted
      * A step that is done only when every one of its parts is.
      *
      * @param  list<array{label: string, done: bool, url: string}>  $parts
+     * @param  array<string, string>  $query  Added to the address, such as where the visit came from.
      * @return array{key: string, title: string, description: string, url: string, done: bool, parts: list<array{label: string, done: bool, url: string}>}
      */
-    private function stepInParts(string $key, string $title, string $description, string $route, array $parts): array
+    private function stepInParts(string $key, string $title, string $description, string $route, array $parts, array $query = []): array
     {
         $done = collect($parts)->every(fn (array $part) => $part['done']);
 
-        return [...$this->step($key, $title, $description, $route, $done), 'parts' => $parts];
+        return [...$this->step($key, $title, $description, $route, $done, $query), 'parts' => $parts];
     }
 
     /**
+     * @param  array<string, string>  $query  Added to the address, such as where the visit came from.
      * @return array{label: string, done: bool, url: string}
      */
-    private function part(string $label, bool $done, string $route): array
+    private function part(string $label, bool $done, string $route, array $query = []): array
     {
-        return ['label' => $label, 'done' => $done, 'url' => route($route)];
+        return ['label' => $label, 'done' => $done, 'url' => route($route, $query)];
     }
 }

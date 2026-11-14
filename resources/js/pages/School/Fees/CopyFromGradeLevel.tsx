@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Field, Modal, Select, usePrelineInit } from '@/components/ui';
+import { Alert, Button, Modal, Radio, usePrelineInit } from '@/components/ui';
+import { CopyIcon } from '../icons';
 import type { GradeLevelProp } from './types';
 
 /** The box that asks which grade level to copy from. */
@@ -11,6 +12,9 @@ const COPY_MODAL = 'schedule-copy-from-grade-level';
  *
  * Grade 1 to Grade 6 usually cost the same, so the school prices one of
  * them and copies it across, rather than typing the same list six times.
+ *
+ * Always on show, even before any level has fees: then it says how the
+ * copying works, so the school knows to fill one level first.
  *
  * It replaces what is here. A grade level that already has a list is
  * warned before that happens, but not stopped: overwriting is often the
@@ -24,77 +28,102 @@ export function CopyFromGradeLevel({
     onCopy,
 }: {
     level: GradeLevelProp;
-    /** The grade levels with something on their list to copy. */
-    sources: (GradeLevelProp & { rowCount: number })[];
+    /** The grade levels in this school year with fees to copy, and what those fees are. */
+    sources: (GradeLevelProp & { feeNames: string[] })[];
     /** How many rows this grade level has now, which is what the copy replaces. */
     rowCount: number;
     onCopy: (sourceId: number) => void;
 }) {
-    const [picked, setPicked] = useState('');
+    const [picked, setPicked] = useState<number | null>(null);
     const available = sources.length > 0;
 
     /*
-     * Preline only wires up an overlay it finds when it scans the page.
-     * This one appears later than the panel around it (as soon as some
-     * other grade level has a list), so it asks to be wired up itself.
-     * Without this the button opens nothing, and says nothing about it.
+     * Preline only wires up an overlay it finds when it scans the page, and
+     * this one is rebuilt for each grade level, so it asks to be wired up.
      */
     usePrelineInit([available, level.id]);
 
-    if (! available) {
-        return null;
-    }
-
     return (
         <>
-            <Button type="button" variant="ghost" size="sm" data-hs-overlay={`#${COPY_MODAL}`}>
-                Copy from another grade
+            <Button type="button" variant="secondary" size="sm" data-hs-overlay={`#${COPY_MODAL}`}>
+                <CopyIcon />
+                Copy from another level
             </Button>
 
             <Modal
                 id={COPY_MODAL}
-                title={`Copy a list into ${level.name}`}
-                description="Its rows, prices and paid-on-enrollment ticks. Nothing is saved until you press Save."
+                title={`Copy fees into ${level.name}`}
+                description={
+                    available
+                        ? 'Its fees, prices and paid-on-enrollment ticks. Nothing is saved until you press Save.'
+                        : undefined
+                }
                 footer={
-                    <>
-                        <Button variant="secondary" data-hs-overlay={`#${COPY_MODAL}`}>
-                            Cancel
-                        </Button>
-                        <Button
-                            disabled={picked === ''}
-                            data-hs-overlay={`#${COPY_MODAL}`}
-                            onClick={() => {
-                                onCopy(Number(picked));
-                                setPicked('');
-                            }}
-                        >
-                            Copy
-                        </Button>
-                    </>
+                    available ? (
+                        <>
+                            <Button variant="secondary" data-hs-overlay={`#${COPY_MODAL}`}>
+                                Cancel
+                            </Button>
+                            <Button
+                                disabled={picked === null}
+                                data-hs-overlay={`#${COPY_MODAL}`}
+                                onClick={() => {
+                                    if (picked !== null) {
+                                        onCopy(picked);
+                                        setPicked(null);
+                                    }
+                                }}
+                            >
+                                Copy
+                            </Button>
+                        </>
+                    ) : (
+                        <Button data-hs-overlay={`#${COPY_MODAL}`}>Got it</Button>
+                    )
                 }
             >
-                <Field label="Copy from" htmlFor={`${COPY_MODAL}-source`}>
-                    <Select
-                        id={`${COPY_MODAL}-source`}
-                        value={picked}
-                        placeholder="Pick a grade level"
-                        options={sources.map((source) => ({
-                            value: String(source.id),
-                            label: `${source.name}: pays for ${source.rowCount}`,
-                        }))}
-                        onChange={(event) => setPicked(event.target.value)}
-                    />
-                </Field>
+                {available ? (
+                    <>
+                        <fieldset className="space-y-3">
+                            <legend className="text-foreground mb-2 text-sm font-medium">
+                                Copy from
+                            </legend>
+                            {sources.map((source) => (
+                                <Radio
+                                    key={source.id}
+                                    id={`${COPY_MODAL}-${source.id}`}
+                                    name={`${COPY_MODAL}-source`}
+                                    checked={picked === source.id}
+                                    onChange={() => setPicked(source.id)}
+                                    label={source.name}
+                                    help={listed(source.feeNames)}
+                                />
+                            ))}
+                        </fieldset>
 
-                {rowCount > 0 && (
-                    <div className="mt-3">
-                        <Alert tone="warning" title={`${level.name} already has a list`}>
-                            Its {rowCount} {rowCount === 1 ? 'row' : 'rows'} and their prices will
-                            be replaced by the copy.
-                        </Alert>
-                    </div>
+                        {rowCount > 0 && (
+                            <div className="mt-4">
+                                <Alert tone="warning" title={`${level.name} already has fees`}>
+                                    Its {rowCount} {rowCount === 1 ? 'row' : 'rows'} and their
+                                    prices will be replaced by the copy.
+                                </Alert>
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <Alert tone="info" title="No grade level has fees yet">
+                        Add fees to one grade level first with Add fees. Then come back here on each
+                        of the other levels to copy them over, instead of adding them again.
+                    </Alert>
                 )}
             </Modal>
         </>
     );
+}
+
+/** "Tuition, Miscellaneous, Books and 2 more". */
+function listed(names: string[]): string {
+    const first = names.slice(0, 4).join(', ');
+
+    return names.length > 4 ? `${first} and ${names.length - 4} more` : first;
 }
