@@ -13,6 +13,7 @@ import {
 } from './levelRows';
 import { GroupDetail } from './GroupDetail';
 import { GroupTerms } from './GroupTerms';
+import { TermsChangeAlert } from './TermsChangeAlert';
 import type { TermSetOption } from './types';
 import type { useGradeLevelEditor } from './useGradeLevelEditor';
 
@@ -67,6 +68,9 @@ export function OpenGroup({
         <>
             <GroupDetail
                 row={group}
+                notice={
+                    <TermsChangeAlert row={group} termSets={termSets} running={years.running} />
+                }
                 terms={
                     <GroupTerms
                         row={group}

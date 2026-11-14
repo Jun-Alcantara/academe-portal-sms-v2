@@ -12,6 +12,8 @@ import type { GroupProp } from './types';
  */
 export function useGradeLevelEditor(categories: GroupProp[], submitUrl: string) {
     const [rows, setRows] = useState(() => toGroupRows(categories));
+    /** What the server last held, for Discard to go back to. */
+    const [base, setBase] = useState(categories);
     const [saved, setSaved] = useState(() => JSON.stringify(toGroupPayload(rows)));
     const selection = useRowSelection(rows, setRows);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -33,6 +35,7 @@ export function useGradeLevelEditor(categories: GroupProp[], submitUrl: string) 
 
         setErrors({});
         setRows(next);
+        setBase(fresh);
         setSaved(JSON.stringify(toGroupPayload(next)));
         selection.select((same ?? next[place] ?? next[0])?.key ?? null);
     };
@@ -56,6 +59,8 @@ export function useGradeLevelEditor(categories: GroupProp[], submitUrl: string) 
         /** Whether anything on screen differs from what was last saved. */
         dirty,
         submit: () => post(submitUrl, { categories: toGroupPayload(rows) }),
+        /** Drop every unsaved change and go back to what was last saved. */
+        discard: () => startFrom(base),
         /**
          * Archive or restore one row. Only offered with nothing unsaved, so
          * rebuilding the rows from the answer loses no one's edits.
