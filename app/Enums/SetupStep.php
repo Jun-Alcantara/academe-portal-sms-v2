@@ -56,6 +56,50 @@ enum SetupStep: string
     }
 
     /**
+     * Roughly how long the step takes, in minutes, so nothing feels endless.
+     */
+    public function minutes(): int
+    {
+        return match ($this) {
+            self::SchoolDetails, self::Template, self::Finish => 1,
+            self::TermSets, self::GradeLevels, self::Sections => 2,
+            self::SchoolYear => 3,
+        };
+    }
+
+    /**
+     * The picture drawn beside the step's heading, as a public path.
+     */
+    public function illustration(): string
+    {
+        return '/images/setup/'.match ($this) {
+            self::SchoolDetails => 'school-details',
+            self::Template => 'starting-point',
+            self::TermSets => 'terms',
+            self::GradeLevels => 'grade-levels',
+            self::SchoolYear => 'school-year',
+            self::Sections => 'sections',
+            self::Finish => 'finish',
+        }.'.svg';
+    }
+
+    /**
+     * The short, friendly note shown once the step is saved.
+     */
+    public function savedMessage(): string
+    {
+        return match ($this) {
+            self::SchoolDetails => 'Nice, your school details are saved.',
+            self::Template => 'Good choice. Your starting point is set.',
+            self::TermSets => 'Your terms are in.',
+            self::GradeLevels => 'Your grade levels are in order.',
+            self::SchoolYear => 'Your school year is on the calendar.',
+            self::Sections => 'Sections saved. One step to go.',
+            self::Finish => 'Your school is open.',
+        };
+    }
+
+    /**
      * Its place in the wizard, counting from one, for "step 3 of 7".
      */
     public function number(): int

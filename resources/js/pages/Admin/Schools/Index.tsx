@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Badge, Button, Table, type Column } from '@/components/ui';
 import { AdminShell } from '../AdminShell';
 import { InviteAction, SchoolAdminCell, type SchoolRow } from './SchoolAdminCell';
@@ -30,7 +30,9 @@ export default function Index({ schools, createUrl, dashboardUrl, logoutUrl }: I
                         className="bg-muted size-8 shrink-0 rounded object-cover"
                     />
                     <div className="min-w-0">
-                        <p className="text-foreground truncate font-medium">{school.name}</p>
+                        <Link href={school.showUrl} className="text-primary block truncate font-medium hover:underline">
+                            {school.name}
+                        </Link>
                         <p className="text-muted-foreground text-xs">{school.prefix}</p>
                     </div>
                 </div>

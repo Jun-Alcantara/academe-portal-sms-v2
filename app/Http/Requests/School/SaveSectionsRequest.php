@@ -67,6 +67,8 @@ class SaveSectionsRequest extends FormRequest
             'sections.*.name' => ['required', 'string', 'max:255'],
             // Optional, so a post without it leaves advisers as they were. Who may be picked is checked in after().
             'sections.*.adviser_id' => ['sometimes', 'nullable', 'integer'],
+            // Optional the same way. Blank means no limit.
+            'sections.*.seats' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999'],
         ];
     }
 
@@ -179,6 +181,9 @@ class SaveSectionsRequest extends FormRequest
             'sections.*.grade_level_id.in' => 'That grade level is no longer in use. Reload the page and make your change again.',
             'sections.*.id.in' => 'That section is no longer in this school year. Reload the page and make your change again.',
             'sections.*.id.distinct' => SyncSections::OUT_OF_DATE,
+            'sections.*.seats.integer' => 'Seats must be a whole number.',
+            'sections.*.seats.min' => 'A section needs at least 1 seat. Leave it blank for no limit.',
+            'sections.*.seats.max' => 'That is more seats than a section can have. Use 999 or fewer.',
             'sections_version.required' => SyncSections::OUT_OF_DATE,
         ];
     }

@@ -20,11 +20,19 @@ import {
  * hundreds and the screen searches through it, so sending all of it back
  * would mean rewriting rows nobody has looked at.
  */
-export function useFeeItemDrafts(items: FeeItemProp[], saveUrl: string) {
+export function useFeeItemDrafts(
+    items: FeeItemProp[],
+    saveUrl: string,
+    /**
+     * The item that opens on arrival: the one the list draws first, which
+     * only the screen knows, since the list is grouped and sorted there.
+     */
+    firstShown: (rows: FeeItemRow[]) => string | null,
+) {
     const saved = useMemo(() => toFeeItemRows(items), [items]);
 
     const [drafts, setDrafts] = useState<Record<string, FeeItemRow>>({});
-    const [selectedKey, setSelectedKey] = useState<string | null>(null);
+    const [selectedKey, setSelectedKey] = useState<string | null>(() => firstShown(saved));
     const [focusKey, setFocusKey] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
 

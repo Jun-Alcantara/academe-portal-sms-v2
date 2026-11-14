@@ -82,7 +82,7 @@ export const singleLineClasses = (hasError = false) => `${controlClasses(hasErro
 /** Shared look for every box-shaped control: text, select, date, textarea. */
 export const controlClasses = (hasError = false) =>
     [
-        'bg-surface text-foreground placeholder:text-muted-foreground-2 block w-full rounded-lg px-3 py-2 text-sm',
+        'bg-surface text-foreground placeholder:text-placeholder block w-full rounded-lg px-3 py-2 text-sm',
         'ring-1 ring-inset transition-colors',
         'focus:outline-2 focus:outline-offset-0',
         'disabled:cursor-not-allowed disabled:opacity-50',

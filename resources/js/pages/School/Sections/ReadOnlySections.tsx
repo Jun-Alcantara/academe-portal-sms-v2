@@ -10,6 +10,15 @@ function adviserLine(adviser: Adviser | null): string {
     return adviser.deactivated ? `${adviser.name} (deactivated)` : adviser.name;
 }
 
+/** How many seats a section had, or nothing when it had no limit. */
+function seatsLine(seats: number | null): string {
+    if (seats === null) {
+        return '';
+    }
+
+    return seats === 1 ? ' · 1 seat' : ` · ${seats} seats`;
+}
+
 /**
  * Sections shown and never edited: a closed year's, and in any year those
  * under an archived grade level. Each grade level is a card of its own, in
@@ -40,6 +49,7 @@ export function ReadOnlySections({
                                 <span>{section.name}</span>
                                 <span className="text-muted-foreground text-sm">
                                     {adviserLine(section.adviser)}
+                                    {seatsLine(section.seats)}
                                 </span>
                             </li>
                         ))}

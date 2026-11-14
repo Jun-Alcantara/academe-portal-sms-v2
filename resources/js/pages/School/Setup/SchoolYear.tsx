@@ -1,10 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Card, DateRangePicker, Field, Input } from '@/components/ui';
+import { asReadable, Card, DateEntry, dayAfter, Field, Input } from '@/components/ui';
 import { splitTerms } from '../SchoolYears/splitYear';
-import { TermDates, type TermInput } from '../SchoolYears/TermDates';
+import type { TermInput } from '../SchoolYears/TermDates';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
+import { TermDateCards } from './TermDateCards';
 
 interface Props extends WizardProps {
     schoolYear: { name: string; starts_on: string; ends_on: string } | null;
@@ -15,6 +16,9 @@ interface Props extends WizardProps {
  * Step five. The school year's own dates, then the dates each of its terms
  * runs on, asked once per set of terms the grade levels actually use, so a
  * school is never made to date terms nobody teaches in.
+ *
+ * The year's name fills itself in from the dates picked. (The drag-to-set
+ * year chart, TermPlanner, is held back from this step until it works well.)
  */
 export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     const [name, setName] = useState(schoolYear?.name ?? '');
@@ -24,15 +28,29 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
 
-    const termAt = (termId: number) => terms.findIndex((term) => term.term_id === termId);
+    /* An end set first and a start moved past it afterwards: the end is the one to change. */
+    const endsTooEarly =
+        startsOn !== '' && endsOn !== '' && endsOn <= startsOn
+            ? `This is before SY Start. Set a new SY End after ${asReadable(startsOn)}.`
+            : '';
+
+    const changeDates = (start: string, end: string) => {
+        // The name follows the dates until someone types their own.
+        if (name.trim() === '' || name === yearName(startsOn, endsOn)) {
+            setName(yearName(start, end));
+        }
+        setStartsOn(start);
+        setEndsOn(end);
+
+        // A first draft of every term, which the school then moves to its real calendar.
+        if (start !== '' && end > start) {
+            setTerms(splitTerms(termSets, terms, start, end));
+        }
+    };
 
     const setTermDates = (termId: number, startsOn: string, endsOn: string) =>
         setTerms(
-            terms.map((term) =>
-                term.term_id === termId
-                    ? { ...term, starts_on: startsOn, ends_on: endsOn }
-                    : term,
-            ),
+            terms.map((term) => (term.term_id === termId ? { ...term, starts_on: startsOn, ends_on: endsOn } : term)),
         );
 
     return (
@@ -56,12 +74,15 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                                 ends_on: term.ends_on ?? '',
                             })),
                         },
-                        { onError: setErrors, onFinish: () => setProcessing(false) },
+                        {
+                            onError: setErrors,
+                            onFinish: () => setProcessing(false),
+                        },
                     );
                 }}
             >
                 <Card title="The school year">
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-3">
                         <Field label="Name" htmlFor="year-name" required error={errors.name}>
                             <Input
                                 id="year-name"
@@ -72,56 +93,61 @@ export default function SchoolYear({ schoolYear, termSets, ...wizard }: Props) {
                             />
                         </Field>
 
-                        {/* One span rather than two fields. A year drawn on a
-                            calendar cannot end before it starts, which is a
-                            whole class of mistake that simply stops
-                            happening. */}
-                        <Field
-                            label="Runs from"
-                            htmlFor="year-dates"
-                            required
-                            error={errors.starts_on ?? errors.ends_on}
-                        >
-                            <DateRangePicker
-                                id="year-dates"
-                                start={startsOn}
-                                end={endsOn}
-                                placeholder="Pick the first and last day"
-                                hasError={Boolean(errors.starts_on ?? errors.ends_on)}
-                                onChange={(start, end) => {
-                                    setStartsOn(start);
-                                    setEndsOn(end);
-                                    // A first draft of every term, which the
-                                    // school then moves to its real calendar.
-                                    setTerms(splitTerms(termSets, terms, start, end));
+                        {/* Two fields that can be typed, rather than one span
+                            drawn on a calendar: a school knows its first and
+                            last day, and reaching them month by month cost the
+                            people testing it more than anything else here. */}
+                        <Field label="SY Start" htmlFor="year-starts" required error={errors.starts_on}>
+                            <DateEntry
+                                id="year-starts"
+                                value={startsOn}
+                                hasError={Boolean(errors.starts_on)}
+                                readableBelow
+                                onChange={(start, problem) => {
+                                    setErrors({
+                                        ...errors,
+                                        starts_on: problem ?? '',
+                                    });
+                                    changeDates(start, endsOn);
+                                }}
+                            />
+                        </Field>
+
+                        <Field label="SY End" htmlFor="year-ends" required error={errors.ends_on || endsTooEarly}>
+                            <DateEntry
+                                id="year-ends"
+                                value={endsOn}
+                                min={startsOn === '' ? undefined : dayAfter(startsOn)}
+                                hasError={Boolean(errors.ends_on || endsTooEarly)}
+                                readableBelow
+                                onChange={(end, problem) => {
+                                    setErrors({
+                                        ...errors,
+                                        ends_on: problem ?? '',
+                                    });
+                                    changeDates(startsOn, end);
                                 }}
                             />
                         </Field>
                     </div>
                 </Card>
 
-                <div className="mt-3 space-y-3">
-                    {termSets.map((termSet) => (
-                        <Card key={termSet.id} title={termSet.name}>
-                            <div className="space-y-3">
-                                {termSet.terms.map((term) => (
-                                    <TermDates
-                                        key={term.term_id}
-                                        term={terms[termAt(term.term_id)] ?? term}
-                                        index={termAt(term.term_id)}
-                                        yearStartsOn={startsOn}
-                                        yearEndsOn={endsOn}
-                                        errors={errors}
-                                        onChange={setTermDates}
-                                    />
-                                ))}
-                            </div>
-                        </Card>
-                    ))}
-                </div>
+                <TermDateCards
+                    termSets={termSets}
+                    terms={terms}
+                    yearStartsOn={startsOn}
+                    yearEndsOn={endsTooEarly ? '' : endsOn}
+                    errors={errors}
+                    onChange={setTermDates}
+                />
 
                 <StepActions processing={processing} error={errors.terms} />
             </form>
         </SetupShell>
     );
+}
+
+/** "2026-2027" from a year's first and last day, or empty until both are picked. */
+function yearName(startsOn: string, endsOn: string): string {
+    return startsOn === '' || endsOn === '' ? '' : `${startsOn.slice(0, 4)}-${endsOn.slice(0, 4)}`;
 }

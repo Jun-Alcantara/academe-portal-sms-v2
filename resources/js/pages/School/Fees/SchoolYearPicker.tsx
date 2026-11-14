@@ -1,9 +1,12 @@
+import type { VisitOptions } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { Select } from '@/components/ui';
 
 export interface SchoolYearOption {
     id: number;
     name: string;
+    /** Sent where due dates are picked, so their calendar opens in the right year. */
+    startsOn?: string;
 }
 
 /**
@@ -17,16 +20,28 @@ export interface SchoolYearOption {
 export function SchoolYearPicker({
     current,
     years,
+    id,
+    visit,
 }: {
     current: SchoolYearOption;
     years: SchoolYearOption[];
+    /** For a visible label to point at. Left out, it names itself. */
+    id?: string;
+    /**
+     * For a screen that should keep its place across the switch, such as
+     * the plan that is open. Left out, the screen starts afresh.
+     */
+    visit?: VisitOptions;
 }) {
     return (
         <Select
-            aria-label="School year"
+            id={id}
+            aria-label={id === undefined ? 'School year' : undefined}
             value={String(current.id)}
             options={years.map((year) => ({ value: String(year.id), label: year.name }))}
-            onChange={(event) => router.get(window.location.pathname, { year: event.target.value })}
+            onChange={(event) =>
+                router.get(window.location.pathname, { year: event.target.value }, visit)
+            }
         />
     );
 }

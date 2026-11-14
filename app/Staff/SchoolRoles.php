@@ -85,9 +85,17 @@ class SchoolRoles
 
     /**
      * Run something with Spatie's team set to this school, then put back
-     * whatever it was before.
+     * whatever it was before, handing back whatever the callback returned.
+     *
+     * Public for the Super Admin's screens, which work on a school's people
+     * from an address that belongs to no school.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
      */
-    private function asSchool(School $school, Closure $callback): void
+    public function asSchool(School $school, Closure $callback): mixed
     {
         $registrar = app(PermissionRegistrar::class);
         $previous = $registrar->getPermissionsTeamId();
@@ -95,7 +103,7 @@ class SchoolRoles
         $registrar->setPermissionsTeamId($school->id);
 
         try {
-            $callback();
+            return $callback();
         } finally {
             $registrar->setPermissionsTeamId($previous);
         }

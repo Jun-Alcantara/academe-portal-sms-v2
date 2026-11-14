@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * Whether a school year's prices and due dates are complete enough to take
  * applications, and which choices a parent may be offered.
  *
- * Read from saved data only. The schedule of fees and due dates screens
+ * Read from saved data only. The schedule of fees and payment plans screens
  * have their own versions that count unsaved drafts; those are for the
  * screen, and this is the one that decides.
  *
@@ -78,7 +78,7 @@ class PaymentStructure
                     'message' => $undated->count() === 1
                         ? "{$plan->name}: {$undated->first()} has no due date."
                         : "{$plan->name}: {$undated->join(', ', ' and ')} have no due dates.",
-                    'url' => route('school.fees.due_dates', ['year' => $schoolYear->id]),
+                    'url' => route('school.fees.plans', ['year' => $schoolYear->id]),
                 ];
             }
         }

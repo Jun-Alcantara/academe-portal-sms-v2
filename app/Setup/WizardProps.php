@@ -29,6 +29,8 @@ class WizardProps
                 'value' => $step->value,
                 'label' => $step->label(),
                 'description' => $step->description(),
+                'minutes' => $step->minutes(),
+                'illustration' => $step->illustration(),
                 'number' => $step->number(),
                 'total' => SetupStep::count(),
             ],
@@ -41,6 +43,8 @@ class WizardProps
             'steps' => array_map(fn (SetupStep $each) => [
                 'value' => $each->value,
                 'label' => $each->label(),
+                'description' => $each->description(),
+                'illustration' => $each->illustration(),
                 'number' => $each->number(),
                 'done' => $school->setup_step !== null && ! $each->isAfter($school->setup_step),
                 'current' => $each === $step,

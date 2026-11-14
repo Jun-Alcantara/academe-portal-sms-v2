@@ -124,16 +124,40 @@ class GettingStartedChecklistTest extends TestCase
     }
 
     /**
-     * Due dates for the running year, as the due dates screen sends them.
+     * Due dates for the running year, as the payment plans screen sends
+     * them: each plan touched, sent back whole, with its payments' dates.
      *
      * @param  array<int, string|null>  $dates  by payment id; null clears one
      */
     private function dueDates(School $school, User $admin, array $dates): void
     {
-        $this->actingAs($admin)->post($school->url('fees/plans/due-dates'), [
+        $plans = $this->within($school, fn () => $school->paymentPlans()
+            ->with('payments')
+            ->whereHas('payments', fn ($query) => $query->whereKey(array_keys($dates)))
+            ->get());
+
+        $this->actingAs($admin)->post($school->url('fees/plans'), [
             'school_year_id' => $this->runningYear($school)->id,
-            'due_dates' => $dates,
+            'plans' => $plans->map(fn (PaymentPlan $plan) => [
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'payments' => $plan->payments->map(fn ($payment) => [
+                    'id' => $payment->id,
+                    'name' => $payment->name,
+                    'due_on' => array_key_exists($payment->id, $dates)
+                        ? $dates[$payment->id]
+                        : $this->dateNow($school, $payment->id),
+                ])->values()->all(),
+            ])->values()->all(),
         ])->assertSessionHasNoErrors();
+    }
+
+    /** A payment's date as it stands, so a plan sent back whole keeps the dates it was not asked to change. */
+    private function dateNow(School $school, int $paymentId): ?string
+    {
+        return $this->within($school, fn () => $this->runningYear($school)->planPayments()
+            ->where('plan_payment_id', $paymentId)
+            ->first()?->due_on?->toDateString());
     }
 
     /**

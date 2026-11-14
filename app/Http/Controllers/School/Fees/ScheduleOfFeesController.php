@@ -76,7 +76,7 @@ class ScheduleOfFeesController extends Controller
              * preview lays out the whole schedule, date by date.
              *
              * A payment with no date is one nobody has filled in on the
-             * due dates screen yet, which is a plain fact about an
+             * payment plans screen yet, which is a plain fact about an
              * unfinished year rather than an error.
              */
             'plans' => $school->paymentPlans()->inUse()->with('payments')->get()

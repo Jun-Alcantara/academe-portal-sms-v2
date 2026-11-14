@@ -8,12 +8,15 @@ use App\Http\Requests\Admin\StoreSchoolRequest;
 use App\Mail\SchoolAdminInvitation;
 use App\Models\School;
 use App\Models\SchoolInvite;
+use App\Models\User;
+use App\Staff\Impersonation;
 use App\Staff\SchoolRoles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Role;
 
 /**
  * The Super Admin's school list and the form that creates one.
@@ -39,6 +42,7 @@ class SchoolController extends Controller
                 'status' => $school->status->value,
                 'statusLabel' => $school->status->label(),
                 'createdAt' => $school->created_at?->toDayDateTimeString(),
+                'showUrl' => route('admin.schools.show', $school),
                 /*
                  * Who is running the school, once somebody is. The Super
                  * Admin never typed a name (the person types their own when
@@ -86,6 +90,57 @@ class SchoolController extends Controller
                 default => 'sent',
             },
         ];
+    }
+
+    /**
+     * One school, with everyone who works there and the roles they hold.
+     *
+     * Roles belong to a school's team, and this address has none, so they are
+     * read with the team set to this school for the length of the query.
+     */
+    public function show(School $school, SchoolRoles $schoolRoles, Impersonation $impersonation): Response
+    {
+        [$users, $roles] = $schoolRoles->asSchool($school, fn () => [
+            $school->users()->with('roles')->orderBy('name')->get(),
+            Role::query()->where('school_id', $school->id)->orderBy('name')->get(['id', 'name']),
+        ]);
+
+        return Inertia::render('Admin/Schools/Show', [
+            'school' => [
+                'name' => $school->name,
+                'prefix' => $school->prefix,
+                'host' => $school->host(),
+                'url' => $school->url(),
+                'logoUrl' => $school->logoUrl(),
+                'status' => $school->status->value,
+                'statusLabel' => $school->status->label(),
+            ],
+            'users' => $users->map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'avatarUrl' => $user->avatarUrl(),
+                'status' => match (true) {
+                    $user->isDeactivated() => 'deactivated',
+                    $user->hasNotJoined() => 'invited',
+                    default => 'active',
+                },
+                'roleNames' => $user->roles->pluck('name')->sort()->values(),
+                // Only someone who has joined has a password to replace. An
+                // invited person chooses their own from the link they were sent.
+                'passwordUrl' => $user->hasNotJoined()
+                    ? null
+                    : route('admin.schools.users.password', [$school, $user]),
+                'loginAsUrl' => $impersonation->canBecome($user, $school)
+                    ? route('admin.schools.users.impersonate', [$school, $user])
+                    : null,
+            ])->values(),
+            'roles' => $roles->map(fn (Role $role) => ['id' => $role->id, 'name' => $role->name])->values(),
+            'addUserUrl' => route('admin.schools.users.store', $school),
+            'backUrl' => route('admin.dashboard'),
+            'dashboardUrl' => route('admin.dashboard'),
+            'logoutUrl' => route('admin.logout'),
+        ]);
     }
 
     public function create(): Response

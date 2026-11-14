@@ -22,17 +22,25 @@ class SavePaymentPlansRequest extends FormRequest
      * and a payment with no name could never be given a due date anyone
      * could read.
      *
+     * Each payment's due date is for the school year sent beside the plans,
+     * and is nullable on purpose: a year whose dates are not all filled in
+     * is unfinished, not wrong, and a date typed by mistake has to be
+     * clearable. A school with no school year yet sends no year, and no
+     * date is written.
+     *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
+            'school_year_id' => ['nullable', 'integer'],
             'plans' => ['present', 'array'],
             'plans.*.id' => ['present', 'nullable', 'integer'],
             'plans.*.name' => ['required', 'string', 'max:255'],
             'plans.*.payments' => ['required', 'array', 'min:1'],
             'plans.*.payments.*.id' => ['present', 'nullable', 'integer'],
             'plans.*.payments.*.name' => ['required', 'string', 'max:255'],
+            'plans.*.payments.*.due_on' => ['nullable', 'date'],
         ];
     }
 
@@ -87,6 +95,7 @@ class SavePaymentPlansRequest extends FormRequest
             'plans.*.payments.required' => 'Add at least one payment to this plan.',
             'plans.*.payments.min' => 'Add at least one payment to this plan.',
             'plans.*.payments.*.name.required' => 'Give every payment a name.',
+            'plans.*.payments.*.due_on.date' => 'That does not read as a date.',
         ];
     }
 

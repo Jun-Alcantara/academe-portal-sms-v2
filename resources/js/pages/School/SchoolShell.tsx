@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { FlashToasts } from '@/components/FlashToasts';
 import { AppShell, Dropdown, sideMenuPages, usePrelineInit } from '@/components/ui';
+import { ImpersonationBanner } from './ImpersonationBanner';
 import { menuGroups } from './schoolMenu';
 
 /**
@@ -60,6 +61,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
                 />
             }
         >
+            <ImpersonationBanner />
             {children}
             <FlashToasts />
         </AppShell>

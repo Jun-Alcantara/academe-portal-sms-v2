@@ -46,7 +46,7 @@ class SyncSections
     public const OUT_OF_DATE = 'This page is out of date. Reload it and make your change again.';
 
     /**
-     * @param  list<array{id: int|null, grade_level_id: int, name: string, adviser_id?: int|null}>  $sections
+     * @param  list<array{id: int|null, grade_level_id: int, name: string, adviser_id?: int|null, seats?: int|null}>  $sections
      * @param  array<int, mixed>|null  $drawnWith  the grade level ids the page was drawn with, or null from the setup step
      * @param  string|null  $drawnFrom  the version of the sections the page was drawn from, or null from the setup step
      *
@@ -85,8 +85,8 @@ class SyncSections
 
     /**
      * A short fingerprint of every section the year has now: which ones,
-     * under which grade level, by what name, with which adviser. Any change
-     * to any of them gives a different version.
+     * under which grade level, by what name, with which adviser and how
+     * many seats. Any change to any of them gives a different version.
      *
      * Sections under archived levels count too. They cannot change, and
      * leaving them in means restoring a level does not change the version,
@@ -95,12 +95,13 @@ class SyncSections
     public function version(SchoolYear $schoolYear): string
     {
         $rows = $schoolYear->sections()->orderBy('id')
-            ->get(['id', 'grade_level_id', 'name', 'adviser_id'])
+            ->get(['id', 'grade_level_id', 'name', 'adviser_id', 'seats'])
             ->map(fn (Section $section) => [
                 (int) $section->id,
                 (int) $section->grade_level_id,
                 $section->name,
                 $section->adviser_id === null ? null : (int) $section->adviser_id,
+                $section->seats,
             ]);
 
         return sha1(json_encode($rows->all()));
@@ -192,6 +193,11 @@ class SyncSections
 
             if (array_key_exists('adviser_id', $input)) {
                 $values['adviser_id'] = $input['adviser_id'];
+            }
+
+            // Like the adviser, only when sent, so the setup step leaves seats alone.
+            if (array_key_exists('seats', $input)) {
+                $values['seats'] = $input['seats'] === null ? null : (int) $input['seats'];
             }
 
             if ($section === null) {

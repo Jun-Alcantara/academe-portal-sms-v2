@@ -1,37 +1,88 @@
-import { Head, router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { PlusIcon } from '../icons';
 import { SchoolShell } from '../SchoolShell';
+import { CopyPreviousYear } from './CopyPreviousYear';
 import { FeesActions } from './FeesActions';
 import { FeesSaveBar } from './FeesSaveBar';
-import { PaymentPlanDetail } from './PaymentPlanDetail';
+import { PaymentPlanDetail, type PlanYear } from './PaymentPlanDetail';
 import { PaymentPlanList } from './PaymentPlanList';
+import { SchoolYearPicker, type SchoolYearOption } from './SchoolYearPicker';
 import type { PaymentPlanProp } from './types';
 import { usePaymentPlanDrafts } from './usePaymentPlanDrafts';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 interface Props {
     plans: PaymentPlanProp[];
+    /** The year whose dates are on screen, or null at a school with no school year yet. */
+    schoolYear: SchoolYearOption | null;
+    schoolYears: SchoolYearOption[];
+    /** The year Copy would take from, or null when there is nothing to copy. */
+    copyFrom: { name: string } | null;
     saveUrl: string;
-    dueDatesUrl: string;
+    copyUrl: string;
     logoutUrl: string;
 }
 
 /**
- * The ways a family can spread what they owe, and the payments each one
- * splits into.
+ * The ways a family can spread what they owe, the payments each one splits
+ * into, and when each payment falls due.
  *
- * Names only. When each payment falls due belongs to a school year and
- * gets rewritten every June, so it has a screen of its own. Asking for a
- * name and a date in the same breath meant one screen doing two jobs when
- * only one of them was ever being changed.
+ * The names are written once and used every year. The dates belong to the
+ * school year picked beside the plan's name, and are the only part that
+ * changes from one year to the next. One Save writes both.
  */
-export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props) {
-    const editor = usePaymentPlanDrafts(plans, saveUrl);
+export default function Plans({
+    plans,
+    schoolYear,
+    schoolYears,
+    copyFrom,
+    saveUrl,
+    copyUrl,
+    logoutUrl,
+}: Props) {
+    const editor = usePaymentPlanDrafts(plans, saveUrl, schoolYear?.id ?? null);
 
     useUnsavedChangesGuard(editor.unsaved, 'payment plan');
 
     const selected = editor.selected;
+
+    const year: PlanYear | null =
+        schoolYear === null
+            ? null
+            : {
+                  name: schoolYear.name,
+                  startsOn: schoolYear.startsOn ?? '',
+                  picker: (id) => (
+                      <SchoolYearPicker
+                          id={id}
+                          current={schoolYear}
+                          years={schoolYears}
+                          /* The open plan stays open. Any edits are dropped:
+                             the guard has already asked, and dates typed for
+                             one year must never be saved into another. */
+                          visit={{
+                              preserveState: true,
+                              preserveScroll: true,
+                              onSuccess: editor.discardAll,
+                          }}
+                      />
+                  ),
+                  copyOffer: copyFrom && (
+                      <CopyPreviousYear
+                          previousYearName={copyFrom.name}
+                          schoolYearId={schoolYear.id}
+                          copyUrl={copyUrl}
+                          title={`Copy the dates from ${copyFrom.name}?`}
+                          blocked={
+                              editor.unsaved > 0 ? 'Save or discard your changes first.' : undefined
+                          }
+                      >
+                          Every plan&rsquo;s dates become last year&rsquo;s, moved on a year. It
+                          replaces the dates here now, and each one is still worth checking.
+                      </CopyPreviousYear>
+                  ),
+              };
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -40,8 +91,8 @@ export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props)
             <div>
                 <h1 className="text-foreground text-xl font-semibold">Payment plans</h1>
                 <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-                    The ways a family can spread what they owe. Named once and used every school
-                    year. Only the due dates change.
+                    The ways a family can spread what they owe, and when each payment is due. Named
+                    once and used every school year. Only the due dates change.
                 </p>
             </div>
 
@@ -60,11 +111,6 @@ export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props)
                     onSave={editor.save}
                     onDiscard={editor.discardAll}
                 />
-
-                {/* Last, so it stays put when Save and Discard appear. */}
-                <Button variant="secondary" onClick={() => router.visit(dueDatesUrl)}>
-                    Manage due dates
-                </Button>
             </FeesActions>
 
             <div>
@@ -72,6 +118,7 @@ export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props)
                     list={
                         <PaymentPlanList
                             rows={editor.rows}
+                            dated={schoolYear !== null}
                             selectedKey={editor.selectedKey}
                             isDirty={editor.isDirty}
                             hasError={editor.hasError}
@@ -91,6 +138,7 @@ export default function Plans({ plans, saveUrl, dueDatesUrl, logoutUrl }: Props)
                                    focus itself on a plan just added. */
                                 key={selected.key}
                                 row={selected}
+                                year={year}
                                 errors={editor.errorsFor(selected.key)}
                                 autoFocusName={selected.key === editor.focusKey}
                                 onChange={editor.edit}

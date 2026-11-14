@@ -71,11 +71,11 @@ export default function Sections({
         <SchoolShell logoutUrl={logoutUrl}>
             <Head title="Sections" />
 
-            <div>
+            <div className="mx-auto max-w-5xl">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h1 className="text-foreground text-xl font-semibold">Sections</h1>
-                        <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
+                        <p className="text-muted-foreground mt-1 text-sm">
                             {schoolYear === null
                                 ? 'The sections of each school year.'
                                 : descriptions[schoolYear.status](schoolYear.name)}
@@ -89,7 +89,7 @@ export default function Sections({
                     )}
                 </div>
 
-                <div className="mt-4 space-y-6">
+                <div className="mt-6 space-y-6">
                     {schoolYear === null ? (
                         <Alert tone="info" title="No school year yet">
                             Sections belong to a school year. Once one is set up, this is where you

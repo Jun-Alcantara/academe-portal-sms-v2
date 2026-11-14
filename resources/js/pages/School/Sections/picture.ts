@@ -27,6 +27,8 @@ export function toPicture(
                     grade_level_id: level.id,
                     name: row.name.trim(),
                     adviser_id: row.adviserId,
+                    // Blank is no limit. Anything else goes as typed, for the server to judge.
+                    seats: row.seats.trim() === '' ? null : Number(row.seats),
                 },
             })),
     );

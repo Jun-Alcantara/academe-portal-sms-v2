@@ -1,4 +1,4 @@
-import { Field, Select } from '@/components/ui';
+import { Field, Input, Select, Tooltip } from '@/components/ui';
 import type { GroupRow } from './levelRows';
 import type { TermSetOption } from './types';
 
@@ -7,7 +7,8 @@ import type { TermSetOption } from './types';
  *
  * A school year keeps the terms its groups started it on, so once the
  * running year has a record of this group, the choice here only reaches the
- * years after it, and is labelled for that. A group the running
+ * years after it. The running year's terms are then shown as they are, and
+ * the choice is labelled for what it really changes. A group the running
  * year has no record of yet (one added here and not saved) follows its
  * choice straight away, so it keeps the plain label.
  */
@@ -42,19 +43,43 @@ export function GroupTerms({
         />
     );
 
+    if (!recorded) {
+        return (
+            <Field
+                label="Terms it follows"
+                htmlFor={id}
+                required
+                error={error}
+                help="Every grade level in this group runs on these terms."
+            >
+                {select}
+            </Field>
+        );
+    }
+
     return (
-        <Field
-            label={recorded ? 'Terms for next school year' : 'Terms it follows'}
-            htmlFor={id}
-            required
-            error={error}
-            help={
-                recorded
-                    ? 'This only applies to next and succeeding school year.'
-                    : 'Every grade level in this group runs on these terms.'
-            }
-        >
-            {select}
-        </Field>
+        <div className="space-y-4">
+            {/* A box like the ones beside it, so the labels line up, but
+                read-only: the running year keeps the terms it started on. */}
+            <Field label="Terms" htmlFor={`${id}-running`}>
+                <Tooltip block content="The active school year's terms can't be changed.">
+                    <Input
+                        id={`${id}-running`}
+                        value={`${years.running} (Active): ${kept.name}`}
+                        readOnly
+                    />
+                </Tooltip>
+            </Field>
+
+            <Field
+                label="Term setup for next school years"
+                htmlFor={id}
+                required
+                error={error}
+                help={years.upcoming === null ? undefined : `Starts with ${years.upcoming}.`}
+            >
+                {select}
+            </Field>
+        </div>
     );
 }

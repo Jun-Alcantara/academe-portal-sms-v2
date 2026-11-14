@@ -6,17 +6,16 @@ import { groupRows, redrawLevels, type RowsByLevel } from './rows';
 import type { CopyOffer, GradeLevel, SectionInput } from './types';
 
 /**
- * The state behind one school year's editable sections: the rows, what the
- * server said back, the save and the discard.
+ * What the Sections screen holds for one school year: every grade level's
+ * rows, which grade level is open, and the one save that writes them all.
  *
- * Holds only the sections under levels in use. Sections under an archived
- * level are drawn apart and never enter this state, so they are never posted
- * back, and the save leaves them exactly as they were. The save also names
- * the levels the page was drawn with, so if one was restored since, the
- * server refuses the picture rather than removing that level's sections for
- * being missing. The refusal brings back the levels in use now, and the rows
- * are redrawn for them, keeping the edits, so saving again includes those
- * sections.
+ * Holds only the sections that may change. Sections under an archived
+ * level are drawn apart and never enter this state, so they are never
+ * posted back. The save also names the levels the page was drawn with, so
+ * if one was restored since, the server refuses the picture rather than
+ * removing that level's sections for being missing. The refusal brings back
+ * the levels in use now, and the rows are redrawn for them, keeping the
+ * edits, so saving again includes those sections.
  *
  * It also names the version of the sections it was drawn from, so a save
  * made from a page left open while they changed elsewhere, such as in a
@@ -41,6 +40,8 @@ export function useYearSections({
     const [rows, setRows] = useState<RowsByLevel>(() =>
         groupRows(gradeLevels, sections, copyOffer?.sections),
     );
+    // The first grade level opens on arrival, so the page never starts on an empty panel.
+    const [openId, setOpenId] = useState<number | null>(() => gradeLevels[0]?.id ?? null);
     const [drawnWith, setDrawnWith] = useState(() => gradeLevels.map((level) => level.id));
     /*
      * Held, not read from the props each time: a refused save brings back
@@ -65,22 +66,30 @@ export function useYearSections({
     const changed = JSON.stringify(rows) !== JSON.stringify(saved);
     useUnsavedChangesGuard(changed ? 1 : 0, 'change to these sections');
 
+    /** The grade level a row sits under, for sending the eye to a refused one. */
+    const levelOf = (rowKey: string) =>
+        gradeLevels.find((level) => (rows[level.id] ?? []).some((row) => row.key === rowKey))?.id;
+
     const save = () => {
         const { rowKeys, sections: picture } = toPicture(gradeLevels, rows);
 
         setProcessing(true);
         router.post(
             saveUrl,
-            {
-                grade_level_ids: drawnWith,
-                sections_version: drawnFrom,
-                sections: picture,
-            },
+            { grade_level_ids: drawnWith, sections_version: drawnFrom, sections: picture },
             {
                 preserveScroll: true,
                 onError: (errors) => {
-                    setRowErrors(errorsByRow(errors, rowKeys));
+                    const byRow = errorsByRow(errors, rowKeys);
+                    const first = Object.keys(byRow)[0];
+
+                    setRowErrors(byRow);
                     setListError(errors.sections);
+
+                    // Straight to the first grade level the server complained about.
+                    if (first !== undefined) {
+                        setOpenId(levelOf(first) ?? openId);
+                    }
                 },
                 // New sections come back with ids, so the rows are rebuilt from what was saved.
                 onSuccess: (page) => {
@@ -101,16 +110,21 @@ export function useYearSections({
 
     return {
         rows,
-        setRows,
-        rowErrors,
-        listError,
-        processing,
-        /** Whether anything on screen differs from what was last saved. */
+        saved,
+        open: gradeLevels.find((level) => level.id === openId) ?? null,
         changed,
-        /** The note only fits while offered rows are on screen, not after they were saved or removed. */
+        processing,
+        listError,
+        rowErrors,
+        // The note only fits while offered rows are on screen, not after they were saved or removed.
         holdingOfferedRows: Object.values(rows).some((list) => list.some((row) => row.offered)),
+
+        openLevel: setOpenId,
+        setLevelRows: (levelId: number, next: RowsByLevel[number]) =>
+            setRows({ ...rows, [levelId]: next }),
         save,
-        discard: () => {
+
+        discard() {
             setRows(saved);
             setDrawnFrom(sectionsVersion);
             setRowErrors({});

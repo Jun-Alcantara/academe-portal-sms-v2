@@ -169,23 +169,30 @@ export function useScheduleDrafts({
         },
 
         /**
-         * Take it off the list. A row the server has never seen simply
+         * Take rows off the list, one or several at once (every size of
+         * a fee item, say). A row the server has never seen simply
          * disappears; one it has is marked for removal, prices and all.
+         *
+         * Several go in one change rather than one call each, because each
+         * call would start from the same state and only the last would stick.
          */
-        remove(gradeLevelId: number, rowKey: string) {
-            const at = rowAt(gradeLevelId, rowKey);
+        remove(gradeLevelId: number, rowKeys: string | string[]) {
+            const ats = (Array.isArray(rowKeys) ? rowKeys : [rowKeys]).map((rowKey) => ({
+                at: rowAt(gradeLevelId, rowKey),
+                saved: isSaved(gradeLevelId, rowKey),
+            }));
+            const gone = new Set(ats.map(({ at }) => at));
 
-            setAdded(new Set([...added].filter((key) => key !== at)));
-            setMarks(Object.fromEntries(Object.entries(marks).filter(([key]) => key !== at)));
+            setAdded(new Set([...added].filter((key) => ! gone.has(key))));
+            setMarks(Object.fromEntries(Object.entries(marks).filter(([key]) => ! gone.has(key))));
             setPrices(
                 Object.fromEntries(
-                    Object.entries(prices).filter(([key]) => ! key.startsWith(`${at}|`)),
+                    Object.entries(prices).filter(
+                        ([key]) => ! gone.has(key.split('|').slice(0, 2).join('|')),
+                    ),
                 ),
             );
-
-            if (isSaved(gradeLevelId, rowKey)) {
-                setRemoved(new Set(removed).add(at));
-            }
+            setRemoved(new Set([...removed, ...ats.filter(({ saved }) => saved).map(({ at }) => at)]));
         },
 
         /**

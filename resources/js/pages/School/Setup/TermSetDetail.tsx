@@ -64,11 +64,7 @@ export function TermSetDetail({
                 </Field>
 
                 <div>
-                    <p className="text-foreground text-sm font-medium">Terms</p>
-                    <p className="text-muted-foreground mt-1.5 mb-2 text-xs">
-                        In the order they run. No dates yet. Those belong to a school year, and
-                        you set them two steps from now.
-                    </p>
+                    <p className="text-foreground mb-2 text-sm font-medium">Terms</p>
                     <NameRows
                         rows={row.terms}
                         onChange={(terms) => onChange({ ...row, terms })}
@@ -76,6 +72,7 @@ export function TermSetDetail({
                         placeholder="Q1"
                         addLabel="Add a term"
                         error={field('terms')}
+                        errorFor={(at) => field(`terms.${at}.name`)}
                     />
                 </div>
             </div>

@@ -1,10 +1,12 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { MasterDetail, MasterDetailEmpty } from '@/components/ui';
+import { withoutFixed } from '../fixedErrors';
 import { newRow, replaceRow, toPayload, toRows } from '../rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
 import { TermSetDetail, type TermSetRow } from './TermSetDetail';
+import { TermPresets } from './TermPresets';
 import { TermSetList } from './TermSetList';
 import { useRowSelection } from '../useRowSelection';
 
@@ -55,6 +57,15 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     submit();
                 }}
             >
+                <TermPresets
+                    onPick={(preset) =>
+                        selection.add({
+                            ...newRow(preset.name),
+                            terms: preset.terms.map((term) => newRow(term)),
+                        })
+                    }
+                />
+
                 <MasterDetail
                     list={
                         <TermSetList
@@ -69,8 +80,8 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                     detail={
                         selected === null ? (
                             <MasterDetailEmpty>
-                                Add a set of terms to begin. Most schools need one, called
-                                something like Quarters or Semesters.
+                                Add a set of terms to begin. Most schools need one, called something like Quarters or
+                                Semesters.
                             </MasterDetailEmpty>
                         ) : (
                             <TermSetDetail
@@ -83,7 +94,21 @@ export default function TermSets({ termSets, ...wizard }: Props) {
                                 index={rows.indexOf(selected)}
                                 errors={errors}
                                 autoFocusName={selected.key === selection.focusKey}
-                                onChange={(next) => setRows(replaceRow(rows, next))}
+                                onChange={(next) => {
+                                    setRows(replaceRow(rows, next));
+                                    setErrors(
+                                        withoutFixed(errors, `term_sets.${rows.indexOf(selected)}`, {
+                                            name: next.name.trim() !== '',
+                                            terms: next.terms.length > 0,
+                                            ...Object.fromEntries(
+                                                next.terms.map((term, at) => [
+                                                    `terms.${at}.name`,
+                                                    term.name.trim() !== '',
+                                                ]),
+                                            ),
+                                        }),
+                                    );
+                                }}
                                 onRemove={() => selection.remove(selected.key)}
                             />
                         )

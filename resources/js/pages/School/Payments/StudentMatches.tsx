@@ -23,7 +23,7 @@ export function StudentMatches({ students, search }: { students: FoundStudent[];
                     No student matches &ldquo;{search}&rdquo;.
                 </p>
             ) : (
-                <ul className="max-h-80 overflow-y-auto p-1">
+                <ul className="scrollbar-slim max-h-80 overflow-y-auto p-1">
                     {students.map((student) => (
                         <li key={student.id}>
                             <Link

@@ -1,22 +1,16 @@
-import { useState } from 'react';
 import { Alert, Button, MasterDetail, MasterDetailEmpty } from '@/components/ui';
-import { FeesActions } from '../Fees/FeesActions';
-import { FeesSaveBar } from '../Fees/FeesSaveBar';
-import { PlusIcon } from '../icons';
 import { CopyOfferNote } from './CopyOfferNote';
+import { GradeLevelList } from './GradeLevelList';
 import { GradeLevelSections } from './GradeLevelSections';
-import { newSectionRow, type SectionRowState } from './rows';
-import { SectionLevelList } from './SectionLevelList';
 import type { AdviserOption, CopyOffer, GradeLevel, SectionInput } from './types';
 import { useYearSections } from './useYearSections';
 
 /**
- * The sections of one school year that may still change, under each grade
- * level in use.
+ * The sections of one school year that may still change, laid out like the
+ * Grade levels screen: the grade levels in use down the left, the open one's
+ * sections beside it. One Save writes every grade level's changes at once.
  *
- * Laid out like Grade levels: the levels down the left, the open one's
- * sections beside it, Add above the card on the left and Save and Discard
- * above it on the right. See useYearSections for how the save works.
+ * What it holds, and why a save can be refused, is in useYearSections.
  */
 export function YearSectionsEditor({
     yearName,
@@ -38,17 +32,16 @@ export function YearSectionsEditor({
     sectionsVersion: string;
 }) {
     const editor = useYearSections({ gradeLevels, sections, saveUrl, copyOffer, sectionsVersion });
-    const { rows, rowErrors } = editor;
-    const [selectedId, setSelectedId] = useState(() => gradeLevels[0]?.id ?? null);
-    // Falls back to the first level if the open one stopped being in use.
-    const selected =
-        gradeLevels.find((level) => level.id === selectedId) ?? gradeLevels[0] ?? null;
-
-    const setLevelRows = (levelId: number, next: SectionRowState[]) =>
-        editor.setRows({ ...rows, [levelId]: next });
+    const { rows, saved, open } = editor;
+    const rowsOf = (levelId: number) => rows[levelId] ?? [];
 
     return (
-        <div>
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                editor.save();
+            }}
+        >
             {editor.holdingOfferedRows && copyOffer !== null && (
                 <div className="mb-4">
                     <CopyOfferNote offer={copyOffer} yearName={yearName} />
@@ -63,63 +56,54 @@ export function YearSectionsEditor({
                 </div>
             )}
 
-            <FeesActions
-                left={
-                    <Button
-                        type="button"
-                        variant="ghost-primary"
-                        disabled={selected === null}
-                        onClick={() =>
-                            selected &&
-                            setLevelRows(selected.id, [...(rows[selected.id] ?? []), newSectionRow()])
-                        }
-                    >
-                        <PlusIcon />
-                        Add a section
-                    </Button>
-                }
-            >
-                <FeesSaveBar
-                    // Only whether anything changed matters here, as on Grade
-                    // levels. The year in the label is the one thing worth
-                    // saying, since the picker above can show any year.
-                    added={0}
-                    updated={editor.changed ? 1 : 0}
-                    label={`Save sections for ${yearName}`}
-                    processing={editor.processing}
-                    onSave={editor.save}
-                    onDiscard={editor.discard}
-                />
-            </FeesActions>
-
             <MasterDetail
                 list={
-                    <SectionLevelList
-                        levels={gradeLevels}
-                        rows={rows}
-                        selectedId={selected?.id ?? null}
-                        hasError={(levelId) =>
-                            (rows[levelId] ?? []).some((row) => rowErrors[row.key] !== undefined)
+                    <GradeLevelList
+                        gradeLevels={gradeLevels}
+                        rowsOf={rowsOf}
+                        openId={open?.id ?? null}
+                        isChanged={(id) =>
+                            JSON.stringify(rowsOf(id)) !== JSON.stringify(saved[id] ?? [])
                         }
-                        onSelect={setSelectedId}
+                        hasError={(id) =>
+                            rowsOf(id).some((row) => editor.rowErrors[row.key] !== undefined)
+                        }
+                        onOpen={editor.openLevel}
                     />
                 }
                 detail={
-                    selected === null ? (
+                    open === null ? (
                         <MasterDetailEmpty>
-                            Add grade levels first. Sections go inside them.
+                            No grade levels are in use. Add them on the Grade levels screen first.
                         </MasterDetailEmpty>
                     ) : (
                         <GradeLevelSections
-                            level={selected}
-                            rows={rows[selected.id] ?? []}
+                            level={open}
+                            rows={rowsOf(open.id)}
                             advisers={advisers}
-                            onChange={(next) => setLevelRows(selected.id, next)}
-                            errorFor={(key) => rowErrors[key]}
+                            onChange={(next) => editor.setLevelRows(open.id, next)}
+                            errorFor={(key) => editor.rowErrors[key]}
                         />
                     )
                 }
             />
-        </div>
+
+            <div className="mt-6 flex items-center gap-2">
+                <Button type="submit" disabled={editor.processing || !editor.changed}>
+                    {editor.processing ? 'Saving…' : `Save sections for ${yearName}`}
+                </Button>
+
+                {editor.changed && (
+                    <Button
+                        type="button"
+                        variant="ghost-destructive"
+                        disabled={editor.processing}
+                        onClick={editor.discard}
+                    >
+                        Discard
+                    </Button>
+                )}
+            </div>
+        </form>
     );
 }

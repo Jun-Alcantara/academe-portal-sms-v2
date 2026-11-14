@@ -1,10 +1,12 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { MasterDetail, MasterDetailEmpty, openOverlay } from '@/components/ui';
-import { GradeOrderNote } from '../GradeOrderNote';
+import { AddGroupPicker } from './AddGroupPicker';
+import { GradeOrderPicture } from './GradeOrderPicture';
 import { GradeLevelGroupDetail, type CategoryRow } from './GradeLevelGroupDetail';
 import { GradeLevelGroupList } from './GradeLevelGroupList';
 import { RemovedLevelsConfirm, type RemovedLevel } from './RemovedLevelsConfirm';
+import { withoutFixed } from '../fixedErrors';
 import { newRow, replaceRow, toPayload, toRows, type Row } from '../rows';
 import { SetupShell, type WizardProps } from './SetupShell';
 import { StepActions } from './StepActions';
@@ -72,7 +74,7 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                     }
                 }}
             >
-                <GradeOrderNote />
+                <GradeOrderPicture rows={rows} />
 
                 <div className="mt-4">
                     <MasterDetail
@@ -83,20 +85,14 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                                 errors={errors}
                                 onReorder={setRows}
                                 onSelect={selection.select}
-                                onAdd={() =>
-                                    selection.add({
-                                        ...newRow(),
-                                        termSetId: '',
-                                        gradeLevels: [newRow()],
-                                    })
-                                }
+                                onAdd={() => openOverlay(ADD_GROUP_ID)}
                             />
                         }
                         detail={
                             selected === null ? (
                                 <MasterDetailEmpty>
-                                    Add a group to begin: Elementary, Junior High School, and so
-                                    on. The grade levels go inside it.
+                                    Add a group to begin: Elementary, Junior High School, and so on. The grade levels go
+                                    inside it.
                                 </MasterDetailEmpty>
                             ) : (
                                 <GradeLevelGroupDetail
@@ -110,7 +106,22 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                                     termSets={termSets}
                                     errors={errors}
                                     autoFocusName={selected.key === selection.focusKey}
-                                    onChange={(next) => setRows(replaceRow(rows, next))}
+                                    onChange={(next) => {
+                                        setRows(replaceRow(rows, next));
+                                        setErrors(
+                                            withoutFixed(errors, `categories.${rows.indexOf(selected)}`, {
+                                                name: next.name.trim() !== '',
+                                                term_set_id: next.termSetId !== '',
+                                                grade_levels: next.gradeLevels.length > 0,
+                                                ...Object.fromEntries(
+                                                    next.gradeLevels.map((level, at) => [
+                                                        `grade_levels.${at}.name`,
+                                                        level.name.trim() !== '',
+                                                    ]),
+                                                ),
+                                            }),
+                                        );
+                                    }}
                                     onRemove={() => selection.remove(selected.key)}
                                 />
                             )
@@ -118,15 +129,35 @@ export default function GradeLevels({ categories, termSets, ...wizard }: Props) 
                     />
                 </div>
 
-                <StepActions processing={processing} error={errors.categories} />
+                <StepActions
+                    processing={processing}
+                    error={
+                        errors.categories ??
+                        (Object.keys(errors).some((key) => key.startsWith('categories.'))
+                            ? 'Some groups need attention. Open the ones marked on the left to see what to fix.'
+                            : undefined)
+                    }
+                />
             </form>
 
             <RemovedLevelsConfirm id={CONFIRM_ID} levels={removedWithSections} onConfirm={submit} />
+            <AddGroupPicker
+                id={ADD_GROUP_ID}
+                taken={rows.map((row) => row.name)}
+                onPick={(preset) =>
+                    selection.add({
+                        ...newRow(preset?.name ?? ''),
+                        termSetId: '',
+                        gradeLevels: preset ? preset.levels.map((level) => newRow(level)) : [newRow()],
+                    })
+                }
+            />
         </SetupShell>
     );
 }
 
 const CONFIRM_ID = 'removed-grade-levels-confirm';
+const ADD_GROUP_ID = 'add-grade-level-group';
 
 /** Saved grade levels with sections that are no longer in any group. */
 function removedLevels(categories: Props['categories'], rows: CategoryRow[]): RemovedLevel[] {

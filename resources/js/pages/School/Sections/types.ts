@@ -29,6 +29,8 @@ export interface Adviser {
 /** A section as the server sends it, with its adviser. */
 export interface SectionInput extends WizardSectionInput {
     adviser: Adviser | null;
+    /** How many students it is meant to hold, or null for no limit. */
+    seats: number | null;
 }
 
 /** One of the running year's sections, offered as a starting point for an empty upcoming year. */
@@ -36,6 +38,7 @@ export interface OfferedSection {
     grade_level_id: number;
     name: string;
     adviser: Adviser | null;
+    seats: number | null;
 }
 
 /** The running year's sections, offered to an upcoming year that has none. */
@@ -48,7 +51,7 @@ export interface CopyOffer {
 export interface LevelWithSections {
     id: number;
     name: string;
-    sections: { id: number; name: string; adviser: Adviser | null }[];
+    sections: { id: number; name: string; adviser: Adviser | null; seats: number | null }[];
 }
 
 /**
@@ -60,4 +63,5 @@ export type SectionPayload = {
     grade_level_id: number;
     name: string;
     adviser_id: number | null;
+    seats: number | null;
 };

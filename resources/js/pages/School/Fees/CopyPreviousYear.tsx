@@ -5,7 +5,7 @@ import { Alert, Button } from '@/components/ui';
 
 /**
  * The offer to fill this school year from the year before it. Used by the
- * due dates screen and by the schedule of fees.
+ * payment plans screen, for due dates, and by the schedule of fees.
  *
  * An offer and not a default, in both places. Anything that filled itself
  * in looks checked when nobody has checked it, and nobody re-reads a field
@@ -25,6 +25,7 @@ export function CopyPreviousYear({
     copyUrl,
     title,
     onCopied,
+    blocked,
     children,
 }: {
     previousYearName: string;
@@ -37,6 +38,11 @@ export function CopyPreviousYear({
      * showing the old values under a message saying they were replaced.
      */
     onCopied?: (page: Page) => void;
+    /**
+     * Why it cannot be pressed right now, said beside the button. For a
+     * screen with unsaved edits the copy would land under, or wipe.
+     */
+    blocked?: string;
     /** What the copy will do, said plainly, in the screen's own words. */
     children: ReactNode;
 }) {
@@ -48,6 +54,7 @@ export function CopyPreviousYear({
                 <Button
                     variant="secondary"
                     size="sm"
+                    disabled={blocked !== undefined}
                     onClick={() =>
                         router.post(
                             copyUrl,
@@ -58,6 +65,8 @@ export function CopyPreviousYear({
                 >
                     Copy from {previousYearName}
                 </Button>
+
+                {blocked && <span className="text-xs">{blocked}</span>}
             </div>
         </Alert>
     );
