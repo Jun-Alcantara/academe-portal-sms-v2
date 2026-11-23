@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * nothing relies on goes for good; one something relies on is hidden, which
  * stops it being offered anywhere new and leaves what already uses it alone.
  */
-#[Fillable(['school_id', 'fee_category_id', 'name', 'hidden_at'])]
+#[Fillable(['school_id', 'fee_category_id', 'name', 'base_price_centavos', 'hidden_at'])]
 class FeeItem extends Model
 {
     use BelongsToSchool, HasFactory;
@@ -35,6 +35,7 @@ class FeeItem extends Model
     protected function casts(): array
     {
         return [
+            'base_price_centavos' => 'integer',
             'hidden_at' => 'datetime',
         ];
     }

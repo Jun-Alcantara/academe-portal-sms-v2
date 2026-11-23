@@ -9,14 +9,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\School\Fees\SaveScheduleOfFeesRequest;
 use App\Models\FeeCategory;
 use App\Models\FeeSchedule;
-use App\Models\FeeScheduleItem;
 use App\Models\GradeLevel;
+use App\Models\LevelCategory;
+use App\Models\LevelFeeSchedule;
 use App\Models\PaymentPlan;
 use App\Models\PlanPayment;
 use App\Models\School;
 use App\Models\SchoolYear;
 use App\Tenancy\CurrentSchool;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -64,6 +66,18 @@ class ScheduleOfFeesController extends Controller
         return Inertia::render('School/Fees/Schedule', [
             'gradeLevels' => $this->gradeLevelsFor($school, $schoolYear),
 
+            /*
+             * The education levels, such as Elementary, that have a grade
+             * level in use. Each has a list of its own that every grade
+             * level under it pays; see LevelFees.
+             */
+            'educationLevels' => $school->levelCategories()->inUse()
+                ->whereHas('gradeLevels', fn (Builder $levels) => $levels->inUse())
+                ->orderBy('position')
+                ->get()
+                ->map(fn (LevelCategory $category) => ['id' => $category->id, 'name' => $category->name])
+                ->values(),
+
             // Everything a grade level could be made to pay for, which
             // is what the Add button chooses from. A fee item with priced
             // choices appears once per choice; see ScheduleRows.
@@ -103,6 +117,10 @@ class ScheduleOfFeesController extends Controller
             // Apart from the prices so the price lookup keeps its shape.
             'upfront' => $schoolYear === null ? [] : $this->upfrontFor($schoolYear),
 
+            // The same two, for each education level's own list.
+            'levelSchedules' => $schoolYear === null ? [] : $this->schedulesFor($schoolYear, true),
+            'levelUpfront' => $schoolYear === null ? [] : $this->upfrontFor($schoolYear, true),
+
             'schoolYear' => $schoolYear === null ? null : [
                 'id' => $schoolYear->id,
                 'name' => $schoolYear->name,
@@ -131,7 +149,12 @@ class ScheduleOfFeesController extends Controller
         $school = app(CurrentSchool::class)->getOrFail();
         $schoolYear = $this->year($school, (int) $request->validated('school_year_id'));
 
-        $counts = $this->saver->save($school, $schoolYear, $request->validated('rows'));
+        $counts = $this->saver->save(
+            $school,
+            $schoolYear,
+            $request->validated('rows'),
+            $request->validated('level_rows', []),
+        );
 
         return back()->with('status', $this->saidPlainly($counts, $schoolYear));
     }
@@ -179,6 +202,7 @@ class ScheduleOfFeesController extends Controller
                 'id' => $level->id,
                 'name' => $level->name,
                 'group' => $level->levelCategory?->name,
+                'groupId' => $level->level_category_id,
                 'archived' => ! $level->isInUse(),
             ])
             ->values();
@@ -196,19 +220,21 @@ class ScheduleOfFeesController extends Controller
      * A row present with no prices under it is ordinary: something added
      * to a grade level's list that nobody has priced yet.
      *
+     * With $educationLevels, the same for each education level's own
+     * list, keyed by education level instead.
+     *
      * @return array<int, array<string, array<int, int>>>
      */
-    private function schedulesFor(SchoolYear $schoolYear): array
+    private function schedulesFor(SchoolYear $schoolYear, bool $educationLevels = false): array
     {
         $schedules = [];
 
-        foreach ($schoolYear->feeSchedules()->with('items.prices')->get() as $schedule) {
-            /* @var FeeSchedule $schedule */
+        foreach ($this->listsOf($schoolYear, $educationLevels)->with('items.prices')->get() as $schedule) {
+            /* @var FeeSchedule|LevelFeeSchedule $schedule */
             foreach ($schedule->items as $item) {
-                /* @var FeeScheduleItem $item */
                 $key = $this->rows->key($item->fee_item_id, $item->fee_item_option_id);
 
-                $schedules[$schedule->grade_level_id][$key] = $item->prices
+                $schedules[$this->ownerOf($schedule)][$key] = $item->prices
                     ->mapWithKeys(fn ($price) => [$price->payment_plan_id => $price->price_centavos])
                     ->all();
             }
@@ -223,19 +249,34 @@ class ScheduleOfFeesController extends Controller
      *
      * @return array<int, list<string>>
      */
-    private function upfrontFor(SchoolYear $schoolYear): array
+    private function upfrontFor(SchoolYear $schoolYear, bool $educationLevels = false): array
     {
         $upfront = [];
 
-        foreach ($schoolYear->feeSchedules()->with('items')->get() as $schedule) {
-            /* @var FeeSchedule $schedule */
+        foreach ($this->listsOf($schoolYear, $educationLevels)->with('items')->get() as $schedule) {
+            /* @var FeeSchedule|LevelFeeSchedule $schedule */
             foreach ($schedule->items->where('paid_upon_enrollment', true) as $item) {
-                /* @var FeeScheduleItem $item */
-                $upfront[$schedule->grade_level_id][] = $this->rows->key($item->fee_item_id, $item->fee_item_option_id);
+                $upfront[$this->ownerOf($schedule)][] = $this->rows->key($item->fee_item_id, $item->fee_item_option_id);
             }
         }
 
         return $upfront;
+    }
+
+    /**
+     * A year's grade level lists, or its education level lists.
+     *
+     * @return HasMany<FeeSchedule, SchoolYear>|HasMany<LevelFeeSchedule, SchoolYear>
+     */
+    private function listsOf(SchoolYear $schoolYear, bool $educationLevels): HasMany
+    {
+        return $educationLevels ? $schoolYear->levelFeeSchedules() : $schoolYear->feeSchedules();
+    }
+
+    /** The grade level or education level a list belongs to. */
+    private function ownerOf(FeeSchedule|LevelFeeSchedule $schedule): int
+    {
+        return $schedule instanceof LevelFeeSchedule ? $schedule->level_category_id : $schedule->grade_level_id;
     }
 
     /**

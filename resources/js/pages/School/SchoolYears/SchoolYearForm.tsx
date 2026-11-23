@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button, Card, DateRangePicker, Field, Input } from '@/components/ui';
+import { asReadable, Button, Card, DateEntry, dayAfter, Field, Input } from '@/components/ui';
 import { splitTerms } from './splitYear';
 import type { TermInput } from './TermDates';
 import { TermSetCards } from './TermSetCards';
@@ -66,11 +66,22 @@ export function SchoolYearForm({
             ),
         );
 
-    /* A new span for the year redraws every term inside it as a first draft. */
+    const endsTooEarly =
+        startsOn !== '' && endsOn !== '' && endsOn <= startsOn
+            ? `This is before SY Start. Set a new SY End after ${asReadable(startsOn)}.`
+            : '';
+
+    /*
+     * A new span for the year redraws every term inside it as a first
+     * draft, once both ends are there and the end comes after the start.
+     */
     const setYearDates = (from: string, to: string) => {
         setStartsOn(from);
         setEndsOn(to);
-        setTerms(splitTerms(termSets, terms, from, to));
+
+        if (from !== '' && to > from) {
+            setTerms(splitTerms(termSets, terms, from, to));
+        }
     };
 
     return (
@@ -103,7 +114,7 @@ export function SchoolYearForm({
             }}
         >
             <Card title={title}>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Name" htmlFor="year-name" required error={errors.name} help="Such as 2026-2027.">
                         <Input
                             id="year-name"
@@ -113,21 +124,33 @@ export function SchoolYearForm({
                         />
                     </Field>
 
-                    {/* One span rather than two fields: a year drawn on a
-                        calendar cannot end before it starts. */}
-                    <Field
-                        label="Runs from"
-                        htmlFor="year-dates"
-                        required
-                        error={errors.starts_on ?? errors.ends_on}
-                    >
-                        <DateRangePicker
-                            id="year-dates"
-                            start={startsOn}
-                            end={endsOn}
-                            placeholder="Pick the first and last day"
-                            hasError={Boolean(errors.starts_on ?? errors.ends_on)}
-                            onChange={setYearDates}
+                    {/* Two fields that can be typed, the same as in school
+                        setup: a school knows its first and last day, and
+                        reaching them month by month on one calendar is slow. */}
+                    <Field label="SY Start" htmlFor="year-starts" required error={errors.starts_on}>
+                        <DateEntry
+                            id="year-starts"
+                            value={startsOn}
+                            hasError={Boolean(errors.starts_on)}
+                            readableBelow
+                            onChange={(start, problem) => {
+                                setErrors({ ...errors, starts_on: problem ?? '' });
+                                setYearDates(start, endsOn);
+                            }}
+                        />
+                    </Field>
+
+                    <Field label="SY End" htmlFor="year-ends" required error={errors.ends_on || endsTooEarly}>
+                        <DateEntry
+                            id="year-ends"
+                            value={endsOn}
+                            min={startsOn === '' ? undefined : dayAfter(startsOn)}
+                            hasError={Boolean(errors.ends_on || endsTooEarly)}
+                            readableBelow
+                            onChange={(end, problem) => {
+                                setErrors({ ...errors, ends_on: problem ?? '' });
+                                setYearDates(startsOn, end);
+                            }}
                         />
                     </Field>
                 </div>

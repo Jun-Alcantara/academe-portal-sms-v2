@@ -22,6 +22,8 @@ export interface OptionRow extends Row {
 export interface FeeItemRow extends Row {
     /** The group it sits under, or null for one the school has not grouped. */
     categoryId: number | null;
+    /** What it usually costs, used to fill in the schedule of fees. Null for none. */
+    basePriceCentavos: number | null;
     options: OptionRow[];
     dependants: Dependant[];
     /** Null until it has been saved once, because there is nothing to remove yet. */
@@ -33,6 +35,7 @@ export interface FeeItemProp {
     id: number;
     name: string;
     categoryId: number | null;
+    basePriceCentavos: number | null;
     options: { id: number; name: string; priceCentavos: number }[];
     dependants: Dependant[];
     removeUrl: string;
@@ -53,6 +56,7 @@ export function toFeeItemRows(items: FeeItemProp[]): FeeItemRow[] {
     return items.map((item) => ({
         ...toRows([item])[0],
         categoryId: item.categoryId,
+        basePriceCentavos: item.basePriceCentavos,
         options: item.options.map((option) => ({
             ...toRows([option])[0],
             priceCentavos: option.priceCentavos,
@@ -73,6 +77,7 @@ export function newFeeItemRow(categoryId: number | null): FeeItemRow {
     return {
         ...newRow(),
         categoryId,
+        basePriceCentavos: null,
         options: [],
         dependants: [],
         removeUrl: null,
@@ -92,6 +97,7 @@ export function toFeeItemsPayload(rows: FeeItemRow[]) {
         id: row.id,
         name: row.name,
         fee_category_id: row.categoryId,
+        base_price_centavos: row.basePriceCentavos,
         options: row.options.map((option) => ({
             id: option.id,
             name: option.name,
@@ -216,8 +222,18 @@ export interface GradeLevelProp {
     name: string;
     /** The group it is taught in, such as Elementary. */
     group: string | null;
+    groupId: number | null;
     /** No longer taught. Its list in this year is shown, but not editable. */
     archived: boolean;
+}
+
+/**
+ * An education level, such as Elementary, with a fee list of its own that
+ * every grade level under it pays.
+ */
+export interface EducationLevelProp {
+    id: number;
+    name: string;
 }
 
 /** One payment of a plan, and the day it falls due in the year on screen. */
@@ -258,7 +274,7 @@ export interface AddableRow {
     /** The choice this row is for (such as "Medium"), or null for a plain item. */
     optionName: string | null;
     categoryId: number | null;
-    /** What the fee items screen says this option costs, if it is one. */
+    /** What the fee items screen says it costs: the option's price, or the item's base price. */
     suggestedCentavos: number | null;
 }
 

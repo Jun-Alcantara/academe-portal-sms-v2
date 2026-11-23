@@ -31,6 +31,7 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
             groups={groups}
             current={current}
             onSelect={(href) => router.visit(href)}
+            notice={<ImpersonationBanner />}
             brand={
                 <span className="flex items-center gap-x-2">
                     {school && (
@@ -61,7 +62,6 @@ export function SchoolShell({ logoutUrl, children }: { logoutUrl: string; childr
                 />
             }
         >
-            <ImpersonationBanner />
             {children}
             <FlashToasts />
         </AppShell>

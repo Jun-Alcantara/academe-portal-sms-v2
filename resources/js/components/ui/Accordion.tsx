@@ -27,9 +27,15 @@ interface AccordionItemProps {
     toggleLabel?: string;
     /**
      * For an item that is done with, such as a payment already made: drawn
-     * plain, so the items still to act on stand out in the scheme's colour.
+     * plain, so the items still to act on stand out on their grey line.
      */
     quiet?: boolean;
+    /**
+     * Picked for what is being done now, such as a payment term being
+     * paid: outlined in the scheme's colour, on a very light wash of it,
+     * so it stands out from the rest.
+     */
+    selected?: boolean;
     children?: ReactNode;
 }
 
@@ -37,38 +43,30 @@ interface AccordionItemProps {
 const OWN_CONTROLS = 'input, label, button, a, select, textarea';
 
 /*
- * An item still to act on has a solid line in the scheme's colour, so it
- * stands out from the card. Whatever colours its content asks for (a tick
- * box's label, a muted note, a figure in the scheme's colour) are redrawn
- * in the colour made to sit on it, and a tick box turns white, so nothing
- * on the line disappears into it. A quiet one stays the colour of the card.
+ * An item still to act on has a light grey line, so it stands out from the
+ * card without competing with the Save and Record buttons, which are the
+ * ones in the scheme's colour. A quiet one stays the colour of the card.
  */
-const SOLID = [
-    'bg-primary text-primary-foreground',
-    '[&_.text-foreground]:text-primary-foreground',
-    '[&_.text-muted-foreground]:text-primary-foreground/80',
-    '[&_.text-primary]:text-primary-foreground',
-    '[&_input]:accent-primary-foreground',
-].join(' ');
+const TINT = 'bg-muted text-foreground';
 
 const looks = {
     item: {
-        closed: 'border-primary',
-        open: 'border-primary shadow-sm',
+        closed: 'border-border',
+        open: 'border-border shadow-sm',
         quiet: 'border-border',
     },
-    line: { closed: SOLID, open: SOLID, quiet: 'bg-card' },
-    panel: { closed: 'border-primary', open: 'border-primary', quiet: 'border-border' },
+    line: { closed: TINT, open: TINT, quiet: 'bg-card' },
+    panel: { closed: 'border-border', open: 'border-border', quiet: 'border-border' },
     arrow: {
-        closed: 'text-primary-foreground/80 hover:text-primary-foreground focus-visible:outline-primary-foreground',
-        open: 'text-primary-foreground/80 hover:text-primary-foreground focus-visible:outline-primary-foreground',
+        closed: 'text-muted-foreground hover:text-foreground focus-visible:outline-primary',
+        open: 'text-muted-foreground hover:text-foreground focus-visible:outline-primary',
         quiet: 'text-muted-foreground hover:text-foreground focus-visible:outline-primary',
     },
 };
 
 const clickable = {
-    closed: 'cursor-pointer hover:bg-primary-hover',
-    open: 'cursor-pointer hover:bg-primary-hover',
+    closed: 'cursor-pointer hover:bg-muted-hover',
+    open: 'cursor-pointer hover:bg-muted-hover',
     quiet: 'cursor-pointer hover:bg-muted-hover/50',
 };
 
@@ -78,9 +76,23 @@ const clickable = {
  * Whether it is open is kept by the page, not here, so something else on the
  * page can open it too: ticking the item, say, or a problem found inside it.
  */
-export function AccordionItem({ id, header, open, onToggle, toggleLabel, quiet = false, children }: AccordionItemProps) {
+export function AccordionItem({
+    id,
+    header,
+    open,
+    onToggle,
+    toggleLabel,
+    quiet = false,
+    selected = false,
+    children,
+}: AccordionItemProps) {
     const panelId = `${id}-panel`;
     const look = quiet ? 'quiet' : open ? 'open' : 'closed';
+    const outline = selected ? 'border-primary ring-1 ring-primary' : looks.item[look];
+    // Selected, the whole item takes the faintest wash of the scheme's colour.
+    const line = selected ? 'bg-primary/5 text-foreground' : looks.line[look];
+    const hover = selected ? 'cursor-pointer hover:bg-primary/10' : clickable[look];
+    const panel = selected ? 'bg-primary/5 border-primary' : `bg-card ${looks.panel[look]}`;
 
     const clickLine = (event: MouseEvent<HTMLDivElement>) => {
         if (onToggle && !(event.target as HTMLElement).closest(OWN_CONTROLS)) {
@@ -89,9 +101,9 @@ export function AccordionItem({ id, header, open, onToggle, toggleLabel, quiet =
     };
 
     return (
-        <li className={`overflow-hidden rounded-xl border transition-colors ${looks.item[look]}`}>
+        <li className={`overflow-hidden rounded-xl border transition-colors ${outline}`}>
             <div
-                className={`flex items-start gap-3 px-4 py-3 transition-colors ${looks.line[look]} ${onToggle ? clickable[look] : ''}`}
+                className={`flex items-start gap-3 px-4 py-3 transition-colors ${line} ${onToggle ? hover : ''}`}
                 onClick={clickLine}
             >
                 <div className="min-w-0 flex-1">{header}</div>
@@ -121,7 +133,7 @@ export function AccordionItem({ id, header, open, onToggle, toggleLabel, quiet =
             </div>
 
             {open && children && (
-                <div id={panelId} className={`bg-card border-t px-4 py-1 ${looks.panel[look]}`}>
+                <div id={panelId} className={`border-t px-4 py-1 ${panel}`}>
                     {children}
                 </div>
             )}

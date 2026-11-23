@@ -45,7 +45,7 @@ export function sideMenuPages(group: SideMenuGroup): SideMenuItem[] {
 /** The menu down the side of a screen, grouped into sections. */
 export function SideMenu({ groups, current, onSelect, collapsed = false }: SideMenuProps) {
     return (
-        <nav className="bg-sidebar ring-sidebar-line rounded-xl p-2 ring-1" aria-label="Sections">
+        <nav aria-label="Sections">
             {groups.map((group, index) => (
                 <div key={group.label} className="mb-2 last:mb-0">
                     {collapsed ? (

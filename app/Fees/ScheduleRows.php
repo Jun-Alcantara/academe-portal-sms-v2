@@ -17,8 +17,8 @@ use Illuminate\Support\Collection;
  * Medium price. So it joins a grade level as a row per option, and each
  * row opens carrying the price the fee items screen gave it.
  *
- * A fee item with no options has nothing but a name until a grade level
- * prices it, so it is the one row.
+ * A fee item with no options is the one row, and opens carrying its base
+ * price, if the school gave it one.
  *
  * One class rather than a map inside the controller, because the saver
  * has to agree with the screen about exactly which rows can exist. A row
@@ -99,9 +99,12 @@ class ScheduleRows
             'name' => $item->name,
             'optionName' => null,
             'categoryId' => $item->fee_category_id,
-            // Nothing to suggest: an item with no options carries no price
-            // anywhere until a grade level gives it one.
-            'suggestedCentavos' => null,
+            /*
+             * The base price the fee items screen gave it, if any. The row
+             * opens with it in every column, the same as an option's price,
+             * and the school edits from there. Null fills nothing in.
+             */
+            'suggestedCentavos' => $item->base_price_centavos,
         ];
     }
 

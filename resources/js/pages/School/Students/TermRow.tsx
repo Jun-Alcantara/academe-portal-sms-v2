@@ -25,7 +25,7 @@ export function TermRow({ term }: { term: PlanTerm }) {
                         <span className="text-foreground block">{term.name}</span>
                         <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                             <span>Due {term.dueOn}</span>
-                            {!paid && term.paid > 0 && <Badge tone="inverse">Partially paid</Badge>}
+                            {!paid && term.paid > 0 && <Badge tone="warning">Partially paid</Badge>}
                             {term.overdue && <Badge tone="error">Overdue</Badge>}
                         </span>
                     </span>

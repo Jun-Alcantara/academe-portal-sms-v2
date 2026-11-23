@@ -210,6 +210,7 @@ export function PriceGrid({
                                     {onSplitChange && ! readOnly && (
                                         <UpfrontTick
                                             label={row.label}
+                                            disabled={row.locked}
                                             checked={row.splitAcrossPayments === false}
                                             onChange={(upfront) => {
                                                 const keys = groupAt(rows, index).map(
@@ -242,9 +243,7 @@ export function PriceGrid({
                                         label={`${row.label} on ${column.label}`}
                                         centavos={priceAt(row.key, column.key)}
                                         placeholder={row.placeholder}
-                                        payments={paymentCount(column)}
-                                        split={row.splitAcrossPayments !== false}
-                                        readOnly={readOnly}
+                                        readOnly={readOnly || row.locked === true}
                                         onChange={(centavos) =>
                                             onChange(row.key, column.key, centavos)
                                         }
@@ -254,10 +253,12 @@ export function PriceGrid({
 
                             {removable && (
                                 <td className={`${look(index)} px-2 py-1.5 text-end`}>
-                                    <RemoveButton
-                                        label={row.label}
-                                        onClick={() => onRemoveRow?.(row.key)}
-                                    />
+                                    {! row.locked && (
+                                        <RemoveButton
+                                            label={row.label}
+                                            onClick={() => onRemoveRow?.(row.key)}
+                                        />
+                                    )}
                                 </td>
                             )}
                         </tr>

@@ -2,6 +2,7 @@
 
 namespace App\GradeLevels;
 
+use App\Fees\LevelFees;
 use App\Models\GradeLevel;
 use App\Models\LevelCategory;
 use App\Models\School;
@@ -31,6 +32,7 @@ class SaveGradeLevels
     public function __construct(
         private readonly KeepArchivedInPlace $placer,
         private readonly RecordTermSets $recorder,
+        private readonly LevelFees $levelFees,
     ) {}
 
     /**
@@ -58,6 +60,10 @@ class SaveGradeLevels
 
             // A group added while a year runs counts for that year from now on.
             $this->recorder->addMissing($school);
+
+            // A grade level added to a group, or moved into one, pays what
+            // that whole group pays from now on.
+            $this->levelFees->syncSchool($school);
         });
     }
 

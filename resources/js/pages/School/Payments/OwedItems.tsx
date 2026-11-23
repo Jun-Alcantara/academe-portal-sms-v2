@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card, Select, Switch, formatPeso } from '@/components/ui';
+import { CollectTip } from './CollectTip';
 import { FeeItemView } from './FeeItemView';
 import { feeItemGroups, isPaid, termGroups } from './owedGroups';
 import { PlanView } from './PlanView';
@@ -76,6 +77,8 @@ export function OwedItems({
                     />
                 )}
             </div>
+
+            {items.length > 0 && <CollectTip view={view} />}
 
             {view === 'terms' ? <PlanView {...shared} /> : <FeeItemView {...shared} />}
 

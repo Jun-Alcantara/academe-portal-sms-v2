@@ -1,6 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { Alert, Button, FloatingActions } from '@/components/ui';
+import { Alert, Button, UnsavedChangesBar } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
 import { DraftBanner, type DraftInfo } from './Builder/DraftBanner';
 import { GroupList } from './Builder/GroupList';
@@ -71,6 +71,7 @@ export default function FormBuilder(props: Props) {
                     <DraftBanner
                         draft={props.draft}
                         processing={builder.processing}
+                        onPublish={builder.save}
                         onDiscard={builder.discard}
                     />
                 )}
@@ -132,23 +133,22 @@ export default function FormBuilder(props: Props) {
                     </div>
                 </div>
 
-                <FloatingActions>
-                    <Button type="button" loading={builder.processing} onClick={builder.save}>
-                        Save
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={builder.processing}
-                        onClick={builder.saveDraft}
+                {builder.changed && (
+                    <UnsavedChangesBar
+                        hint="Save shows them to parents now. A draft waits until you save it."
+                        processing={builder.processing}
+                        onSave={builder.save}
+                        onDiscard={builder.revert}
                     >
-                        Save as draft
-                    </Button>
-                    <p className="text-muted-foreground max-w-64 text-xs">
-                        Save changes the form parents see now. A draft waits, with a preview link,
-                        until you save it.
-                    </p>
-                </FloatingActions>
+                        <Button
+                            variant="secondary"
+                            disabled={builder.processing}
+                            onClick={builder.saveDraft}
+                        >
+                            Save as draft
+                        </Button>
+                    </UnsavedChangesBar>
+                )}
             </div>
         </SchoolShell>
     );

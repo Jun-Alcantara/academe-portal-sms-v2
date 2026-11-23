@@ -60,6 +60,8 @@ export function GroupRow({
             onToggle={() => setOpen(!shown)}
             toggleLabel={`${shown ? 'Hide' : 'Show'} what makes up ${group.name}`}
             quiet={paid}
+            // Outlined while anything in it is ticked, the whole term or one item.
+            selected={own.some((line) => line?.ticked)}
             header={
                 paid ? (
                     <div className="flex items-start justify-between gap-3 ps-6.5">
@@ -76,6 +78,7 @@ export function GroupRow({
                                 id={`${id}-tick`}
                                 label={group.name}
                                 help={<GroupNote group={group} />}
+                                align="center"
                                 checked={ticked}
                                 onChange={(event) => tick(event.target.checked)}
                             />
@@ -106,7 +109,7 @@ function GroupNote({ group }: { group: OwedGroup }) {
     return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {group.dueOn && <span>Due {group.dueOn}</span>}
-            {group.paid > 0 && <Badge tone="inverse">Partially paid</Badge>}
+            {group.paid > 0 && <Badge tone="warning">Partially paid</Badge>}
             {group.overdue && <Badge tone="error">Overdue</Badge>}
         </span>
     );

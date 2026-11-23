@@ -49,7 +49,8 @@ export function PricesForGradeLevel({
     onMarkUpfront,
     onAdd,
     onRemove,
-    applyAction,
+    setElsewhere,
+    intro,
     copyAction,
 }: {
     level: GradeLevelProp;
@@ -67,8 +68,10 @@ export function PricesForGradeLevel({
     onAdd: (items: AddableItem[]) => void;
     /** One row, or every size of a fee item at once. */
     onRemove: (rowKeys: string | string[]) => void;
-    /** Giving this list to other grade levels, once it has something on it. */
-    applyAction?: ReactNode;
+    /** What to say under a row set on the whole education level; null for the level's own. */
+    setElsewhere?: (rowKey: string) => string | null;
+    /** A line above the table saying what this list is. */
+    intro?: ReactNode;
     /** Filling this list from another grade level's. */
     copyAction?: ReactNode;
 }) {
@@ -97,7 +100,7 @@ export function PricesForGradeLevel({
      * Both layouts are handed the same rows and the same prices, so what
      * is previewed is exactly what is being edited, drafts and all.
      */
-    const shown = toGridRows(rows, nameOf, isUpfront);
+    const shown = toGridRows(rows, nameOf, isUpfront, setElsewhere);
     const columns = toGridColumns(plans);
 
     if (level.archived) {
@@ -123,14 +126,9 @@ export function PricesForGradeLevel({
                         suggest otherwise. */}
                     <PreviewButton />
 
-                    {/* Apply and Copy are one group: both move a whole
-                        list between levels, one outward, one inward. It
-                        sits just before Add, which fills it item by item.
-                        Apply waits until this level has something to give. */}
-                    <ButtonGroup>
-                        {rows.length > 0 && applyAction}
-                        {copyAction}
-                    </ButtonGroup>
+                    {/* Copy fills the list in one go, so it sits just
+                        before Add, which fills it item by item. */}
+                    {copyAction && <ButtonGroup>{copyAction}</ButtonGroup>}
 
                     <AddToGradeLevel
                         levelName={level.name}
@@ -143,6 +141,8 @@ export function PricesForGradeLevel({
                 </>
             }
         >
+            {intro && <p className="text-muted-foreground mb-3 text-sm">{intro}</p>}
+
             <Editing
                 level={level}
                 rows={shown}

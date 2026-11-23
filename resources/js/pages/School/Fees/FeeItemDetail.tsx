@@ -1,4 +1,4 @@
-import { Button, Field, Input, MasterDetailPane, Select } from '@/components/ui';
+import { Button, Field, Input, MasterDetailPane, MoneyInput, Select } from '@/components/ui';
 import { FeeItemOptions } from './FeeItemOptions';
 import { RemoveWithDependants } from './RemoveWithDependants';
 import type { CategoryRow, FeeItemRow, PageAnswer } from './types';
@@ -9,7 +9,7 @@ const NOT_GROUPED = '';
 /**
  * The right-hand half of the fee items screen: the item being worked on.
  *
- * A name, the group it sits under, whether it is paid up front, and the
+ * A name, the group it sits under, a base price, and the
  * priced choices it offers. Nothing here saves: the one Save at the top of
  * the screen writes every item that has been touched, and says how many
  * that is before it does.
@@ -96,6 +96,26 @@ export function FeeItemDetail({
                                             : Number(event.target.value),
                                 })
                             }
+                        />
+                    </Field>
+
+                    <Field
+                        label="Base price"
+                        htmlFor={`fee-item-price-${row.key}`}
+                        required={row.options.length === 0}
+                        error={errors.base_price_centavos}
+                        help={
+                            row.options.length > 0
+                                ? 'Options use their own prices.'
+                                : 'Fills in the schedule of fees.'
+                        }
+                    >
+                        <MoneyInput
+                            id={`fee-item-price-${row.key}`}
+                            valueCentavos={row.basePriceCentavos}
+                            hasError={Boolean(errors.base_price_centavos)}
+                            onChange={(basePriceCentavos) => onChange({ ...row, basePriceCentavos })}
+                            onBlank={() => onChange({ ...row, basePriceCentavos: null })}
                         />
                     </Field>
                 </div>

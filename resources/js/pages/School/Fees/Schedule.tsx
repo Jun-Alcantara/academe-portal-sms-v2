@@ -2,17 +2,19 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { Alert, MasterDetail, MasterDetailEmpty } from '@/components/ui';
 import { SchoolShell } from '../SchoolShell';
-import { ApplyToGroup } from './ApplyToGroup';
-import { CopyFromGradeLevel } from './CopyFromGradeLevel';
+import { AddGradeSpecificFee } from './AddGradeSpecificFee';
 import { CopyPreviousYear } from './CopyPreviousYear';
+import { EducationLevelPrices } from './EducationLevelPrices';
 import { FeesActions } from './FeesActions';
 import { FeesSaveBar } from './FeesSaveBar';
+import { gradeLevelView } from './gradeLevelView';
 import { GradeLevelPriceList } from './GradeLevelPriceList';
-import { PricesForGradeLevel } from './PricesForGradeLevel';
+import { GradeLevelPrices } from './GradeLevelPrices';
 import { SchoolYearPicker, type SchoolYearOption } from './SchoolYearPicker';
 import {
     describeScheduleChanges,
     type AddableRow,
+    type EducationLevelProp,
     type FeeGroupProp,
     type GradeLevelProp,
     type PlanProp,
@@ -20,10 +22,13 @@ import {
     type Upfront,
 } from './types';
 import { useScheduleDrafts } from './useScheduleDrafts';
+import { useScheduleSave } from './useScheduleSave';
 import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 interface Props {
     gradeLevels: GradeLevelProp[];
+    /** Groups such as Elementary, each with fees all its grade levels pay. */
+    educationLevels: EducationLevelProp[];
     /** Everything a grade level could be made to pay for. */
     addable: AddableRow[];
     plans: PlanProp[];
@@ -32,6 +37,9 @@ interface Props {
     schedules: Schedules;
     /** Which rows each grade level takes in full at enrollment. */
     upfront: Upfront;
+    /** The same two, for each education level's own list. */
+    levelSchedules: Schedules;
+    levelUpfront: Upfront;
     /** The year on screen, or null at a school with no school year yet. */
     schoolYear: SchoolYearOption | null;
     schoolYears: SchoolYearOption[];
@@ -59,14 +67,21 @@ interface Props {
  * and a page of that is not something anyone can work in. Every level is
  * still loaded at once, so moving between Grade 1 and Grade 10 to
  * compare them costs nothing, and one Save writes the lot.
+ *
+ * A group such as Elementary can be priced as a whole, from its heading
+ * in the list: every grade level under it pays those fees, locked on the
+ * grade level. A grade level adds its own extras on top.
  */
 export default function Schedule({
     gradeLevels,
+    educationLevels,
     addable,
     plans,
     categories,
     schedules,
     upfront,
+    levelSchedules,
+    levelUpfront,
     schoolYear,
     schoolYears,
     copyFrom,
@@ -75,20 +90,47 @@ export default function Schedule({
     itemsUrl,
     logoutUrl,
 }: Props) {
-    const [selectedId, setSelectedId] = useState<number | null>(gradeLevels[0]?.id ?? null);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [selectedGroupId, setSelectedGroupId] = useState<number | null>(
+        educationLevels[0]?.id ?? null,
+    );
+    /** Grade levels picked to be given fees of their own, this visit. */
+    const [picked, setPicked] = useState<Set<number>>(new Set());
 
-    const editor = useScheduleDrafts({
-        schedules,
-        upfront,
+    const grades = useScheduleDrafts({ schedules, upfront, addable, plans, ownerField: 'grade_level_id' });
+    const groups = useScheduleDrafts({
+        schedules: levelSchedules,
+        upfront: levelUpfront,
         addable,
         plans,
+        ownerField: 'level_category_id',
+    });
+    const saving = useScheduleSave({
+        grades,
+        educationLevels: groups,
         schoolYearId: schoolYear?.id ?? null,
         saveUrl,
     });
 
-    useUnsavedChangesGuard(editor.unsaved, 'change');
+    useUnsavedChangesGuard(saving.unsaved, 'change');
 
     const selected = gradeLevels.find((level) => level.id === selectedId) ?? null;
+    const selectedGroup = educationLevels.find((group) => group.id === selectedGroupId) ?? null;
+    const viewOf = (level: GradeLevelProp) => gradeLevelView(level, grades, groups, addable);
+
+    /** Whether a grade level has fees of its own, on top of its education level's. */
+    const hasOwnFees = (id: number) => {
+        const level = gradeLevels.find((each) => each.id === id);
+        const view = level ? viewOf(level) : null;
+
+        return view !== null && view.rows.some((row) => ! view.isShared(row.key));
+    };
+
+    const openGradeLevel = (id: number) => {
+        setPicked(new Set([...picked, id]));
+        setSelectedId(id);
+        setSelectedGroupId(null);
+    };
 
     return (
         <SchoolShell logoutUrl={logoutUrl}>
@@ -105,21 +147,7 @@ export default function Schedule({
 
             <FeesActions
                 left={schoolYear && <SchoolYearPicker current={schoolYear} years={schoolYears} />}
-            >
-                <FeesSaveBar
-                    added={editor.unsaved}
-                    updated={0}
-                    label={describeScheduleChanges(
-                        editor.addedCount,
-                        editor.removedCount,
-                        editor.pricedCount,
-                        editor.markedCount,
-                    )}
-                    processing={editor.processing}
-                    onSave={editor.save}
-                    onDiscard={editor.discardAll}
-                />
-            </FeesActions>
+            />
 
             {schoolYear === null ? (
                 <Alert tone="info" title="No school year yet">
@@ -147,86 +175,61 @@ export default function Schedule({
                         list={
                             <GradeLevelPriceList
                                 levels={gradeLevels}
-                                paysForCount={(id) => editor.rowsFor(id).length}
-                                isPriced={editor.isPriced}
+                                isShown={(id) => picked.has(id) || id === selectedId || hasOwnFees(id)}
+                                paysForCount={(id) => {
+                                    const level = gradeLevels.find((each) => each.id === id);
+
+                                    return level ? viewOf(level).rows.length : 0;
+                                }}
+                                isPriced={(id) => {
+                                    const level = gradeLevels.find((each) => each.id === id);
+                                    const view = level ? viewOf(level) : null;
+
+                                    return view !== null && view.rows.some((row) =>
+                                        plans.some((plan) => view.priceAt(row.key, plan.id) !== null),
+                                    );
+                                }}
                                 selectedId={selectedId}
-                                isDirty={editor.isDirty}
-                                onSelect={setSelectedId}
+                                isDirty={grades.isDirty}
+                                onSelect={openGradeLevel}
+                                wholeGroup={{
+                                    has: (id) => educationLevels.some((group) => group.id === id),
+                                    selectedId: selectedGroupId,
+                                    paysForCount: (id) => groups.rowsFor(id).length,
+                                    isDirty: groups.isDirty,
+                                    onSelect: setSelectedGroupId,
+                                }}
+                                footer={
+                                    <AddGradeSpecificFee
+                                        levels={gradeLevels.filter((level) => ! level.archived)}
+                                        hasOwnFees={hasOwnFees}
+                                        onPick={openGradeLevel}
+                                    />
+                                }
                             />
                         }
                         detail={
-                            selected === null ? (
-                                <MasterDetailEmpty>
-                                    Pick a grade level to price. If there are none, add them in
-                                    school setup first.
-                                </MasterDetailEmpty>
-                            ) : (
-                                <PricesForGradeLevel
-                                    level={selected}
-                                    rows={editor.rowsFor(selected.id)}
-                                    addable={editor.addableFor(selected.id)}
+                            selectedGroup !== null ? (
+                                <EducationLevelPrices
+                                    educationLevel={selectedGroup}
+                                    drafts={groups}
                                     plans={plans}
                                     categories={categories}
-                                    priceAt={(rowKey, planId) =>
-                                        editor.priceAt(selected.id, rowKey, planId)
-                                    }
-                                    isUpfront={(rowKey) => editor.isUpfront(selected.id, rowKey)}
-                                    onChange={(rowKey, planId, centavos) =>
-                                        editor.edit(selected.id, rowKey, planId, centavos)
-                                    }
-                                    onMarkUpfront={(rowKeys, paidUpfront) =>
-                                        editor.markUpfront(selected.id, rowKeys, paidUpfront)
-                                    }
-                                    onAdd={(items) => editor.add(selected.id, items)}
-                                    onRemove={(rowKey) => editor.remove(selected.id, rowKey)}
-                                    applyAction={
-                                        selected.group !== null && (
-                                            <ApplyToGroup
-                                                level={selected}
-                                                groupName={selected.group}
-                                                targets={gradeLevels
-                                                    .filter(
-                                                        (level) =>
-                                                            level.id !== selected.id &&
-                                                            ! level.archived &&
-                                                            level.group === selected.group,
-                                                    )
-                                                    .map((level) => ({
-                                                        ...level,
-                                                        hasFees: editor.rowsFor(level.id).length > 0,
-                                                    }))}
-                                                onApply={(targetIds) =>
-                                                    editor.copyFrom(selected.id, targetIds)
-                                                }
-                                            />
-                                        )
-                                    }
-                                    copyAction={
-                                        <CopyFromGradeLevel
-                                            level={selected}
-                                            sources={gradeLevels
-                                                .filter(
-                                                    (level) =>
-                                                        level.id !== selected.id && ! level.archived,
-                                                )
-                                                .map((level) => ({
-                                                    ...level,
-                                                    // One name per fee item, even when it is priced per size.
-                                                    feeNames: [
-                                                        ...new Set(
-                                                            editor
-                                                                .rowsFor(level.id)
-                                                                .map((row) => row.name),
-                                                        ),
-                                                    ],
-                                                }))
-                                                .filter((level) => level.feeNames.length > 0)}
-                                            rowCount={editor.rowsFor(selected.id).length}
-                                            onCopy={(sourceId) =>
-                                                editor.copyFrom(sourceId, selected.id)
-                                            }
-                                        />
-                                    }
+                                />
+                            ) : selected === null ? (
+                                <MasterDetailEmpty>
+                                    Pick an education level to price. If there are none, add
+                                    grade levels in school setup first.
+                                </MasterDetailEmpty>
+                            ) : (
+                                <GradeLevelPrices
+                                    level={selected}
+                                    gradeLevels={gradeLevels}
+                                    grades={grades}
+                                    educationLevels={groups}
+                                    addable={addable}
+                                    plans={plans}
+                                    categories={categories}
                                 />
                             )
                         }
@@ -243,6 +246,20 @@ export default function Schedule({
                     )}
                 </>
             )}
+
+            <FeesSaveBar
+                added={saving.unsaved}
+                updated={0}
+                label={describeScheduleChanges(
+                    grades.addedCount + groups.addedCount,
+                    grades.removedCount + groups.removedCount,
+                    grades.pricedCount + groups.pricedCount,
+                    grades.markedCount + groups.markedCount,
+                )}
+                processing={saving.processing}
+                onSave={saving.save}
+                onDiscard={saving.discardAll}
+            />
         </SchoolShell>
     );
 }

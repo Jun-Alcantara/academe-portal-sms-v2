@@ -12,6 +12,8 @@ interface AppShellProps {
     /** The far right of the top bar, usually the account menu. */
     account?: ReactNode;
     brand?: ReactNode;
+    /** A thin line above the top bar, such as a WarningStrip. */
+    notice?: ReactNode;
     children: ReactNode;
 }
 
@@ -42,6 +44,7 @@ export function AppShell({
     onSelect,
     account,
     brand = 'SMS v2',
+    notice,
     children,
 }: AppShellProps) {
     const { collapsed, toggle } = useSidebarState();
@@ -49,6 +52,8 @@ export function AppShell({
 
     return (
         <div className="bg-background text-foreground flex h-full flex-col">
+            {notice}
+
             <Topbar
                 brand={brand}
                 right={account}
@@ -72,7 +77,7 @@ export function AppShell({
                     <aside
                         id="app-side-menu"
                         className={[
-                            'bg-card border-border z-20 shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200',
+                            'bg-card border-border scrollbar-slim z-20 shrink-0 overflow-y-auto border-r p-2 transition-[width] duration-200',
                             'max-md:absolute max-md:inset-y-0 max-md:left-0',
                             collapsed ? 'w-16 max-md:hidden' : 'w-60',
                         ].join(' ')}

@@ -104,6 +104,7 @@ class GettingStartedChecklistTest extends TestCase
             'id' => null,
             'name' => $name,
             'fee_category_id' => null,
+            'base_price_centavos' => 100000,
             'options' => [],
         ]]])->assertSessionHasNoErrors();
 

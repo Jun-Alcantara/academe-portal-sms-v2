@@ -5,10 +5,13 @@ namespace App\Fees;
 use App\Models\FeeSchedule;
 use App\Models\FeeScheduleItem;
 use App\Models\FeeSchedulePrice;
+use App\Models\LevelFeeSchedule;
+use App\Models\LevelFeeScheduleItem;
 use App\Models\School;
 use App\Models\SchoolYear;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -141,7 +144,58 @@ class CopyPricesFromPreviousYear
                 }
             }
 
+            $this->copyEducationLevels($school, $schoolYear, $previous, $allowed, $plans);
+
             return $copied;
         });
+    }
+
+    /**
+     * Each education level's own list comes across too, replacing this
+     * year's, so it goes on matching the grade level lists just copied.
+     * Only education levels still in use.
+     *
+     * @param  array<string, true>  $allowed
+     * @param  Collection<int, int>  $plans
+     */
+    private function copyEducationLevels(School $school, SchoolYear $schoolYear, SchoolYear $previous, array $allowed, Collection $plans): void
+    {
+        $inUse = fn (Builder $category) => $category->inUse();
+
+        LevelFeeScheduleItem::query()
+            ->whereIn('level_fee_schedule_id', $schoolYear->levelFeeSchedules()->whereHas('levelCategory', $inUse)->select('id'))
+            ->delete();
+
+        foreach ($previous->levelFeeSchedules()->whereHas('levelCategory', $inUse)->with('items.prices')->get() as $source) {
+            /* @var LevelFeeSchedule $source */
+            $into = $schoolYear->levelFeeSchedules()->firstOrCreate(
+                ['level_category_id' => $source->level_category_id],
+                ['school_id' => $school->id],
+            );
+
+            foreach ($source->items as $item) {
+                /* @var LevelFeeScheduleItem $item */
+                if (! isset($allowed[$this->rows->key($item->fee_item_id, $item->fee_item_option_id)])) {
+                    continue;
+                }
+
+                $copy = $into->items()->create([
+                    'school_id' => $school->id,
+                    'fee_item_id' => $item->fee_item_id,
+                    'fee_item_option_id' => $item->fee_item_option_id,
+                    'paid_upon_enrollment' => $item->paid_upon_enrollment,
+                ]);
+
+                foreach ($item->prices as $price) {
+                    if ($plans->has($price->payment_plan_id)) {
+                        $copy->prices()->create([
+                            'school_id' => $school->id,
+                            'payment_plan_id' => $price->payment_plan_id,
+                            'price_centavos' => $price->price_centavos,
+                        ]);
+                    }
+                }
+            }
+        }
     }
 }

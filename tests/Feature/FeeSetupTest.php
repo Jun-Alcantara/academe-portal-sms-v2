@@ -55,6 +55,7 @@ class FeeSetupTest extends TestCase
             'id' => null,
             'name' => 'Tuition',
             'fee_category_id' => null,
+            'base_price_centavos' => 100000,
             'options' => [],
             ...$attributes,
         ];
@@ -200,6 +201,60 @@ class FeeSetupTest extends TestCase
             ['Tuition'],
             $this->within($school, fn () => $school->feeItems()->pluck('name')->all()),
         );
+    }
+
+    public function test_a_base_price_is_saved_and_shown(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $item = $this->addItem($school, $admin, ['name' => 'Tuition', 'base_price_centavos' => 2500050]);
+
+        $this->assertSame(2500050, $item->base_price_centavos);
+
+        $this->actingAs($admin)
+            ->get($school->url('fees/items'))
+            ->assertInertia(fn ($page) => $page
+                ->where('items.0.basePriceCentavos', 2500050)
+                ->etc());
+    }
+
+    public function test_a_fee_item_with_no_options_needs_a_base_price(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('fees/items'), $this->itemsPayload([
+                ['name' => 'Tuition', 'base_price_centavos' => null],
+            ]))
+            ->assertSessionHasErrors(['items.0.base_price_centavos' => 'Give it a base price.']);
+
+        $this->assertSame(0, $this->within($school, fn () => $school->feeItems()->count()));
+    }
+
+    public function test_a_fee_item_with_options_may_leave_the_base_price_blank(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('fees/items'), $this->itemsPayload([
+                [
+                    'name' => 'Uniform',
+                    'base_price_centavos' => null,
+                    'options' => [['id' => null, 'name' => 'Small', 'price_centavos' => 50000]],
+                ],
+            ]))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_a_base_price_cannot_be_negative(): void
+    {
+        [$school, $admin] = $this->openSchool();
+
+        $this->actingAs($admin)
+            ->post($school->url('fees/items'), $this->itemsPayload([
+                ['name' => 'Tuition', 'base_price_centavos' => -1],
+            ]))
+            ->assertSessionHasErrors('items.0.base_price_centavos');
     }
 
     public function test_an_options_price_comes_back_to_the_centavo(): void

@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { copyGradeLevel } from './copyGradeLevelDrafts';
 import {
@@ -33,27 +32,30 @@ const cellAt = (gradeLevelId: number, rowKey: string, planId: number) =>
  * A draft that matches what is already saved is thrown away rather than
  * kept, so typing a price and typing it back leaves the button where it
  * started. The count has to be true or it is worse than no count.
+ *
+ * Used twice on the screen: once for the grade levels' lists and once for
+ * the education levels' (such as all of Elementary). The two are saved
+ * together by one Save; see useScheduleSave. "Grade level" below means
+ * whichever of the two the hook is holding.
  */
 export function useScheduleDrafts({
     schedules,
     upfront,
     addable,
     plans,
-    schoolYearId,
-    saveUrl,
+    ownerField,
 }: {
     schedules: Schedules;
     upfront: Upfront;
     addable: AddableRow[];
     plans: PlanProp[];
-    schoolYearId: number | null;
-    saveUrl: string;
+    /** What the server calls the id each list belongs to. */
+    ownerField: 'grade_level_id' | 'level_category_id';
 }) {
     const [added, setAdded] = useState<Set<string>>(new Set());
     const [removed, setRemoved] = useState<Set<string>>(new Set());
     const [prices, setPrices] = useState<Record<string, number | null>>({});
     const [marks, setMarks] = useState<Record<string, boolean>>({});
-    const [processing, setProcessing] = useState(false);
 
     /** Whether the server already has this row on the grade level's list. */
     const isSaved = (gradeLevelId: number, rowKey: string) =>
@@ -120,13 +122,13 @@ export function useScheduleDrafts({
         addableFor,
         priceAt,
         isUpfront,
+        isSaved,
 
         /** Whether anything on this level's list has a price, drafts included. */
         isPriced: (gradeLevelId: number) =>
             rowsFor(gradeLevelId).some((row) =>
                 plans.some((plan) => priceAt(gradeLevelId, row.key, plan.id) !== null),
             ),
-        processing,
 
         addedCount: added.size,
         removedCount: removed.size,
@@ -202,11 +204,22 @@ export function useScheduleDrafts({
          * Make one grade level's list a copy of another's, as drafts.
          * Replaces what the target had (see copyGradeLevel).
          *
-         * Several targets at once ("Apply these fees to other levels") go
-         * in one change, each copy built on the last, so none is lost.
+         * Several targets at once go in one change, each copy built on the
+         * last, so none is lost.
+         *
+         * Rows in `skip` are left out on both sides: on a grade level, the
+         * ones its education level sets, which are not the grade level's
+         * to change.
          */
-        copyFrom(sourceId: number, targetIds: number | number[]) {
-            const read = { rowsFor, priceAt, isUpfront, isSaved, savedPrice, savedUpfront };
+        copyFrom(sourceId: number, targetIds: number | number[], skip: Set<string> = new Set()) {
+            const read = {
+                rowsFor: (id: number) => rowsFor(id).filter((row) => ! skip.has(row.key)),
+                priceAt,
+                isUpfront,
+                isSaved,
+                savedPrice,
+                savedUpfront,
+            };
             const next = (Array.isArray(targetIds) ? targetIds : [targetIds]).reduce(
                 (state, targetId) => copyGradeLevel(state, read, plans, sourceId, targetId),
                 { added, removed, prices, marks },
@@ -242,31 +255,8 @@ export function useScheduleDrafts({
             setMarks(next);
         },
 
-        save() {
-            if (schoolYearId === null || touched.size === 0) {
-                return;
-            }
-
-            setProcessing(true);
-
-            router.post(
-                saveUrl,
-                { school_year_id: schoolYearId, rows: toPayload(touched, removed, prices, marks) },
-                {
-                    preserveScroll: true,
-                    // Kept, so the grade level being worked on is still
-                    // the one on screen when the answer comes back.
-                    preserveState: true,
-                    onSuccess: () => {
-                        setAdded(new Set());
-                        setRemoved(new Set());
-                        setPrices({});
-                        setMarks({});
-                    },
-                    onFinish: () => setProcessing(false),
-                },
-            );
-        },
+        /** The changed rows, in the shape the server takes them. */
+        payload: () => toPayload(ownerField, touched, removed, prices, marks),
 
         /** Puts every grade level back to what the server has. */
         discardAll() {
@@ -280,6 +270,7 @@ export function useScheduleDrafts({
 
 /** The changed rows, in the shape the server takes them. */
 function toPayload(
+    ownerField: string,
     touched: Set<string>,
     removed: Set<string>,
     prices: Record<string, number | null>,
@@ -290,7 +281,7 @@ function toPayload(
         const gone = removed.has(at);
 
         return {
-            grade_level_id: Number(gradeLevelId),
+            [ownerField]: Number(gradeLevelId),
             ...parseScheduleRowKey(rowKey),
             remove: gone,
             // Left off where it was not touched, so the row keeps what it had.

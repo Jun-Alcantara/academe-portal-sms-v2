@@ -25,7 +25,7 @@ export function AccordionSpecimen() {
     return (
         <Specimen
             name="Accordion"
-            note="closed, open, and quiet (settled: plain, no arrow). The line can hold its own controls; ticking here opens the item too"
+            note="closed, open, and quiet (settled: plain, no arrow). The line can hold its own controls; ticking here opens the item too, and selected outlines it in the scheme's colour"
         >
             <div className="max-w-xl">
                 <Accordion label="Payments">
@@ -45,6 +45,7 @@ export function AccordionSpecimen() {
                             key={key}
                             id={`demo-${key}`}
                             open={open.includes(key)}
+                            selected={ticked.includes(key)}
                             onToggle={() => toggle(key)}
                             toggleLabel={`Show what makes up payment ${index + 2}`}
                             header={

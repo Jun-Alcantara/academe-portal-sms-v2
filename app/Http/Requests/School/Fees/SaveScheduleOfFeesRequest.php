@@ -54,6 +54,16 @@ class SaveScheduleOfFeesRequest extends FormRequest
             'rows.*.paid_upon_enrollment' => ['nullable', 'boolean'],
             'rows.*.prices' => ['present', 'array'],
             'rows.*.prices.*' => ['nullable', 'integer', 'min:0'],
+
+            // The same, for an education level's list.
+            'level_rows' => ['sometimes', 'array'],
+            'level_rows.*.level_category_id' => ['required', 'integer'],
+            'level_rows.*.fee_item_id' => ['required', 'integer'],
+            'level_rows.*.fee_item_option_id' => ['nullable', 'integer'],
+            'level_rows.*.remove' => ['boolean'],
+            'level_rows.*.paid_upon_enrollment' => ['nullable', 'boolean'],
+            'level_rows.*.prices' => ['present', 'array'],
+            'level_rows.*.prices.*' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -63,18 +73,20 @@ class SaveScheduleOfFeesRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $rows = $this->input('rows');
+        foreach (['rows', 'level_rows'] as $field) {
+            $rows = $this->input($field);
 
-        if (! is_array($rows)) {
-            return;
+            if (! is_array($rows)) {
+                continue;
+            }
+
+            $this->merge([
+                $field => array_map(
+                    fn ($row) => is_array($row) ? $row + ['remove' => false, 'prices' => []] : $row,
+                    $rows,
+                ),
+            ]);
         }
-
-        $this->merge([
-            'rows' => array_map(
-                fn ($row) => is_array($row) ? $row + ['remove' => false, 'prices' => []] : $row,
-                $rows,
-            ),
-        ]);
     }
 
     /**
@@ -85,6 +97,8 @@ class SaveScheduleOfFeesRequest extends FormRequest
         return [
             'rows.*.prices.*.integer' => 'That does not read as an amount.',
             'rows.*.prices.*.min' => 'A price cannot be less than nothing.',
+            'level_rows.*.prices.*.integer' => 'That does not read as an amount.',
+            'level_rows.*.prices.*.min' => 'A price cannot be less than nothing.',
         ];
     }
 }
